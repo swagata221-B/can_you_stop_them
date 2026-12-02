@@ -212,6 +212,6 @@ test('daily post is created once per day', async () => {
   assert.equal(posts.length, 1)
   assert.match(
     posts[0] ?? '',
-    /^Can You Stop Them\? · Daily Siege #\d+ · (Main Gate|Night Raid|Monsoon Storm|Heatwave) · (Twist|Double twist): /,
+    /^Can You Stop Them\? · Daily Siege #\d+ · (Main Gate|Night Raid|Monsoon Storm|Heatwave|Winter Fog) · (Twist|Double twist): /,
   )
 })

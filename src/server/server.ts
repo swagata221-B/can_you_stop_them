@@ -93,7 +93,7 @@ async function createPost(date: string): Promise<{id: string; url: string}> {
   const post = await reddit.submitCustomPost({
     title: postTitle(date),
     textFallback: {
-      text: 'Can You Stop Them? is a daily 60-second lane-defense game. Open this post in the Reddit app or on reddit.com to play.',
+      text: 'Can You Stop Them? is a daily 60-second campus defense and rescue game. Open this post in the Reddit app or on reddit.com to play.',
     },
   })
   await redis.set(`post:${date}`, post.id)

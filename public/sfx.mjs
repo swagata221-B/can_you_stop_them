@@ -20,7 +20,12 @@ function ensure() {
   return true;
 }
 
-export function setSfx(on) { enabled = on; if (on) ensure(); else { const k = ambKey; setAmbience(null); ambKey = k === null ? null : '__off'; } }
+export function setSfx(on) {
+  enabled = on;
+  if (on) ensure();
+  else setAmbience(null);
+  if (master) master.gain.setTargetAtTime(on ? .55 : 0, ac.currentTime, .012);
+}
 export function unlockSfx() { if (enabled) ensure(); }
 
 function env(g, t, a, peak, d) {
@@ -134,16 +139,45 @@ function power(type) {
   }
 }
 
-const SHOT = [[1400, 500, 'sawtooth'], [900, 700, 'triangle'], [2000, 300, 'square'], [600, 300, 'triangle'],
-  [700, 1400, 'sine'], [1100, 400, 'sawtooth'], [1600, 600, 'sawtooth'], [1900, 500, 'square']];
-
 export function sfx(kind, o = {}) {
   if (!enabled || !ensure()) return;
   const now = performance.now();
-  const gap = { shot: 70, hit: 45, orb: 60, kill: 35 }[kind] || 0;
-  if (gap && now - (last[kind] || 0) < gap) return;
+  const gap = { shot: 95, hit: 70, orb: 60, kill: 80, shieldHit: 90 }[kind] || 0;
+  if (gap && now - (last[kind] ?? -Infinity) < gap) return;
   last[kind] = now;
   switch (kind) {
+    case 'pulse':
+      tone({ type: 'triangle', f0: 110, f1: 620, dur: .36, vol: .14 });
+      noise({ type: 'bandpass', f0: 600, f1: 4500, dur: .38, vol: .1, delay: .12 });
+      tone({ f0: 110, f1: 42, dur: .38, vol: .17, delay: .31 });
+      break;
+    case 'countdown':
+      tone({ type: 'triangle', f0: o.second === 1 ? 440 : 330, dur: .1, vol: .11 });
+      break;
+    case 'go':
+      [392, 523, 659].forEach((f0, i) => tone({ type: 'triangle', f0, dur: .2, vol: .12, delay: i * .065 }));
+      break;
+    case 'timer':
+      tone({ type: 'triangle', f0: o.second <= 2 ? 784 : 587, dur: .095, vol: .07 });
+      break;
+    case 'stageClear':
+      [440, 587, 698, 880].forEach((f0, i) => tone({ type: 'triangle', f0, dur: .32, vol: .11, delay: i * .09 }));
+      break;
+    case 'twist':
+      tone({ type: 'triangle', f0: 650, f1: 180, dur: .27, vol: .11 });
+      tone({ f0: 588, f1: 784, dur: .24, vol: .1, delay: .25 });
+      break;
+    case 'finalWave':
+      [0, .23].forEach(delay => tone({ type: 'sawtooth', f0: 130, f1: 72, dur: .34, vol: .14, filter: 750, delay }));
+      break;
+    case 'shieldHit':
+      tone({ type: 'triangle', f0: 1000, f1: 510, dur: .075, vol: .08 });
+      if (o.broke) noise({ type: 'highpass', f0: 2300, dur: .22, vol: .14 });
+      break;
+    case 'droneHit':
+      noise({ type: 'bandpass', f0: 3700, f1: 300, dur: .25, vol: .12 });
+      tone({ type: 'triangle', f0: 860, f1: 125, dur: .23, vol: .1 });
+      break;
     case 'deploy':
       noise({ dur: 0.25, vol: 0.12, type: 'bandpass', f0: 500, f1: 2500, q: 1.5 });
       tone({ type: 'square', f0: 330, f1: 660, dur: 0.12, vol: 0.06, filter: 2500 });
@@ -281,11 +315,19 @@ export function setAmbience(key) {
     old.lfos.forEach(o => { try { o.stop(ac.currentTime + 1.1); } catch {} });
   }
   if (!key || !enabled || !ensure() || !SCAPES[key]) return;
-  const scape = SCAPES[key], loops = scape.loops.map(([g, f]) => loopNoise(g, f)), lfos = [], timers = [];
+  const scape = SCAPES[key], loops = scape.loops.map(([g, f]) => loopNoise(g, f)), lfos = [], timers = new Set();
   if (scape.gust) loops.forEach(l => lfos.push(wobble(l.g.gain, .13, l.g.gain.value * .6 + .015)));
   amb = { loops, lfos, timers };
   for (const [min, max, play] of scape.every) {
-    const next = () => { if (amb?.timers !== timers) return; if (enabled && ac.state === 'running') play(); timers.push(setTimeout(next, (min + Math.random() * (max - min)) * 1000)); };
-    timers.push(setTimeout(next, (min + Math.random() * (max - min)) * 500));
+    const schedule = factor => {
+      const timer = setTimeout(() => {
+        timers.delete(timer);
+        if (amb?.timers !== timers) return;
+        if (enabled && ac.state === 'running') play();
+        schedule(1000);
+      }, (min + Math.random() * (max - min)) * factor);
+      timers.add(timer);
+    };
+    schedule(500);
   }
 }

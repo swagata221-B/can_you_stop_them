@@ -1,8 +1,8 @@
 # Can You Stop Them? · Daily Siege
 
-A daily defense game set on the real **MIST campus** (Military Institute of Science and Technology, Dhaka). Robots are attacking different parts of campus, and a team of **MIST students** (heroes based on our friends, under nicknames) has 60 seconds to stop them.
+A daily defense game set on the real **MIST campus** (Military Institute of Science and Technology, Dhaka). Robots are attacking different parts of campus, and a team of **MIST students** (heroes based on our friends, under nicknames) has 60 seconds to respond to each Daily Drill.
 
-Everyone in the subreddit gets **the same attack every day**: the same part of campus, the same twist, the same squad of students. Then you compare scores on the daily leaderboard.
+Everyone in the subreddit gets **the same mission and layout each day**. Then you compare scores on the daily leaderboard.
 
 ## How to play
 Prof. Rafi explains it in a short chat (one line at a time, OK, then GO):
@@ -16,10 +16,21 @@ Prof. Rafi explains it in a short chat (one line at a time, OK, then GO):
 ## Modes
 | Mode | What it is |
 |---|---|
-| Daily Drill | 60 seconds, 3 stages. Stop every robot in a stage and the next one starts at once: Stage 1 *Scouts*, Stage 2 brings today's **twist** (Stealth Shades, Jet Strike, Shield Wall, Mini-bot Swarm or Gold Rush), Stage 3 is the **Last Assault** led by a Mega Maul. Stall and the next stage comes anyway. Clear all three to save the campus early for a time bonus. Same squad of 5 defenders for everyone today. |
+| Daily Drill | A 60-second mission shared by everyone on the same UTC day. Play **Hold the Gate**, **Monpura Rescue**, **Rooftop Blackout**, **Osmany Hall Night Watch**, **Library Signal Lock**, **Monsoon Supply Run**, or **Breaker Containment** depending on the day. |
 | Full Daily Defense | The full siege with today's waves and twist. |
-| Campaign: Campus Siege | 15 levels across 5 places on campus, each with its own rule, exclusive villain and a student to unlock. Halfway through every level a **campus event** hits (Power Surge, Robot Overdrive, Campus Cheer, EMP Blast or Robot Backup). Stars are saved on the device. |
+| Campaign: Campus Siege | 15 levels across 5 places on campus, each with its own rule, exclusive villain and a student to unlock. Halfway through regular defense levels a **campus event** hits (Power Surge, Robot Overdrive, Campus Cheer, EMP Blast or Robot Backup). Stars are saved on the device. |
+| Practice a mission | Replay any of the three operations from the Campaign map, without affecting campaign stars or daily scores. |
 | Endless | Fresh random waves every run (inside the campaign screen). |
+
+## Daily Drill missions
+
+- **Hold the Gate:** Stop the three waves, with an early clear bonus for defeating every robot. The day sets the squad, arena and twist.
+- **Monpura Rescue:** Launch three survey drones across the lake. Take a wide route around the Diver or use Tether’s Net to cross the fast channel.
+- **Rooftop Blackout:** Connect each of three beacons to a distinct nearby feeder. Use Mushi’s shield or repair connections to keep all three powered for eight seconds.
+- **Osmany Hall Night Watch:** Carry a spare power cell through five checkpoints. Read the Shade patrol, choose an open lane, and use Portal’s decoy to cross a watched route.
+- **Library Signal Lock:** Rotate signal relays to reconnect backups at three library terminals. Zub can interrupt the Indexer’s sweep.
+- **Monsoon Supply Run:** Steer Aj across the sports field to collect four crates. Time Lift Off to pass the Sweeper. Supports touch and keyboard.
+- **Breaker Containment:** Set three conveyor switches to steer Breaker into a bay. Cast Swag’s Hex while he is inside, then seal the gate.
 
 ## Campaign zones
 The zones are real places at MIST. Each lane has a campus signpost (Tower A, Plaza Steps, Skybridge, Jetty…). Prof. Rafi helps you all campaign… until level 5-3, where he reveals he sent the robots himself.
@@ -27,10 +38,10 @@ The zones are real places at MIST. Each lane has a campus signpost (Tower A, Pla
 | Zone | Rule | Exclusive villain | Unlocks |
 |---|---|---|---|
 | MIST Plaza | Learn the basics; 1-3 is a Last Stand with fixed energy | — | Fahim, Tether, Zub, Mushi |
-| Osmany Hall at Night | Dark hall; 2-3 is a Power Outage (energy only from KOs) | Shade: invisible until a defender is close | Portal |
-| Twin Towers Rooftop | Skylights block tiles; 3-3 is an Air Raid | Jet Drone: flies over defenders, half damage from ground shots | Aj and Raks |
-| Monpura Lake | Flooded lanes: build only on rafts; 4-3 adds storm lightning | Diver: ducks underwater; a hex stops it | Swag |
-| The Secret Lab | Conveyor belts slide defenders forward; 5-3 is the Breaker boss | Shield Bearer: frontal shield blocks shots | — |
+| Osmany Hall at Night | Dark hall; 2-3 is Night Watch, a stealth checkpoint mission | Shade: invisible until a defender is close | Portal |
+| Twin Towers Rooftop | Skylights block tiles; 3-3 restores power to three beacons | Jet Drone: flies over defenders, half damage from ground shots | Aj and Raks |
+| Monpura Lake | Flooded lanes: build only on rafts; 4-3 escorts survey drones across the lake | Diver: ducks underwater; a hex stops it | Swag |
+| The Secret Lab | Conveyor belts slide defenders forward; 5-2 routes Breaker into a containment bay; 5-3 is the boss finale | Shield Bearer: frontal shield blocks shots | — |
 
 ## A new arena and twist every day
 Arena and twist rotate separately, so the same combination only returns every 70 days. **On weekends two twists stack.**
@@ -50,6 +61,10 @@ The MIST professor who built the robots for the science fair (and says they esca
 ## The cover
 The real MIST campus at night (Twin Towers, skybridge, flags and brick stairs) with a horde of robots waiting in the dark. Only their red eyes show until lightning lights them up. The cover has today's part of campus and twist, one Play button and the two other modes.
 
+## Campus artwork
+
+Osmany Hall at Night draws on the exterior stairs and balconies shown in [MIST’s hall references](https://icmeas2024.mist.ac.bd/page/hostels). The exterior illustration references [Osmany Hall, MIST by Rasaka (CC BY-SA 4.0)](https://commons.wikimedia.org/wiki/File:Osmany_Hall,_MIST.jpg). The adapted exterior backdrop is shared under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The indoor Night Watch mission is inspired by the residence courtyard used for [badminton](https://commons.wikimedia.org/wiki/File:Military_Institute_of_Science_of_Technology_Osmany_Hall_Inside.jpg). Monsoon Supply Run uses an illustrated campus sports field inspired by the [MIST sports complex](https://ispr.gov.bd/en/23rd-council-meeting-of-mist-19th-graduation-ceremony-and-inauguration-of-newly-constructed-sports-complex/). The Central Library backdrop draws on its [reading areas](https://www.library.mist.ac.bd/about/secondfloor) and [timber and central staircase](https://thirdvisionltd.com/projects/mist-central-library/). The arenas and walkable lanes are fictional game layouts. Monpura Rescue takes place at the neighboring BUP waterfront.
+
 ## Reddit features
 - **Your name:** players are greeted by their Reddit username and their row is highlighted on the leaderboard.
 - **Daily post:** a new "Daily Siege #N" post is created automatically every day at 00:05 UTC. Moderators can also create one from the subreddit menu ("Can You Stop Them? · New daily siege post").
@@ -58,7 +73,7 @@ The real MIST campus at night (Twin Towers, skybridge, flags and brick stairs) w
 - **Season leaderboard:** each player's best Drill score of every day adds up over the season. Switch between Today and Season on the result screen.
 - **Yesterday's champion** is shown on the menu, and players' daily streaks (🔥) appear on the leaderboard.
 - **Poll:** before playing, vote on "Who would you deploy first?" and see how the subreddit voted.
-- **Share:** post your result (stars, score, twist) as a comment on the day's thread, once per day.
+- **Share:** post your result (stars, score, and the mission or twist) as a comment on the day's thread, once per day.
 - **Snoovatars** next to the names on the leaderboard.
 - **Join the subreddit** from the result card, so tomorrow's attack shows up in your feed.
 
@@ -85,4 +100,4 @@ Project layout:
 - Background art upscaled 2× with the EDSR super-resolution model.
 - Battle music: "Battle Theme A" by cynicmusic (CC0, OpenGameArt.org).
 - Zone and stage themes (`track-*.mp3`: plaza, night, rooftop, lake, lab, final wave): original, synthesized for this game. The music changes with the arena or campus zone, with the Drill's twist stage and daily Level 2, and switches to the final-wave theme for final waves and bosses.
-- Menu music: the team's own.
+- The menu and each Drill stage use an original synthesized score with a shared melody and more percussion as the waves escalate. Campaign and Full Daily Defense keep their arena themes.
