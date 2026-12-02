@@ -1,0 +1,149 @@
+import { lanes, missionSeconds } from './missions.mjs';
+
+const glyph = x => x === -1 ? '↑' : x === 1 ? '↓' : '←';
+const laneName = lane => 'Lane ' + (lane + 1);
+const button = (text, data, value) => `<button type="button" data-${data}="${value}">${text}</button>`;
+const sprite = name => `<img class="mission-token" src="./assets/${name}.webp" alt="">`;
+
+export function createMissionPanel(frame, onExit) {
+  const panel = document.createElement('section');
+  panel.id = 'dispatch';
+  panel.className = 'overlay dispatch';
+  panel.setAttribute('aria-labelledby', 'dispatch-title');
+  panel.hidden = true;
+  panel.innerHTML = `<div class="dispatch-inner">
+    <header class="dispatch-head"><div><p id="dispatch-arena"></p><h2 id="dispatch-title"></h2></div><strong id="dispatch-clock"></strong></header>
+    <p id="dispatch-goal" class="dispatch-goal"></p>
+    <div class="dispatch-board" aria-label="Mission lanes"></div>
+    <p id="dispatch-message" class="dispatch-message" role="status"></p>
+    <div class="dispatch-actions">
+      <button type="button" class="prime" data-start>Start mission</button>
+      <button type="button" data-power></button>
+      <button type="button" data-seal>Seal gate</button>
+      <button type="button" data-pause>Pause</button>
+      <button type="button" data-exit>Leave mission</button>
+    </div></div>`;
+  frame.append(panel);
+  const find = selector => panel.querySelector(selector);
+  const start = find('[data-start]'), power = find('[data-power]'), seal = find('[data-seal]'), pause = find('[data-pause]');
+  const board = find('.dispatch-board');
+  let run;
+
+  const laneRows = render => lanes.map(lane => `<div class="dispatch-lane" data-lane="${lane}"><span class="dispatch-lane-number">${lane + 1}</span>${render(lane)}</div>`).join('');
+
+  function open(mission) {
+    run = mission;
+    const { id, info } = run;
+    panel.dataset.mission = id;
+    panel.style.setProperty('--mission-scene', `url("./assets/zone${info.art}.webp")`);
+    find('#dispatch-arena').textContent = info.arena;
+    find('#dispatch-title').textContent = info.name;
+    find('#dispatch-goal').textContent = info.goal;
+    if (id === 'rescue') {
+      board.innerHTML = laneRows(lane => `<span class="dispatch-track"></span><span class="mission-marker diver" ${lane === run.fastLane ? '' : 'hidden'}>${sprite('foe9')}<small>Diver</small></span>${button(lane === run.fastLane ? 'Fast channel' : 'Outer ' + laneName(lane).toLowerCase(), 'route', lane)}`);
+      board.insertAdjacentHTML('beforeend', '<span class="mission-marker mission-drone" hidden><span aria-hidden="true">✦</span><small>Survey drone</small></span>');
+    } else if (id === 'restore') {
+      board.innerHTML = '<div class="dispatch-network-labels"><span>Feeders</span><span>Beacons</span></div>' +
+        laneRows(lane => `<span class="dispatch-socket">${run.feeders.includes(lane) ? button('Feeder ' + (lane + 1), 'feeder', lane) : ''}</span><span class="dispatch-link"></span><span class="dispatch-socket">${run.beacons.includes(lane) ? button('Beacon ' + (lane + 1), 'beacon', lane) : ''}</span>`);
+    } else {
+      board.innerHTML = laneRows(lane => `<span class="dispatch-track"></span>${lane === run.bay ? '<span class="dispatch-bay">Containment bay</span>' : ''}`);
+      board.insertAdjacentHTML('beforeend', `<span class="mission-marker mission-breaker">${sprite('foe6')}<small>Breaker</small></span><div class="dispatch-switches">
+        ${[0, 1, 2].map(i => button('Point ' + (i + 1), 'switch', i)).join('')}</div>`);
+    }
+    panel.hidden = false;
+    update();
+    start.focus({preventScroll: true});
+  }
+
+  function update() {
+    const playing = run.status === 'play';
+    const ready = run.status === 'ready';
+    const left = Math.ceil(missionSeconds - run.time);
+    const clock = find('#dispatch-clock');
+    const timeText = `${left}s · ${Math.min(run.info.target, Math.floor(run.progress))}/${run.info.target} ${run.info.unit}`;
+    if (clock.textContent !== timeText) clock.textContent = timeText;
+    const message = find('#dispatch-message');
+    const warning = run.id === 'restore' && run.attackAt - run.time <= 3
+      ? `Jet Drone approaching beacon ${run.attackLane + 1}. Raise the shield or prepare to reconnect it.` : run.message;
+    const status = playing ? warning : ready ? run.message + ' ' + run.info.guide : 'Mission paused.';
+    if (message.textContent !== status) message.textContent = status;
+    start.hidden = !ready;
+    pause.hidden = ready;
+    pause.textContent = playing ? 'Pause' : 'Resume';
+    power.disabled = !playing || run.cooldown > run.time;
+    power.textContent = run.info.action + (run.cooldown > run.time ? ` (${Math.ceil(run.cooldown - run.time)}s)` : '');
+    seal.hidden = run.id !== 'contain';
+    seal.disabled = !playing || !run.sealed;
+
+    if (run.id === 'rescue') {
+      const diver = find('.diver'), drone = find('.mission-drone');
+      diver.classList.toggle('threat', run.diverUp && run.time >= run.effectUntil);
+      const diverText = diver.querySelector('small');
+      const label = run.time < run.effectUntil ? 'Netted' : run.diverUp ? 'Diver above water' : 'Diver submerged';
+      if (diverText.textContent !== label) diverText.textContent = label;
+      drone.hidden = !run.drone;
+      if (run.drone) position(drone, run.drone.x, run.drone.lane);
+      for (const control of board.querySelectorAll('[data-route]')) control.disabled = !playing || Boolean(run.drone);
+    } else if (run.id === 'restore') {
+      for (const control of board.querySelectorAll('[data-feeder]')) {
+        control.disabled = !playing;
+        control.setAttribute('aria-pressed', String(run.feeder === +control.dataset.feeder));
+      }
+      for (const control of board.querySelectorAll('[data-beacon]')) {
+        const lane = +control.dataset.beacon;
+        const feeder = run.connections.get(lane);
+        const label = `Beacon ${lane + 1} · ${feeder === undefined ? 'off' : 'feeder ' + (feeder + 1)}`;
+        control.disabled = !playing;
+        if (control.textContent !== label) control.textContent = label;
+        control.classList.toggle('powered', feeder !== undefined);
+        control.classList.toggle('threat', run.attackLane === lane && run.attackAt - run.time <= 3);
+      }
+    } else {
+      position(find('.mission-breaker'), run.breakerX, run.breakerLane);
+      for (const control of board.querySelectorAll('[data-switch]')) {
+        const i = +control.dataset.switch;
+        const label = `Point ${i + 1} ${glyph(run.switches[i])}`;
+        control.disabled = !playing || i < run.switchStep;
+        if (control.textContent !== label) control.textContent = label;
+      }
+    }
+  }
+
+  function position(element, x, lane) {
+    const row = board.querySelector(`[data-lane="${lane}"]`);
+    element.style.left = `${8 + x * .87}%`;
+    element.style.top = `${row.offsetTop + row.offsetHeight / 2}px`;
+  }
+
+  function setPaused(paused) {
+    if (run?.status === (paused ? 'play' : 'pause')) {
+      run.status = paused ? 'pause' : 'play';
+      update();
+    }
+  }
+
+  panel.addEventListener('click', event => {
+    const control = event.target.closest('button');
+    if (!control) return;
+    const data = control.dataset;
+    if ('exit' in data) { onExit(); return; }
+    if ('start' in data) run.start();
+    if ('pause' in data) setPaused(run.status === 'play');
+    if ('power' in data) run.power();
+    if ('seal' in data) { run.seal(); return; }
+    if ('route' in data) run.route(+data.route);
+    if ('feeder' in data) run.selectFeeder(+data.feeder);
+    if ('beacon' in data) run.wire(+data.beacon);
+    if ('switch' in data) run.steer(+data.switch);
+    update();
+    if ('start' in data) board.querySelector('button:not(:disabled)')?.focus();
+  });
+  panel.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || panel.hidden || run.status === 'ready') return;
+    event.preventDefault();
+    setPaused(run.status === 'play');
+    pause.focus();
+  });
+
+  return { open, update, setPaused, close: () => { panel.hidden = true; } };
+}

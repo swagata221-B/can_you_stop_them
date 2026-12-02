@@ -1,5 +1,7 @@
 import {BADGES, loadBadges, awardBadges} from './badges.mjs';
 import {Defense, HERO, ENEMY, STONES, stoneColor, W, H, ROAD, ROW, GRID, COL, foot, center, COLS, utcDay, TWISTS, twistIndex, twistsFor, squadFor, ARENAS, arenaIndex, SHADE, JET, DIVER, SHIELD, DRILL_STAGE_NAMES} from './engine.mjs';
+import {CampusMission, campaignMissions, dailyMissionFor, missions} from './missions.mjs';
+import {createMissionPanel} from './mission-ui.mjs';
 import {ZONES, LEVELS, loadProgress, saveStars, isUnlocked, totalStars} from './campaign.mjs';
 import {back as sceneBack, front as sceneFront, seasonOf, SEASONS} from './scene.mjs';
 import {PROF_SVG, roundBriefing, eventLine, resultLine, finaleLine, speaker} from './prof.mjs';
@@ -72,6 +74,8 @@ function revealTwist(){
 import { sfx, setSfx, unlockSfx, setAmbience, setAmbienceLevel } from './sfx.mjs';
 import { refreshBriefing, saveDailyResult } from './daily-ui.mjs';
 const by=id=>document.getElementById(id), canvas=by('field'), ctx=canvas.getContext('2d');
+let dispatch=null, dispatchGuidePause=false, dispatchTimer=60;
+const missionPanel=createMissionPanel(by('field').parentElement,leaveDispatch);
 const url=name=>new URL('./assets/'+name,document.baseURI);
 const names=['bg1','bg2','purple','cyan'];
 for(let i=0;i<8;i++)names.push('hero'+i,'hero'+i+'-attack','hero'+i+'-power','shot'+i);
@@ -242,6 +246,11 @@ function displayDate(){
   by('countdown-chip').textContent='New siege in '+Math.floor(left/3_600_000)+'h '+Math.floor(left/60_000)%60+'m';
   renderCommunity();
   refreshBriefing(date,now);
+  const drill=missions[dailyMissionFor(date)];
+  by('drill').lastChild.textContent=drill?' Play '+drill.name:' Play the 60-second Drill';
+  by('drill').setAttribute('aria-label',`60-second Daily Drill · ${drill?.name??'Hold the Gate'}`);
+  by('arena-card').querySelector('.cond-label').textContent='Full Defense arena';
+  by('twist-label').textContent=tw2?'Full Defense · double twist':'Full Defense twist';
 }
 if(reddit){
   fetch('/api/daily',{cache:'no-store'}).then(response=>response.ok?response.json():null).then(data=>{
@@ -293,8 +302,8 @@ function playTrack(player){
   player.play().catch(()=>{}).finally(()=>attempts.delete(player));
 }
 function sound(){
-  const key=audio&&!document.hidden&&!['pause','result'].includes(game?.status)
-    ?game?battleTrack(game):'menu'
+  const key=audio&&!document.hidden&&!['pause','result'].includes(dispatch?.status??game?.status)
+    ?dispatch?dispatch.info.track:game?battleTrack(game):'menu'
     :null;
   if(key===musicKey)return;
   const old=activeTrack, oldKey=musicKey;
@@ -367,6 +376,7 @@ function buildGuide(){
   by('guide-robots').innerHTML=ROBOTS.map(([n,t])=>`<li><b>${n}</b> ${t}</li>`).join('');
 }
 function openGuide(then=null){
+  if(dispatch?.status==='play'&&by('guide').hidden){dispatchGuidePause=true;missionPanel.setPaused(true);sound();}
   if(game?.status==='play'&&by('guide').hidden){pausedForGuide=true;game.status='pause';halt('pause');sound();}
   afterGuide=then;
   by('guide-close').textContent=then?'Got it, start!':'Got it!';
@@ -440,6 +450,7 @@ setTimeout(revealTwist,450);
 by('guide-back').onclick=()=>by('guide-close').click();
 by('guide-close').onclick=()=>{
   by('guide').hidden=true;guideSeen=true;
+  if(dispatchGuidePause){dispatchGuidePause=false;missionPanel.setPaused(false);sound();}
   if(game?.status==='pause'&&pausedForGuide)by('continue').click();
   pausedForGuide=false;
   try { localStorage.setItem('mist-guide-seen','1'); } catch {}
@@ -472,11 +483,83 @@ function runDemo(dt){
   const type=[2,3,0,1].find(t=>!demo.cardBlock(t));
   if(type!==undefined&&col!==undefined&&threat[lane]>0){demo.selected=type;demo.place(lane,col);demo.selected=null;}
 }
+function openDispatch(id, day, levelIdx=null, practice=false){
+  dispatch=new CampusMission(id,day,levelIdx);
+  dispatch.practice=practice;
+  dispatchTimer=60;
+  shownResult=false;
+  show('dispatch');
+  missionPanel.open(dispatch);
+  sound();
+}
+function leaveDispatch(){
+  const inCampaign=dispatch.level!==null||dispatch.practice;
+  dispatch=null;
+  dispatchGuidePause=false;
+  missionPanel.close();
+  if(inCampaign){openCampaign();return;}
+  show('menu');displayDate();sound();
+}
+function finishDispatch(run){
+  shownResult=true;
+  const result=run.result, level=run.level===null?null:LEVELS[run.level];
+  const daily=!level&&!run.practice;
+  if(level&&result.won)saveStars(level.id,result.stars);
+  if(daily)saveDailyResult({date:run.date,score:result.score,won:result.won,mission:run.id},true);
+  missionPanel.close();
+  by('result-date').textContent=level?`Level ${level.id} · ${run.info.name}`:run.practice?`Practice · ${run.info.name}`:`Daily Drill · ${run.info.name} · ${run.date}`;
+  by('result-title').textContent=result.won?'Mission complete!':'Mission incomplete';
+  by('result-title').className=result.won?'win':'lose';
+  by('stars').innerHTML=[0,1,2].map(i=>`<span class="${i<result.stars?'on':''}">★</span>`).join('');
+  const stats=`${result.progress}/${run.info.target} ${run.info.unit} · ${result.remaining}s remaining`;
+  by('numbers').textContent=stats+(daily?` · ${result.score.toLocaleString()} points`:'');
+  const routes=run.routeHistory.join(' → ');
+  by('mission-result').textContent=routes?`Routes: ${routes}`:run.info.goal;
+  by('mission-result').hidden=false;
+  for(const id of ['new-badges','board','share-text'])by(id).hidden=true;
+  by('next-level').hidden=!(level&&result.won&&LEVELS[run.level+1]);
+  by('replay').textContent=result.won?'Replay':'Try again';
+  by('home').textContent=level||run.practice?'Campaign map':'Main menu';
+  by('copy-status').textContent='';
+  by('result-next').textContent='';
+  by('share').hidden=!daily;
+  by('comment').hidden=!daily||!reddit;by('comment').disabled=false;
+  by('discuss').hidden=!daily||!redditPost||!window.mistReddit;
+  by('share-text').value=daily?`Can You Stop Them? · ${run.info.name} · ${run.date} UTC\n${by('result-title').textContent} · ${stats} · ${result.score} points${routes?'\nRoutes: '+routes:''}`:'';
+  showJoin();
+  if(daily&&reddit){
+    fetch('/api/score',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'drill',date:run.date,score:result.score,kills:0})})
+      .then(res=>res.ok?res.json():null)
+      .then(data=>{if(run===dispatch&&data)showBoard(data);})
+      .catch(()=>{});
+  }
+  if(level)showNewBadges(awardBadges({...result,mode:'level'},{level:level.id,stars:totalStars(loadProgress())}));
+  else if(daily)showNewBadges(awardBadges({...result,mode:'drill'}));
+  sfx(result.won?'win':'lose');
+  show('result');sound();
+  by('replay').focus({preventScroll:true});
+}
+const dispatchSounds={go:'go',place:'deploy',cleared:'stageClear',shield:'shieldHit',power:'power'};
+function tickDispatch(elapsed){
+  dispatch.tick(elapsed);
+  for(const event of dispatch.events.splice(0)){
+    sfx(dispatchSounds[event],{type:{rescue:1,restore:3,contain:5}[dispatch.id]});
+  }
+  if(dispatch.status==='result'){finishDispatch(dispatch);return;}
+  const left=Math.ceil(60-dispatch.time);
+  if(dispatch.status==='play'&&left!==dispatchTimer&&left<=5&&left>0)sfx('timer',{second:left});
+  dispatchTimer=left;
+  missionPanel.update();
+  sound();
+}
 function launch(mode,levelIdx=null){
   displayDate();unlockSfx();
   clearTimeout(profResultTimer);clearTimeout(profHide);profResult.stop();
   said={};profNext=0;
+  dispatch=null;missionPanel.close();
   const L=mode==='level'?LEVELS[levelIdx]:null;
+  const id=L?campaignMissions[L.id]:mode==='drill'?dailyMissionFor(date):null;
+  if(missions[id]){game=null;openDispatch(id,date,levelIdx);return;}
   const options=L?{level:L,arena:ZONES[L.zone].arena}:{bonus:reddit&&community?.date===date&&community.shield&&mode!=='classic'?community.bonus:0};
   demo=null;parts=[];decals=[];bolts=[];meteorMarks=[];game=new Defense(date,mode,options);game.levelIndex=levelIdx;
   try{if(localStorage.getItem('mist-fly-hint')==='1')game.flyHint=true;}catch{} // the flying tip shows only once ever
@@ -503,14 +586,30 @@ function renderCampaign(){
   by('zones').querySelectorAll('.lvl').forEach(b=>b.onclick=()=>launch('level',+b.dataset.level));
   const st=totalStars(p);by('practice-info').textContent=`${LEVELS.length} levels · ★ ${st}/${LEVELS.length*3}`;
 }
+const rehearsal=document.createElement('div');
+rehearsal.className='actions rehearsal';
+rehearsal.setAttribute('aria-label','Practice campus missions');
+for(const [id,info] of Object.entries(missions)){
+  const button=document.createElement('button');
+  button.type='button';button.textContent=info.name;
+  button.onclick=()=>openDispatch(id,date,null,true);
+  rehearsal.append(button);
+}
+const rehearsalTitle=document.createElement('h3');
+rehearsalTitle.textContent='Practice a mission';
+by('endless').before(rehearsalTitle,rehearsal);
 function openCampaign(){profGame.stop();by('prof-game').hidden=true;game=null;renderCampaign();show('campaign');sound();}
 by('practice').onclick=event=>window.mistReddit&&!launchMode?window.mistReddit.expand(event,'campaign'):openCampaign();
 by('campaign-back').onclick=()=>{show('menu');displayDate();sound();};
 by('endless').onclick=()=>launch('classic');
-by('next-level').onclick=()=>{const i=(game?.levelIndex??-1)+1;if(LEVELS[i])launch('level',i);};
-by('replay').onclick=()=>launch(game.mode,game.levelIndex);
+by('next-level').onclick=()=>{const i=(dispatch?.level??game?.levelIndex??-1)+1;if(LEVELS[i])launch('level',i);};
+by('replay').onclick=()=>{
+  if(dispatch){openDispatch(dispatch.id,dispatch.date,dispatch.level,dispatch.practice);return;}
+  launch(game.mode,game.levelIndex);
+};
 by('home').onclick=by('back').onclick=()=>{
   clearTimeout(profResultTimer);
+  if(dispatch){leaveDispatch();return;}
   const wasLevel=Boolean(game?.lvl);
   profBriefing=false;by('prof-game').classList.remove('dialog');game=null;profGame.stop();by('prof-game').hidden=true;profResult.stop();
   if(wasLevel){openCampaign();return;} // from a campaign level, back to the map
@@ -622,11 +721,11 @@ function boardRows(data){
   const rows=data.top.slice(0,5).map((t,i)=>`<li${'u/'+t.name===playerName?' class="me-row"':''}><span>${i+1}. ${t.avatar&&/^https:\/\//.test(t.avatar)?`<img class="snoo" src="${esc(t.avatar)}" alt="" loading="lazy">`:''}u/${esc(t.name)}${t.streak>=2?` <i class="streak">🔥${t.streak}</i>`:''}</span><b>${Number(t.score).toLocaleString()}</b></li>`).join('');
   return `${me}<ol>${rows||'<li class="muted">No scores yet</li>'}</ol>`;
 }
-function showBoard(data,kills=0){
+function showBoard(data,kills=null){
   const el=by('board');
   if(!data?.top){el.hidden=true;return;}
   const c=data.community;
-  const meter=c?`<p class="board-meter">You added <b>${kills}</b> robots to the siege meter · ${c.count.toLocaleString()} / ${c.goal.toLocaleString()}${c.count>=c.goal?' · Shield unlocked for tomorrow!':''}</p>`:'';
+  const meter=c&&kills!==null?`<p class="board-meter">You added <b>${kills}</b> robots to the siege meter · ${c.count.toLocaleString()} / ${c.goal.toLocaleString()}${c.count>=c.goal?' · Shield unlocked for tomorrow!':''}</p>`:'';
   const streak=data.myStreak>=2?`<p class="board-me">🔥 ${data.myStreak}-day streak. Come back tomorrow to keep it!</p>`:'';
   const tabs=data.mode==='drill'?`<div class="board-tabs" role="tablist"><button type="button" role="tab" data-scope="day" aria-selected="true">Today</button><button type="button" role="tab" data-scope="season" aria-selected="false">${esc(data.season||'')} season</button></div>`:'<p class="board-title">Today’s top students</p>';
   el.innerHTML=`${streak}${meter}${tabs}<div id="board-rows">${boardRows(data)}</div>`;
@@ -1211,6 +1310,11 @@ canvas.addEventListener('keydown',e=>{
 function frameLoop(now){
   let elapsed=Math.min(.15,Math.max(0,(now-clock)/1000));clock=now;
   const real=elapsed;
+  if(dispatch){
+    setAmbience(null);
+    if(!shownResult)tickDispatch(real);
+    requestAnimationFrame(frameLoop);return;
+  }
   // if a slow device can't keep up at high resolution, drop back to the normal 1600x900 canvas
   if(scale>1&&game?.status==='play'){slowFrames=real>.04?slowFrames+1:Math.max(0,slowFrames-1);if(slowFrames>90){maxScale=1;slowFrames=0;fitCanvas();}}
   if(slow>0){slow-=real;elapsed*=.3;}
@@ -1247,6 +1351,7 @@ function frameLoop(now){
   render();requestAnimationFrame(frameLoop);
 }
 document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&dispatch?.status==='play')missionPanel.setPaused(true);
   if(document.hidden&&game?.status==='play'){game.status='pause';halt('pause');}
   if(document.hidden)setAmbience(null);
   sound();
