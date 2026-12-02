@@ -571,6 +571,7 @@ function launch(mode,levelIdx=null){
   try{if(localStorage.getItem('mist-fly-hint')==='1')game.flyHint=true;}catch{} // the flying tip shows only once ever
   parts=[];decals=[];bubbles=[];shake=0;slow=0;flash=0;callout=null;
   accumulator=0;shownResult=false;show('');canvas.focus();sound();
+  previousCombos='';touchCombos.replaceChildren();touchCombos.hidden=true;
   startRoundBriefing();
 }
 for(const [button,mode,entry] of [['drill','drill','drill'],['daily','daily','daily']]){
@@ -948,11 +949,15 @@ function currentWarning(ms,labels=[]){return game.warnTimes.map((t,i)=>[t,labels
 function drawWarnings(ms){
   drawStageClock(ms);drawCallout();
   if(game.mode==='drill'&&game.endAt===null){
-    const incoming=new Set(game.stageQueue.filter(robot=>robot.at-ms<=2).map(robot=>robot.lane));
-    for(const lane of incoming){
+    const threats=game.drillThreats();
+    const incoming=threats.length?threats:
+      [...new Set(game.stageQueue.filter(robot=>robot.at-ms<=2).map(robot=>robot.lane))].map(lane=>({lane}));
+    for(const {lane,label,at} of incoming){
       const y=foot(lane)-56;
-      box(W-146,y-21,128,42,'#391921d9','#ff876e');
-      text('‹ INCOMING',W-82,y,17,'#ffb8a0','center',850);
+      const width=label?228:128;
+      box(W-18-width,y-23,width,46,'#391921f0',label?'#ffc487':'#ff876e');
+      const warning=label?`‹ ${label.toUpperCase()} · ${Math.ceil(at-ms)}s`:'‹ INCOMING';
+      text(warning,W-18-width/2,y,label?20:17,'#ffdfbc','center',900);
     }
   }
   const labels=game.mode==='drill'?['ROBOT SURGE INCOMING','LAST ASSAULT INCOMING']:['ROBOT SURGE INCOMING','ROBOT SURGE INCOMING','BREAKER APPROACHING'];
@@ -1066,7 +1071,7 @@ const LANE_STYLE={
 };
 function drawLaneLines(view){
   const st=LANE_STYLE[artFor(view)]||{a:'rgba(255,255,255,.04)',mark:'rgba(255,255,255,.3)',line:'rgba(255,255,255,.2)',lw:2,dash:null};
-  const top=ROAD,end=W;
+  const top=ROAD;
   // The MIST pictures stay clean: the squares only show while you are placing a student (or selling).
   const placing=view&&view===game&&(game.selected!==null||game.sell);
   if(!placing){drawSignposts(view);return;}
@@ -1080,6 +1085,14 @@ function drawLaneLines(view){
       ctx.moveTo(x0,y0+k);ctx.lineTo(x0,y0);ctx.lineTo(x0+k,y0);ctx.moveTo(x1-k,y0);ctx.lineTo(x1,y0);ctx.lineTo(x1,y0+k);
       ctx.moveTo(x1,y1-k);ctx.lineTo(x1,y1);ctx.lineTo(x1-k,y1);ctx.moveTo(x0+k,y1);ctx.lineTo(x0,y1);ctx.lineTo(x0,y1-k);ctx.stroke();
     }}
+  const friend=view.selectedFriend();
+  if(friend){
+    for(const tile of view.friendTiles(friend.type)){
+      const lane=Math.floor(tile/COLS),col=tile%COLS;
+      box(GRID+col*COL+9,ROAD+lane*ROW+9,COL-18,ROW-18,friend.combo.color+'35',friend.combo.color);
+      text('🤝',center(col),ROAD+lane*ROW+63,33,'#fff','center');
+    }
+  }
   ctx.restore();drawSignposts(view);
 }
 function drawSignposts(view){
@@ -1267,6 +1280,7 @@ function hud(){
     text(i&&game.level===1?'–':String(game.energy[i]),x+65,52,27,'#f9fbff');
     text(i?'CYAN':'PURPLE',x+65,80,15,i?'#7be4ff':'#c4a1ff');
   }
+  const friend=game.selectedFriend();
   for(let i=0;i<8;i++){
     const x=282+i*98,spec=HERO[i], block=game.cardBlock(i);
     const dimmed=Boolean(block)||game.t<0;
@@ -1284,6 +1298,12 @@ function hud(){
     if(i===game.star&&block!=='squad'&&block!=='locked'){glow(x+12,42,'#ffd54a88',22);text('★',x+12,47,20,'#ffd54a','center');}
     const label=block==='squad'?(game.lvl?'Locked':'Off duty'):block==='locked'?`Lv 2 · ${game.cost(i)}`:block==='cooldown'?`${Math.ceil(game.cool[i])}s left`:String(game.cost(i));
     text(label,x+45,89,15,dimmed?'#94a5bd':game.single||spec.level===1?'#e5c7ff':'#a1ecff','center');
+    if(friend?.type===i){
+      ctx.save();ctx.strokeStyle=friend.combo.color;ctx.lineWidth=3;
+      ctx.beginPath();ctx.roundRect(x,10,91,89,9);ctx.stroke();ctx.restore();
+      box(x+4,30,26,24,'#111b29',friend.combo.color);
+      text('🤝',x+17,42,15,'#fff','center');
+    }
   }
   box(1067,10,60,89,game.sell?'#633d35':'#192637');
   text('SELL',1097,58,16,'#dee9f8','center');text('R',1097,81,14,'#89acc6','center');
@@ -1308,6 +1328,14 @@ function hud(){
   box(1532,16,54,36,'#17233a');ctx.fillStyle='#dce9ff';ctx.fillRect(1553,27,4,14);ctx.fillRect(1561,27,4,14);
 }
 const compact=matchMedia('(max-width: 650px)');
+const touchHints=document.createElement('div'), touchAlert=document.createElement('p'), touchCombos=document.createElement('div');
+touchAlert.className='touch-tactic';
+touchAlert.setAttribute('role','status');
+touchAlert.hidden=true;
+touchCombos.className='touch-combos';
+touchCombos.hidden=true;
+touchHints.append(touchAlert,touchCombos);
+by('touch-cards').after(touchHints);
 const touchCards=HERO.map(({name,cost},i)=>{
   const button=document.createElement('button');
   button.type='button';
@@ -1319,13 +1347,37 @@ const touchCards=HERO.map(({name,cost},i)=>{
 by('touch-pause').onclick=()=>{game.status='pause';halt('pause');sound();};
 by('touch-rally').onclick=()=>game?.useRally();
 by('touch-sell').onclick=()=>{game.sell=!game.sell;game.selected=null;};
-let previousTouch='';
+let previousTouch='', previousCombos='';
 function updateTouch(){
   if(!compact.matches||game.status!=='play')return;
   const block=HERO.map((_,i)=>game.cardBlock(i));
   const cooldowns=game.cool.map(Math.ceil);
+  const friend=game.selectedFriend();
+  const threats=game.drillThreats();
+  const readyPairs=game.sell?[]:game.duoPairs().filter(pair=>pair.ready);
+  const comboKey=readyPairs.map(({duo,a,b})=>`${duo.name}:${a.lane}:${a.col}:${b.col}`).join('|');
+  if(comboKey!==previousCombos){
+    previousCombos=comboKey;
+    touchCombos.replaceChildren(...readyPairs.map(({duo,a,b})=>{
+      const button=document.createElement('button');
+      button.type='button';
+      button.textContent=`🤝 ${duo.name} · Lane ${a.lane+1}`;
+      button.onclick=()=>{
+        if(!game||game.sell)return;
+        const current=game.duoPairs().find(pair=>pair.a===a&&pair.b===b);
+        if(current)game.duoPower(current);
+      };
+      return button;
+    }));
+    touchCombos.hidden=!readyPairs.length;
+  }
+  const warning=threats.length?`${threats[0].label} · ${threats.length>1?'Lanes':'Lane'} ${threats.map(({lane})=>lane+1).join(' + ')}`:'';
+  const pairing=friend?`🤝 Pair with ${HERO[friend.type].name} for ${friend.combo.name}.`:'';
+  const hint=[warning,pairing].filter(Boolean).join(' · ');
+  if(touchAlert.textContent!==hint)touchAlert.textContent=hint;
+  touchAlert.hidden=!hint;
   const time=Number.isFinite(game.duration)?format(Math.max(0,Math.ceil(game.duration-Math.max(0,game.t)))):'boss';
-  const key=JSON.stringify([game.mode,game.twists,game.level,game.t<0,game.energy,game.sell,game.rally>=1,game.selected,block,cooldowns,time]);
+  const key=JSON.stringify([game.mode,game.twists,game.level,game.t<0,game.energy,game.sell,game.rally>=1,game.selected,friend?.type,block,cooldowns,time]);
   if(key===previousTouch)return;
   previousTouch=key;
   by('touch-stats').textContent=`${time} · ${game.single?'Energy':'Purple'} ${game.energy[0]}${!game.single&&game.level===2?' · Cyan '+game.energy[1]:''}`;
@@ -1336,7 +1388,8 @@ function updateTouch(){
     button.disabled=Boolean(block[i])||game.t<0;
     button.setAttribute('aria-pressed',String(game.selected===i&&!button.disabled));
     button.hidden=game.mode==='drill'&&block[i]==='squad';
-    button.textContent=`${name} · ${block[i]==='locked'?'Lv 2':block[i]==='cooldown'?cooldowns[i]+'s':block[i]==='squad'?'Off duty':game.cost(i)}`;
+    button.classList.toggle('friend-card',friend?.type===i);
+    button.textContent=`${friend?.type===i?'🤝 ':''}${name} · ${block[i]==='locked'?'Lv 2':block[i]==='cooldown'?cooldowns[i]+'s':block[i]==='squad'?'Off duty':game.cost(i)}`;
   });
 }
 

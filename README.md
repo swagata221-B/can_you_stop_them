@@ -12,7 +12,7 @@ Prof. Rafi explains it in a short chat (one line at a time, OK, then GO):
 - **Powers:** when a student glows, tap them.
 - **The campus drone bay:** if a robot reaches the gate, one of the campus's **5 drones** flies out and stops it. When all 5 are used, the next robot gets in.
 - **Star student:** each day one student is the star (★ on the card) and hits 30% harder.
-- **Friend Combos 🤝:** the students are friends. Put two friends side by side in one lane; when both glow, tap 🤝 above them for a team power: **Fahim + Zub** (Thunder Beam), **Tether + Mushi** (Net Wall), **Portal + Swag** (Hex Gate), **Aj + Raks** (Sky Strike). Every daily squad has at least one pair of friends.
+- **Friend Combos 🤝:** the students are friends. Put two friends side by side in one lane; when both glow, tap 🤝 above them for a team power: **Fahim + Zub** (Thunder Beam), **Tether + Mushi** (Net Wall), **Portal + Swag** (Hex Gate), **Aj + Raks** (Sky Strike). Every daily squad has at least one pair. Select a card to mark its partner and any open tiles beside that partner. On a small screen, a ready combo also gets a button below the cards.
 - **Big board on phones:** tap ↻ Big board and turn the phone sideways. The whole game turns to fill the screen, even where the app is locked to portrait.
 
 ## Modes
@@ -47,6 +47,8 @@ The zones are real places at MIST. Each lane has a campus signpost (Tower A, Pla
 
 ## A new place, weather and twist every day
 The campus place, the weather and the twist rotate separately, so the same day almost never repeats. **On weekends two twists stack.** The daily Reddit post title names all three.
+
+The final Daily Drill assault alternates between a Maul with an escort in one lane and a two-lane push. Watch the marked lanes to decide whether to spend a power now or save a Friend Combo.
 
 **Places:** MIST Plaza · Osmany Hall · Sports Field · Twin Towers Rooftop · Central Library · Faculty Towers · Admin Courtyard · Old Cafe Yard · Muktomoncho · Osmany Hall Road · NDC Walk. The six new places enter the Daily rotation on December 3, 2026 (UTC).
 

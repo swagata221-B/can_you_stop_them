@@ -236,3 +236,68 @@ test('daily post is created once per day', async () => {
     /^Can You Stop Them\? · Daily Siege #\d+ · [A-Za-z ]+ · (Clear Day|Night Raid|Monsoon Storm|Heatwave|Winter Fog) · (Twist|Double twist): /,
   )
 })
+
+test('final Drill formations warn the exact lanes before the robots spawn', async () => {
+  const enginePath: string = '../../public/engine.mjs'
+  const {Defense} = await import(enginePath)
+  for (const day of ['2026-12-03', '2026-12-04']) {
+    const expectedCount = day === '2026-12-03' ? 2 : 1
+    for (const startTime of [32, 39]) {
+      const run = new Defense(day, 'drill')
+      run.t = startTime - 2
+      run.startStage(2)
+      run.nextStageAt = startTime === 39 ? 0 : startTime
+      const forecast = run.drillThreats()
+      assert.equal(forecast.length, expectedCount)
+      run.t = startTime
+      run.startStage(3)
+      assert.deepEqual(
+        run
+          .drillThreats()
+          .map(({lane, at, label}: Record<string, unknown>) => ({
+            lane,
+            at,
+            label,
+          })),
+        forecast,
+      )
+      if (expectedCount === 2) {
+        assert.ok(Math.abs(forecast[0].lane - forecast[1].lane) >= 3)
+        assert.equal(forecast[0].at, forecast[1].at)
+      } else {
+        assert.equal(run.stageQueue[0].type, 5)
+        assert.equal(run.stageQueue[1].lane, forecast[0].lane)
+      }
+      run.t = forecast[0].at
+      run.drillStages()
+      assert.deepEqual(run.drillThreats(), [])
+      assert.deepEqual(
+        run.enemies.map(({lane}: {lane: number}) => lane),
+        forecast.map(({lane}: {lane: number}) => lane),
+      )
+    }
+  }
+})
+
+test('friend hints show only open, buildable neighbours of the deployed friend', async () => {
+  const enginePath: string = '../../public/engine.mjs'
+  const {Defense, DUOS, COLS} = await import(enginePath)
+  const run = new Defense('2026-12-04', 'drill')
+  const {a, b} = DUOS.find(
+    ({a, b}: {a: number; b: number}) =>
+      run.roster.includes(a) && run.roster.includes(b),
+  )
+  run.t = 0
+  assert.ok(run.select(a))
+  assert.equal(run.selectedFriend().type, b)
+  assert.equal(run.friendTiles(b).size, 0)
+  assert.ok(run.place(1, 0))
+  assert.ok(run.select(b))
+  assert.equal(run.selectedFriend().type, a)
+  assert.deepEqual([...run.friendTiles(a)], [COLS + 1])
+  run.blocked.add(9 + 1)
+  assert.equal(run.friendTiles(a).size, 0)
+  run.blocked.clear()
+  assert.ok(run.place(1, 1))
+  assert.equal(run.friendTiles(a).size, 0)
+})
