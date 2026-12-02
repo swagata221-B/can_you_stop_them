@@ -24,6 +24,14 @@ const TYPES = [
 export const SHADE=7, JET=8, DIVER=9, SHIELD=10;
 export const ENEMY = TYPES.map(([name,hp,speed,dps,height,score])=>({name,hp,speed,dps,height,score}));
 const SWAG = 5, HEX_SECONDS = 5;
+// Friend Combos: two friends standing side by side in one lane, both charged, can team up for one big move.
+export const DUOS = [
+  {a:0, b:2, name:'Thunder Beam', text:'Fahim + Zub: a beam down the lane that chains lightning into the lanes next to it.', color:'#9dffea'},
+  {a:1, b:3, name:'Net Wall', text:'Tether + Mushi: freeze every robot in three lanes and shove them back.', color:'#ffe2a0'},
+  {a:4, b:5, name:'Hex Gate', text:'Portal + Swag: send the whole lane back and hex it.', color:'#ff9be0'},
+  {a:6, b:7, name:'Sky Strike', text:'Aj + Raks: hit every robot on campus at once.', color:'#ffe98a'},
+];
+export const duoOf = (t1, t2) => DUOS.find(d => (d.a === t1 && d.b === t2) || (d.a === t2 && d.b === t1));
 // The 60-second Drill is three stages. Clear a stage and the next one starts at once with a twist;
 // stall and it starts anyway when its clock runs out. Clear the final wave to save the campus early.
 const DRILL = {speed:1.52, stage2At:21, stage3At:39, breather:1.8};
@@ -90,7 +98,7 @@ export function twistsFor(date) {
 }
 // One arena per day too. Arena and twist cycle separately, so the same pair returns only every 45 days.
 export const ARENAS = [
-  {id:'gate', name:'Main Gate', text:'A clear day at the gate. Classic siege rules.'},
+  {id:'gate', name:'Clear Day', text:'Clear sky, classic siege rules.'},
   {id:'night', name:'Night Raid', text:'The campus is dark. Energy cores give 35 energy instead of 25.'},
   {id:'storm', name:'Monsoon Storm', text:'Lightning hits the first robot every 8 s, but energy cores wash away fast.'},
   {id:'heat', name:'Heatwave', text:'Robots overheat and slowly lose health, but cards recharge 25% slower.'},
@@ -324,6 +332,38 @@ export class Defense {
     this.effect(h.x+26,y,target.x-10,foot(target.lane)-ENEMY[target.type].height*.55,spec.color,special?1:.28,special?30:9);
     this.damage(target,special?(h.type===7?8:6):spec.dmg,h.type);
   }
+  /** Friend pairs standing side by side in a lane. ready: both are charged and on the ground. */
+  duoPairs() {
+    const pairs=[];
+    for(const h of this.heroes)for(const k of this.heroes){
+      if(h.lane!==k.lane||k.col!==h.col+1)continue;
+      const duo=duoOf(h.type,k.type);
+      if(duo)pairs.push({duo,a:h,b:k,ready:h.charge>=1&&k.charge>=1&&!airborne(h)&&!airborne(k)&&h.stun<=0&&k.stun<=0});
+    }
+    return pairs;
+  }
+  duoSpot(p) {return {x:(p.a.x+p.b.x)/2,y:p.a.y-Math.max(HERO[p.a.type].height,HERO[p.b.type].height)-82};}
+  duoPower(p) {
+    if(!p.ready||this.status!=='play')return false;
+    const {duo,a,b}=p;a.charge=b.charge=0;a.poseUntil=b.poseUntil=this.t+.9;
+    this.duoUses=(this.duoUses||0)+1;
+    const spot=this.duoSpot(p), y=a.y-70, foes=this.enemies.filter(alive);
+    this.ev('duo',{name:duo.name,color:duo.color,a:a.type,b:b.type,x:spot.x,y:spot.y+40,lane:a.lane});
+    this.notice('Friend Combo · '+duo.name);
+    const zap=(v,dmg,color=duo.color)=>{this.effect(spot.x,y,v.x,foot(v.lane)-ENEMY[v.type].height*.5,color,.7,18);this.damage(v,dmg,a.type);};
+    if(duo.name==='Thunder Beam'){
+      this.effect(b.x+24,y,W+60,y,duo.color,1.1,40);
+      foes.filter(v=>v.lane===a.lane&&v.x>a.x-20).forEach(v=>this.damage(v,10,a.type));
+      foes.filter(v=>Math.abs(v.lane-a.lane)===1&&v.x<W-10).forEach(v=>zap(v,5,'#b0ff54'));
+    }else if(duo.name==='Net Wall'){
+      foes.filter(v=>near(v.lane,a.lane)&&v.x<W).forEach(v=>{zap(v,2);if(alive(v)){v.freeze=v.type===BREAKER?2:5;if(v.type!==BREAKER)v.knock=260;}});
+    }else if(duo.name==='Hex Gate'){
+      foes.filter(v=>v.lane===a.lane&&v.x<W).forEach(v=>{zap(v,4);if(alive(v)){v.hexUntil=this.t+HEX_SECONDS;if(v.type!==BREAKER)v.x=Math.min(SPAWN-10,v.x+600);}});
+    }else{
+      foes.filter(v=>v.x<W-10).forEach(v=>zap(v,v.type===BREAKER?4:7));
+    }
+    return true;
+  }
   canFly(h) {return ready(h);}
   fly(h) {
     if(!ready(h))return false;
@@ -382,6 +422,8 @@ export class Defense {
     if(o){this.collect(o);return;}
     const s=this.stones.find(s=>s.life>0&&Math.hypot(s.x-x,s.y-y)<35);
     if(s){this.useStone(s);return;}
+    const duo=this.duoPairs().find(p=>p.ready&&Math.hypot(x-this.duoSpot(p).x,y-this.duoSpot(p).y)<40);
+    if(duo&&!this.sell){this.duoPower(duo);return;}
     const wing=this.heroes.find(h=>ready(h)&&Math.hypot(x-h.x-40,y-h.y+HERO[h.type].height+44)<34);
     if(wing){this.fly(wing);return;}
     const lane=Math.floor((y-ROAD)/ROW), col=Math.floor((x-GRID)/COL);
@@ -712,13 +754,13 @@ export class Defense {
     const drones=this.drones.filter(d=>d.available).length;
     if(this.lvl){
       const stars=this.won?1+(drones>=4?1:0)+(drones===5&&this.lostHeroes===0?1:0):0;
-      return {date:this.date,level:this.lvl.id,won:this.won,score:this.score,kills:this.kills,drones,defenderKills:this.defenderKills,stars,lost:this.lostHeroes,time:Math.round(this.finishTime??this.t),reason:this.reason};
+      return {date:this.date,level:this.lvl.id,won:this.won,score:this.score,kills:this.kills,duoUses:this.duoUses||0,drones,defenderKills:this.defenderKills,stars,lost:this.lostHeroes,time:Math.round(this.finishTime??this.t),reason:this.reason};
     }
     // Drill: 100 per student KO, 100 per drone saved, +500 for holding the full 60 seconds
     const left=this.clearedStages.has(3)?Math.max(0,Math.floor(this.duration-this.finishTime)):0;
     const score=this.mode==='drill'?100*this.defenderKills+200*this.goldKills+100*drones+(this.won?500:0)+150*(this.stageClears-Number(this.clearedStages.has(3)))+(this.clearedStages.has(3)?300+20*left:0):this.score;
     return {date:this.date,won:this.won,score,kills:this.kills,drones,defenderKills:this.defenderKills,
-      deployments:this.deployments,stages:this.stageClears,clearedStages:[...this.clearedStages],cleared:this.clearedStages.has(3),bestCombo:this.bestCombo||0,megaKills:this.megaKills||0,goldKills:this.goldKills||0,reason:this.reason,time:Math.min(this.duration,Math.max(0,Math.floor(this.finishTime??this.t)))};
+      deployments:this.deployments,stages:this.stageClears,clearedStages:[...this.clearedStages],cleared:this.clearedStages.has(3),bestCombo:this.bestCombo||0,megaKills:this.megaKills||0,goldKills:this.goldKills||0,duoUses:this.duoUses||0,reason:this.reason,time:Math.min(this.duration,Math.max(0,Math.floor(this.finishTime??this.t)))};
   }
 }
 export {stoneColor, STONES};

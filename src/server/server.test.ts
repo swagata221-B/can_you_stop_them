@@ -199,6 +199,21 @@ test('weekend titles show a double twist and match the game', async () => {
   }
 })
 
+test('the post title names the same campus place as the game', async () => {
+  const {placeName, arenaName} = await import('../shared/rules.ts')
+  const placesPath: string = '../../public/places.mjs'
+  const enginePath: string = '../../public/engine.mjs'
+  const places = await import(placesPath)
+  const game = await import(enginePath)
+  for (let day = 0; day < 40; day++) {
+    const date = new Date(Date.UTC(2026, 11, 1 + day))
+      .toISOString()
+      .slice(0, 10)
+    assert.equal(placeName(date), places.placeFor(date).name)
+    assert.equal(arenaName(date), game.ARENAS[game.arenaIndex(date)].name)
+  }
+})
+
 test('comment once per day', async () => {
   const text = 'Can You Stop Them? · Daily Drill · test'
   assert.equal((await post('/api/comment', {text})).status, 200)
@@ -212,6 +227,6 @@ test('daily post is created once per day', async () => {
   assert.equal(posts.length, 1)
   assert.match(
     posts[0] ?? '',
-    /^Can You Stop Them\? · Daily Siege #\d+ · (Main Gate|Night Raid|Monsoon Storm|Heatwave|Winter Fog) · (Twist|Double twist): /,
+    /^Can You Stop Them\? · Daily Siege #\d+ · [A-Za-z ]+ · (Clear Day|Night Raid|Monsoon Storm|Heatwave|Winter Fog) · (Twist|Double twist): /,
   )
 })

@@ -1,8 +1,8 @@
 # Can You Stop Them? · Daily Siege
 
-A daily defense game set on the real **MIST campus** (Military Institute of Science and Technology, Dhaka). Robots are attacking different parts of campus, and a team of **MIST students** (heroes based on our friends, under nicknames) has 60 seconds to respond to each Daily Drill.
+A daily defense game set on the real **MIST campus** (Military Institute of Science and Technology, Dhaka). Robots are attacking different parts of campus, and a team of **MIST students** (heroes based on our friends, under nicknames) has 60 seconds to hold the gate.
 
-Everyone in the subreddit gets **the same mission and layout each day**. Then you compare scores on the daily leaderboard.
+Every day the robots hit **a different place on campus** (MIST Plaza, Osmany Hall, the Sports Field, the Twin Towers rooftop, the Central Library) in different weather, with a new twist. Everyone in the subreddit gets the same attack, then compares scores on the daily leaderboard.
 
 ## How to play
 Prof. Rafi explains it in a short chat (one line at a time, OK, then GO):
@@ -12,24 +12,26 @@ Prof. Rafi explains it in a short chat (one line at a time, OK, then GO):
 - **Powers:** when a student glows, tap them.
 - **The campus drone bay:** if a robot reaches the gate, one of the campus's **5 drones** flies out and stops it. When all 5 are used, the next robot gets in.
 - **Star student:** each day one student is the star (★ on the card) and hits 30% harder.
+- **Friend Combos 🤝:** the students are friends. Put two friends side by side in one lane; when both glow, tap 🤝 above them for a team power: **Fahim + Zub** (Thunder Beam), **Tether + Mushi** (Net Wall), **Portal + Swag** (Hex Gate), **Aj + Raks** (Sky Strike). Every daily squad has at least one pair of friends.
+- **Big board on phones:** tap ↻ Big board and turn the phone sideways. The whole game turns to fill the screen, even where the app is locked to portrait.
 
 ## Modes
 | Mode | What it is |
 |---|---|
-| Daily Drill | A 60-second mission shared by everyone on the same UTC day. Play **Hold the Gate**, **Monpura Rescue**, **Rooftop Blackout**, **Osmany Hall Night Watch**, **Library Signal Lock**, **Monsoon Supply Run**, or **Breaker Containment** depending on the day. |
+| Hold the Gate (Daily Drill) | The main daily game: 60 seconds, 3 stages (Scouts, the day's twist, the Last Assault with a Mega Maul), shared by everyone on the same UTC day. |
 | Full Daily Defense | The full siege with today's waves and twist. |
 | Campaign: Campus Siege | 15 levels across 5 places on campus, each with its own rule, exclusive villain and a student to unlock. Halfway through regular defense levels a **campus event** hits (Power Surge, Robot Overdrive, Campus Cheer, EMP Blast or Robot Backup). Stars are saved on the device. |
-| Practice a mission | Replay any of the three operations from the Campaign map, without affecting campaign stars or daily scores. |
+| Practice a mission | Replay any campus mission from the Campaign map, without affecting campaign stars or daily scores. |
 | Endless | Fresh random waves every run (inside the campaign screen). |
 
-## Daily Drill missions
+## Campus missions (in the Campaign)
+Prof. Rafi explains each one in a few short lines before GO.
 
-- **Hold the Gate:** Stop the three waves, with an early clear bonus for defeating every robot. The day sets the squad, arena and twist.
-- **Monpura Rescue:** Launch three survey drones across the lake. Take a wide route around the Diver or use Tether’s Net to cross the fast channel.
-- **Rooftop Blackout:** Connect each of three beacons to a distinct nearby feeder. Use Mushi’s shield or repair connections to keep all three powered for eight seconds.
+- **Monpura Rescue:** Bring 4 survey drones across the lake. Take a slow outer lane, or use Tether’s Net to clear the Diver from the fast channel.
+- **Rooftop Blackout:** Link each of 3 lights to a nearby battery and keep them all on for 20 seconds. Time Mushi’s Shield against the Jet Drones.
 - **Osmany Hall Night Watch:** Carry a spare power cell through five checkpoints. Read the Shade patrol, choose an open lane, and use Portal’s decoy to cross a watched route.
 - **Library Signal Lock:** Rotate signal relays to reconnect backups at three library terminals. Zub can interrupt the Indexer’s sweep.
-- **Monsoon Supply Run:** Steer Aj across the sports field to collect four crates. Time Lift Off to pass the Sweeper. Supports touch and keyboard.
+- **Monsoon Supply Run:** Steer Aj across the sports field to catch 7 of 8 crates. Time Lift Off to pass the Sweeper. Supports touch and keyboard.
 - **Breaker Containment:** Set three conveyor switches to steer Breaker into a bay. Cast Swag’s Hex while he is inside, then seal the gate.
 
 ## Campaign zones
@@ -43,12 +45,14 @@ The zones are real places at MIST. Each lane has a campus signpost (Tower A, Pla
 | Monpura Lake | Flooded lanes: build only on rafts; 4-3 escorts survey drones across the lake | Diver: ducks underwater; a hex stops it | Swag |
 | The Secret Lab | Conveyor belts slide defenders forward; 5-2 routes Breaker into a containment bay; 5-3 is the boss finale | Shield Bearer: frontal shield blocks shots | — |
 
-## A new arena and twist every day
-Arena and twist rotate separately, so the same combination only returns every 70 days. **On weekends two twists stack.**
+## A new place, weather and twist every day
+The campus place, the weather and the twist rotate separately, so the same day almost never repeats. **On weekends two twists stack.** The daily Reddit post title names all three.
 
-**Arenas:** Main Gate (classic) · Night Raid (energy cores give 35 energy) · Monsoon Storm (lightning strikes the lead robot every 8 s, cores wash away fast) · Heatwave (robots overheat and lose health, cards recharge slower) · Winter Fog (fog hides the far half of the road; watch for red eyes)
+**Places:** MIST Plaza · Osmany Hall · Sports Field · Twin Towers Rooftop · Central Library, each with its own lane signposts (Hall Entrance, Dining Hall, Reading Room…).
 
-**Seasons:** the real-world season (Winter, Spring, Monsoon, Autumn) changes the Main Gate's light and weather (falling leaves, blossom, mist or drizzle) and starts a new season leaderboard.
+**Weather:** Clear Day (classic) · Night Raid (energy cores give 35 energy) · Monsoon Storm (lightning strikes the lead robot every 8 s, cores wash away fast) · Heatwave (robots overheat and lose health, cards recharge slower) · Winter Fog (fog hides the far half of the road; watch for red eyes)
+
+**Seasons:** the real-world season (Winter, Spring, Monsoon, Autumn) changes the clear-day light and weather (falling leaves, blossom, mist or drizzle) and starts a new season leaderboard.
 
 **Twists (14):** Rush Hour · Energy Storm · Armored Robots · Supercharged · Combo Frenzy · Supply Drop · Glass Cannon · Swarm · Golden Robots · Giant Robots · Mini Swarm · Lucky Cores · Overclock · Meteor Shower
 
@@ -56,10 +60,10 @@ Arena and twist rotate separately, so the same combination only returns every 70
 The MIST professor who built the robots for the science fair (and says they escaped). He talks in short, simple English lines that wait for the player (OK for the next line, GO to start, or Skip), reacts during battles and comments on your result. He is an original character drawn in SVG.
 
 ## Badges
-12 badges give players new goals every day: First Day, Clean Sweep, Twist Tamer, MIST Is Safe, Mega Crusher, Drones Grounded, Chain Reaction, Gold Hunter, Three in a Row, Plaza Guard, Campus Legend and Star Student. Open them from the 🏅 chip on the cover.
+14 badges give players new goals every day: First Day, Clean Sweep, Twist Tamer, MIST Is Safe, Mega Crusher, Drones Grounded, Chain Reaction, Gold Hunter, Best Friends (use a Friend Combo), Campus Operative (finish a campus mission), Three in a Row, Plaza Guard, Campus Legend and Star Student. Open them from the 🏅 chip on the cover.
 
 ## The cover
-The real MIST campus at night (Twin Towers, skybridge, flags and brick stairs) with a horde of robots waiting in the dark. Only their red eyes show until lightning lights them up. The cover has today's part of campus and twist, one Play button and the two other modes.
+The real MIST campus at night (Twin Towers, skybridge, flags and brick stairs) with a horde of robots waiting in the dark. Only their red eyes show until lightning lights them up. The cover has today's place, weather and twist, one big **Hold the Gate** button and the two other modes.
 
 ## Campus artwork
 

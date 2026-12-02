@@ -16,11 +16,19 @@ export const TWIST_NAMES = [
   'Meteor Shower',
 ] as const
 export const ARENA_NAMES = [
-  'Main Gate',
+  'Clear Day',
   'Night Raid',
   'Monsoon Storm',
   'Heatwave',
   'Winter Fog',
+] as const
+/** The campus place under attack; must match PLACES in public/places.mjs. */
+export const PLACE_NAMES = [
+  'MIST Plaza',
+  'Osmany Hall',
+  'Sports Field',
+  'Twin Towers Rooftop',
+  'Central Library',
 ] as const
 export const STARTERS = ['Fahim', 'Tether', 'Zub', 'Mushi'] as const
 export const FIRST_DAY = '2026-11-11'
@@ -41,6 +49,12 @@ const pick = <T>(list: readonly T[], date: string): T =>
   list[((dayIndex(date) % list.length) + list.length) % list.length] as T
 export const twistName = (date: string): string => pick(TWIST_NAMES, date)
 export const arenaName = (date: string): string => pick(ARENA_NAMES, date)
+/** Shifted every 5 days so a place never locks to one weather; must match placeIndex() in public/places.mjs. */
+export const placeName = (date: string): string => {
+  const day = dayIndex(date) + Math.floor(dayIndex(date) / 5)
+  const n = PLACE_NAMES.length
+  return PLACE_NAMES[((day % n) + n) % n] as string
+}
 /** Weekends (UTC) stack a second twist; must match twistsFor() in public/engine.mjs. */
 export const isWeekend = (date: string): boolean =>
   [0, 6].includes(new Date(`${date}T00:00:00Z`).getUTCDay())
@@ -52,7 +66,7 @@ export const twistNames = (date: string): string[] => {
 }
 export const postTitle = (date: string): string => {
   const twists = twistNames(date)
-  return `Can You Stop Them? · Daily Siege #${siegeNumber(date)} · ${arenaName(date)} · ${twists.length > 1 ? `Double twist: ${twists.join(' + ')}` : `Twist: ${twists[0]}`}`
+  return `Can You Stop Them? · Daily Siege #${siegeNumber(date)} · ${placeName(date)} · ${arenaName(date)} · ${twists.length > 1 ? `Double twist: ${twists.join(' + ')}` : `Twist: ${twists[0]}`}`
 }
 
 /** Real-world seasons (UTC month). Each one is a leaderboard season: winter runs Dec–Feb, spring Mar–May, monsoon Jun–Sep, autumn Oct–Nov. */

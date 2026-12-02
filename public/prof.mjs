@@ -60,7 +60,7 @@ export const PROF_NAME = 'Prof. Rafi';
 const pick = (list, seed = Math.random()) => list[Math.floor(seed * list.length) % list.length];
 
 const ARENA_LINES = {
-  gate: ['Today we fight at the Main Gate. The sky is clear.', 'Main Gate today. Good weather. No excuses!'],
+  gate: ['The sky is clear today. Classic rules.', 'Good weather today. No excuses!'],
   night: ['Night Raid! It is dark. Energy cores give 35 energy tonight.', 'It is night. The robots can see in the dark. Sorry!'],
   storm: ['Monsoon Storm! Lightning hits the first robot every 8 seconds. Energy cores wash away fast, so grab them quickly.', 'Rain and robots today. Grab the energy cores before the rain takes them!'],
   heat: ['Heatwave! Robots slowly melt, but your cards recharge slower.', 'It is very hot. The robots melt a little. Your cards are slower.'],
@@ -94,18 +94,18 @@ export function roundBriefing({ arena, twists, firstVisit = false, weekend = fal
 }
 
 /** How to play, told as a short chat: one simple line at a time, OK after each, GO at the end. */
-export function drillDialog({ twist = '', star = '', full = true, stages = true }) {
+export function drillDialog({ twist = '', star = '', full = true, stages = true, place = '', duo = '' }) {
   const lines = [];
   if (full) {
     lines.push(['Hi! I am Prof. Rafi. Robots are attacking MIST!', 'worried']);
-    lines.push(['They come from the right. Do not let them get in.', 'shock']);
+    lines.push([place ? `Today they are at ${place}. They come from the right!` : 'They come from the right. Do not let them get in.', 'shock']);
     lines.push(['Tap a student card at the top. Then tap a square to place them.', 'happy']);
     lines.push(['Tap the purple cores. They give you energy.', 'happy']);
-    lines.push(['When a student glows, tap them to use a power.', 'smug']);
     if (stages) lines.push(['Stop all the robots to go to the next stage. There are 3 stages.', 'happy']);
-  } else lines.push(['Welcome back! Ready to save MIST again?', 'happy']);
+  } else lines.push([place ? `Welcome back! Robots are at ${place} today.` : 'Welcome back! Ready to save MIST again?', 'happy']);
   if (twist) lines.push([`Today’s twist in stage 2: ${twist}!`, 'shock']);
   if (star) lines.push([`Star student today: ${star}. Hits 30% harder!`, 'smug']);
+  if (duo) lines.push([`Friends on duty: ${duo}. Put them side by side for a 🤝 Friend Combo!`, 'happy']);
   lines.push(['You have 60 seconds. Good luck!', 'happy']);
   if (!stages) lines.pop();
   return lines;

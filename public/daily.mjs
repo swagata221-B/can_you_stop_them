@@ -26,7 +26,7 @@ export function recordRun(history, run, drill = false) {
   const updated = drill ? {
     ...previous,
     drillBest: Math.max(previous.drillBest ?? 0, run.score),
-    drillCleared: Boolean(previous.drillCleared || (run.won && (run.mission || drillObjectiveFor(run.date).test(run)))),
+    drillCleared: Boolean(previous.drillCleared || (run.won && drillObjectiveFor(run.date).test(run))),
   } : {
     ...previous,
     best: Math.max(previous.best ?? 0, run.score),

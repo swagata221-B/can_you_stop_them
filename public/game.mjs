@@ -1,10 +1,11 @@
 import {BADGES, loadBadges, awardBadges} from './badges.mjs';
-import {Defense, HERO, ENEMY, STONES, stoneColor, W, H, ROAD, ROW, GRID, COL, foot, center, COLS, utcDay, TWISTS, twistIndex, twistsFor, squadFor, ARENAS, arenaIndex, SHADE, JET, DIVER, SHIELD, DRILL_STAGE_NAMES} from './engine.mjs';
-import {CampusMission, campaignMissions, dailyMissionFor, missions} from './missions.mjs';
+import {Defense, DUOS, HERO, ENEMY, STONES, stoneColor, W, H, ROAD, ROW, GRID, COL, foot, center, COLS, utcDay, TWISTS, twistIndex, twistsFor, squadFor, ARENAS, arenaIndex, SHADE, JET, DIVER, SHIELD, DRILL_STAGE_NAMES} from './engine.mjs';
+import {CampusMission, campaignMissions, missionBriefs, missions, opKinds} from './missions.mjs';
 import {createMissionPanel} from './mission-ui.mjs';
 import {ZONES, LEVELS, loadProgress, saveStars, isUnlocked, totalStars} from './campaign.mjs';
 import {back as sceneBack, front as sceneFront, seasonOf, SEASONS} from './scene.mjs';
-import {PROF_SVG, roundBriefing, eventLine, resultLine, finaleLine, speaker} from './prof.mjs';
+import {PROF_SVG, roundBriefing, eventLine, resultLine, finaleLine, speaker, drillDialog} from './prof.mjs';
+import {PLACES, placeFor} from './places.mjs';
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const ARENA_ICONS={gate:'🏫',night:'🌙',storm:'⛈️',heat:'🔥',fog:'🌫️'};
 const TWIST_ICONS=['🏃','🔮','🛡️','⚡','🔗','📦','🗡️','🐝','🪙','🦾','🐜','🍀','⚙️','☄️'];
@@ -194,17 +195,6 @@ function menuFx(dt){
   const menu=by('menu');
   menu.classList.remove('flash');void menu.offsetWidth;menu.classList.add('flash');
 }
-let pulseReady=0;
-by('cover-pulse').onclick=()=>{
-  unlockSfx();
-  const now=performance.now();
-  if(now<pulseReady)return;
-  pulseReady=now+1700;
-  const menu=by('menu');
-  menu.classList.remove('pulsing');void menu.offsetWidth;menu.classList.add('pulsing');
-  by('cover-status').textContent='Gate online. The robots are closing in.';
-  sfx('pulse');
-}
 function renderStage(ids){
   renderHorde(ids);
   const key=date+ids.join();if(key===stageKey)return;stageKey=key;
@@ -220,7 +210,8 @@ function displayDate(){
   by('date-menu').textContent='Daily Siege #'+siege;
   const tw=TWISTS[twistIndex(date)], ar=ARENAS[arenaIndex(date)], season=SEASONS[seasonOf(date)];
   by('arena-card').dataset.arena=ar.id;
-  by('arena-icon').textContent=ARENA_ICONS[ar.id];by('arena-name').textContent=ar.name;by('arena-text').textContent=ar.text;by('arena-card').title=ar.text;
+  const place=placeFor(date);
+  by('arena-icon').textContent=place.icon;by('arena-name').textContent=place.name+' · '+ar.name;by('arena-text').textContent=ar.text;by('arena-card').title=`${place.name}. ${ar.name}: ${ar.text}`;
   const ids=twistsFor(date), tw2=ids[1]===undefined?null:TWISTS[ids[1]];
   if(!revealing){
     by('twist-icon').textContent=TWIST_ICONS[ids[0]]+(tw2?TWIST_ICONS[ids[1]]:'');
@@ -235,22 +226,17 @@ function displayDate(){
   by('threat-skulls').innerHTML=Array.from({length:5},(_,i)=>`<span class="${i<level?'on':''}">☠</span>`).join('');
   by('threat-name').textContent=THREATS[level-1];
   const tomorrow=utcDay(new Date(Date.parse(date+'T00:00:00Z')+86_400_000)), arT=ARENAS[arenaIndex(tomorrow)];
-  const news=[`🤖 BREAKING: robots spotted marching on the MIST campus gate`,`${ARENA_ICONS[ar.id]} Today’s arena: ${ar.name}. ${ar.text}`,`🎲 Twist of the day: ${tw.name}${tw2?' + '+tw2.name:''}`,
-    `🎓 Prof. Rafi: “Everything is under control. I think.”`,`🛡️ Students on duty: ${squadFor(date).map(t=>HERO[t].name).join(', ')}`,`☠ Threat level: ${THREATS[level-1]}`,`🔮 Tomorrow: ${arT.name}, twist still secret`];
+  const news=[`🤖 BREAKING: robots spotted marching on the MIST campus gate`,`📍 Robots spotted at ${place.name}! ${ARENA_ICONS[ar.id]} ${ar.name}: ${ar.text}`,`🎲 Twist of the day: ${tw.name}${tw2?' + '+tw2.name:''}`,
+    `🎓 Prof. Rafi: “Everything is under control. I think.”`,`🛡️ Students on duty: ${squadFor(date).map(t=>HERO[t].name).join(', ')}`,`☠ Threat level: ${THREATS[level-1]}`,`🔮 Tomorrow: ${placeFor(tomorrow).name} · ${arT.name}, twist still secret`];
   const tick=by('ticker-text'), txt=news.join('   ✦   ');
   if(tick.dataset.txt!==txt){tick.dataset.txt=txt;tick.textContent=txt+'   ✦   '+txt+'   ✦   ';}
-  by('teaser').innerHTML=`🔮 <b>Tomorrow:</b> ${ARENA_ICONS[arT.id]} ${arT.name} · twist <b class="mystery">???</b>`+(twistsFor(tomorrow).length>1?' · <b>double twist weekend!</b>':'');
+  by('teaser').innerHTML=`🔮 <b>Tomorrow:</b> ${placeFor(tomorrow).icon} ${placeFor(tomorrow).name} · ${ARENA_ICONS[arT.id]} ${arT.name} · twist <b class="mystery">???</b>`+(twistsFor(tomorrow).length>1?' · <b>double twist weekend!</b>':'');
   renderName();
   by('season-chip').textContent=season.icon+' '+season.name+' season';
   const left=Math.max(0,Date.parse(date+'T00:00:00Z')+86_400_000-now);
   by('countdown-chip').textContent='New siege in '+Math.floor(left/3_600_000)+'h '+Math.floor(left/60_000)%60+'m';
   renderCommunity();
   refreshBriefing(date,now);
-  const drill=missions[dailyMissionFor(date)];
-  by('drill').lastChild.textContent=drill?' Play '+drill.name:' Play the 60-second Drill';
-  by('drill').setAttribute('aria-label',`60-second Daily Drill · ${drill?.name??'Hold the Gate'}`);
-  by('arena-card').querySelector('.cond-label').textContent='Full Defense arena';
-  by('twist-label').textContent=tw2?'Full Defense · double twist':'Full Defense twist';
 }
 if(reddit){
   fetch('/api/daily',{cache:'no-store'}).then(response=>response.ok?response.json():null).then(data=>{
@@ -270,6 +256,14 @@ setInterval(displayDate,30_000);
 const frame=canvas.parentElement;
 by('expand').hidden=reddit||!frame.requestFullscreen;
 by('expand').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen?.();else frame.requestFullscreen?.().catch(()=>{});};
+// Big board: on a phone held upright the 16:9 field is tiny, so the whole game frame can turn sideways to fill the screen
+// (works even where the app locks the screen to portrait). Turn the phone to play.
+const portraitPhone=matchMedia('(pointer:coarse) and (orientation:portrait) and (max-width:700px)');
+let sideways=false;
+function setSideways(on){sideways=on;frame.classList.toggle('sideways',on);document.body.classList.toggle('sideways-on',on);by('sideways').setAttribute('aria-pressed',String(on));fitCanvas();}
+function syncSideways(){by('sideways').hidden=!portraitPhone.matches;if(sideways&&!portraitPhone.matches)setSideways(false);}
+by('sideways').onclick=()=>setSideways(!sideways);by('sideways-hint').onclick=()=>setSideways(true);by('sideways-exit').onclick=()=>setSideways(false);
+portraitPhone.addEventListener?.('change',syncSideways);syncSideways();
 // Music changes with the battle: each arena and campus zone has its own theme, the Drill's twist stage
 // and a daily Level 2 switch to a second theme, and final waves and bosses get the fast track.
 const TRACK_FILES={menu:'siege-menu.mp3',scouts:'drill-scouts.mp3',twist:'drill-twist.mp3',assault:'drill-assault.mp3',battle:'mist-battle.mp3',plaza:'track-plaza.mp3',night:'track-night.mp3',rooftop:'track-rooftop.mp3',lake:'track-lake.mp3',lab:'track-lab.mp3',final:'track-final.mp3'};
@@ -394,7 +388,14 @@ let profBriefing=false, briefLines=[], briefStep=0;
 let profQuiet=false;
 function startRoundBriefing(){
   profQuiet=false;
-  if(game.mode==='drill')return; // The countdown teaches the first move without blocking play.
+  // The Drill always opens with a short chat with Prof. Rafi (the full how-to the first two times), then GO.
+  if(game.mode==='drill'){
+    let runs=0;try{runs=Number(localStorage.getItem('mist-drill-runs'))||0;localStorage.setItem('mist-drill-runs',String(runs+1));localStorage.setItem('mist-prof-met','1');}catch{}
+    const duo=DUOS.filter(d=>game.roster.includes(d.a)&&game.roster.includes(d.b)).map(d=>`${HERO[d.a].name} + ${HERO[d.b].name}`).join(', ');
+    briefLines=drillDialog({twist:game.drillTwist?.name,star:HERO[game.star].name,full:runs<2,place:placeFor(game.date).name,duo});
+    briefStep=0;profBriefing=true;clearTimeout(profHide);game.status='brief';
+    const root=by('prof-game');root.classList.add('dialog');root.hidden=false;showBriefLine();return;
+  }
   let met=false;try{met=localStorage.getItem('mist-prof-met')==='1';localStorage.setItem('mist-prof-met','1');}catch{}
   profQuiet=false;
   if(!game.lvl&&met)return; // the daily modes go straight to the countdown; the story is in the campaign
@@ -420,9 +421,10 @@ function briefOk(){
 }
 function endBriefing(){
   if(!profBriefing)return;
-  profBriefing=false;profGame.stop();
+  profBriefing=false;profGame.stop();by('prof-step').textContent='';
   const root=by('prof-game');root.classList.remove('dialog');root.hidden=true;
   if(game?.status==='brief'){game.status='play';canvas.focus();sound();}
+  if(dispatch?.status==='ready'){dispatch.start();missionPanel.update();sound();}
   if(game?.lvl)callOut(`LEVEL ${game.lvl.id}`,`📍 ${ZONES[game.lvl.zone].name} · ${game.lvl.goal}`,'#9fdcff',3);
   profNext=performance.now()+5000;
 }
@@ -433,12 +435,18 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();briefOk();}
   else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();profQuiet=true;endBriefing();}
 },true);
+// a one-off line from Prof. Rafi (Friend Combo hints); quiet if the player skipped him
+function profLine(line,mood){
+  if(!game||muted||shownResult||profBriefing||profQuiet||game.status!=='play')return;
+  profNext=performance.now()+6500;profGame.say(line,mood,9e9);clearTimeout(profHide);profHide=setTimeout(()=>profGame.stop(),5200);
+}
+const duoSeen=()=>{try{return localStorage.getItem('mist-duo-used')==='1';}catch{return false;}};
 function profSay(kind,force=false){
   if(!game||muted||shownResult||game.status==='result')return;
   const line=eventLine(kind,game.lvl?.id==='5-3');if(!line)return;
   const now=performance.now();
   if(profBriefing||profQuiet||(!force&&now<profNext))return;
-  if(!['boss','reactor','drone','last10'].includes(kind))return; // in battle he only speaks at the big moments
+  if(!['boss','reactor','drone','last10','duoNear','duoReady'].includes(kind))return; // in battle he only speaks at the big moments
   profNext=now+6500;
   profGame.say(line[0],line[1],9e9);
   clearTimeout(profHide);profHide=setTimeout(()=>profGame.hide(),line[0].length*30+2600);
@@ -491,9 +499,13 @@ function openDispatch(id, day, levelIdx=null, practice=false){
   show('dispatch');
   missionPanel.open(dispatch);
   sound();
+  // Prof. Rafi explains the op in short lines; GO starts it
+  briefLines=missionBriefs[id];briefStep=0;profBriefing=true;profQuiet=false;clearTimeout(profHide);
+  const root=by('prof-game');root.classList.add('dialog');root.hidden=false;showBriefLine();
 }
 function leaveDispatch(){
   const inCampaign=dispatch.level!==null||dispatch.practice;
+  if(profBriefing){profBriefing=false;profGame.stop();by('prof-game').classList.remove('dialog');by('prof-game').hidden=true;}
   dispatch=null;
   dispatchGuidePause=false;
   missionPanel.close();
@@ -503,11 +515,10 @@ function leaveDispatch(){
 function finishDispatch(run){
   shownResult=true;
   const result=run.result, level=run.level===null?null:LEVELS[run.level];
-  const daily=!level&&!run.practice;
+  const daily=false; // campus missions are played from the campaign map; the daily game is Hold the Gate
   if(level&&result.won)saveStars(level.id,result.stars);
-  if(daily)saveDailyResult({date:run.date,score:result.score,won:result.won,mission:run.id},true);
   missionPanel.close();
-  by('result-date').textContent=level?`Level ${level.id} · ${run.info.name}`:run.practice?`Practice · ${run.info.name}`:`Daily Drill · ${run.info.name} · ${run.date}`;
+  by('result-date').textContent=level?`Level ${level.id} · ${run.info.name}`:run.practice?`Practice · ${run.info.name}`:`Campus Op · ${run.info.name} · ${run.date}`;
   by('result-title').textContent=result.won?'Mission complete!':'Mission incomplete';
   by('result-title').className=result.won?'win':'lose';
   by('stars').innerHTML=[0,1,2].map(i=>`<span class="${i<result.stars?'on':''}">★</span>`).join('');
@@ -527,16 +538,9 @@ function finishDispatch(run){
   by('share').hidden=!daily;
   by('comment').hidden=!daily||!reddit;by('comment').disabled=false;
   by('discuss').hidden=!daily||!redditPost||!window.mistReddit;
-  by('share-text').value=daily?`Can You Stop Them? · ${run.info.name} · ${run.date} UTC\n${by('result-title').textContent} · ${stats} · ${result.score} points\n${detail}`:'';
+  by('share-text').value=daily?`Can You Stop Them? · Campus Op: ${run.info.name} · ${run.date} UTC\n${by('result-title').textContent} · ${stats} · ${result.score} points\n${detail}`:'';
   showJoin();
-  if(daily&&reddit){
-    fetch('/api/score',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'drill',date:run.date,score:result.score,kills:0})})
-      .then(res=>res.ok?res.json():null)
-      .then(data=>{if(run===dispatch&&data)showBoard(data);})
-      .catch(()=>{});
-  }
-  if(level)showNewBadges(awardBadges({...result,mode:'level'},{level:level.id,stars:totalStars(loadProgress())}));
-  else if(daily)showNewBadges(awardBadges({...result,mode:'drill'}));
+  showNewBadges(awardBadges({...result,mode:'op'},level?{level:level.id,stars:totalStars(loadProgress())}:{}));
   sfx(result.won?'win':'lose');
   show('result');sound();
   by('replay').focus({preventScroll:true});
@@ -560,7 +564,7 @@ function launch(mode,levelIdx=null){
   said={};profNext=0;
   dispatch=null;missionPanel.close();
   const L=mode==='level'?LEVELS[levelIdx]:null;
-  const id=L?campaignMissions[L.id]:mode==='drill'?dailyMissionFor(date):null;
+  const id=L?campaignMissions[L.id]:null;
   if(missions[id]){game=null;openDispatch(id,date,levelIdx);return;}
   const options=L?{level:L,arena:ZONES[L.zone].arena}:{bonus:reddit&&community?.date===date&&community.shield&&mode!=='classic'?community.bonus:0};
   demo=null;parts=[];decals=[];bolts=[];meteorMarks=[];game=new Defense(date,mode,options);game.levelIndex=levelIdx;
@@ -592,13 +596,12 @@ function renderCampaign(){
 const rehearsal=document.createElement('div');
 rehearsal.className='rehearsal';
 rehearsal.setAttribute('aria-label','Practice campus missions');
-const operationCategories={sprint:'Arcade',rescue:'Rescue',restore:'Grid repair',hall:'Stealth',archive:'Puzzle',contain:'Boss control'};
 for(const [id,info] of Object.entries(missions)){
   const button=document.createElement('button');
   button.type='button';button.className='operation-card';
   button.setAttribute('aria-label',info.name);
   button.innerHTML=`<span class="operation-scene" aria-hidden="true"><img src="./assets/${info.art}.webp" alt="" loading="lazy" decoding="async"></span>
-    <span class="operation-copy"><small>${operationCategories[id]} · ${esc2(info.arena)}</small><strong>${esc2(info.name)}</strong><span>${esc2(info.goal)}</span></span>`;
+    <span class="operation-copy"><small>${opKinds[id]} · ${esc2(info.arena)}</small><strong>${esc2(info.name)}</strong><span>${esc2(info.goal)}</span></span>`;
   button.onclick=()=>openDispatch(id,date,null,true);
   rehearsal.append(button);
 }
@@ -700,7 +703,7 @@ function finish(){
   const stars=r.won?1+(progress?.cleared?1:0)+(r.drones>=4?1:0):0;
   by('stars').innerHTML=[0,1,2].map(i=>`<span class="${i<stars?'on':''}" style="animation-delay:${.25+i*.22}s">★</span>`).join('');
   const left=Math.max(0,Date.parse(date+'T00:00:00Z')+86_400_000-(Date.now()+clockOffset));
-  by('result-next').textContent=`Next siege in ${Math.floor(left/3_600_000)}h ${Math.floor(left/60_000)%60}m · new arena, new twist`;
+  by('result-next').textContent=`Next siege in ${Math.floor(left/3_600_000)}h ${Math.floor(left/60_000)%60}m · new place, new twist`;
   sfx(r.won?'win':'lose');
   clearTimeout(profHide);profGame.stop();by('prof-game').hidden=true;
   const [rl,rm]=resultLine({won:r.won,stars,drill,streak:progress?.days||0,tip:TIPS[Math.floor(Math.random()*TIPS.length)]});
@@ -832,6 +835,10 @@ function handleEvents(){
       case 'heroLost': burst(e.x,e.y-60,16,['#8fd8ff','#ffffff','#ff8f8f'],380,5); smoke(e.x,e.y-40,4,30); shake=Math.max(shake,6); break;
       case 'sell': ring(e.x,e.y-40,'#ffd36b',60); break;
       case 'power': ring(e.x,e.y,HERO[e.type].color,130); ring(e.x,e.y,'#ffffff',80); burst(e.x,e.y,14,[HERO[e.type].color,'#ffffff'],380,4,.5,200); break;
+      case 'duo': callOut(e.name.toUpperCase()+'!',`${HERO[e.a].name} + ${HERO[e.b].name} · Friend Combo`,e.color,2.4);
+        ring(e.x,e.y,e.color,220);ring(e.x,e.y,'#ffffff',140);burst(e.x,e.y,30,[e.color,'#ffffff',HERO[e.a].color,HERO[e.b].color],520,5,.7,120);
+        shake=Math.max(shake,12);flash=.18;flashColor=e.color;sfx('stageClear');
+        try{localStorage.setItem('mist-duo-used','1');}catch{} break;
       case 'fly': burst(e.x,e.y-10,18,['#bfefff','#ffffff'],300,4,.6,-200); smoke(e.x,e.y-6,4,22,.7,'170,170,180'); break;
       case 'drone': shake=Math.max(shake,5); flash=.25; flashColor='#5fd6ff'; break;
       case 'blast': shake=Math.max(shake,16); flash=.45; flashColor='#d880ff'; break;
@@ -971,22 +978,20 @@ function drawBolts(){
 // Draw at the screen's real pixel density (up to 2x) so the game stays sharp on big and high-DPI screens.
 let scale=1, maxScale=2, slowFrames=0;
 function fitCanvas(){
-  const r=canvas.getBoundingClientRect();
-  if(!r.width)return;
-  const want=Math.min(maxScale,Math.max(1,Math.round(r.width*(window.devicePixelRatio||1)/W*4)/4));
+  const cw=canvas.clientWidth;
+  if(!cw)return;
+  const want=Math.min(maxScale,Math.max(1,Math.round(cw*(window.devicePixelRatio||1)/W*4)/4));
   if(want!==scale||canvas.width!==Math.round(W*want)){scale=want;canvas.width=Math.round(W*want);canvas.height=Math.round(H*want);}
 }
 if(window.ResizeObserver)new ResizeObserver(fitCanvas).observe(canvas);
 addEventListener('resize',fitCanvas);fitCanvas();
 const hiRes={}, zoneArt={};
-for(const name of ['zone1','osmany-hall','zone3','zone4','zone5','mist-field','zone1burn']){const img=new Image();img.src=url(name+'.webp');zoneArt[name]=img;}
-// every daily arena has its own place on campus: Main Gate and Winter Fog at MIST Plaza, Night Raid at the hall, Monsoon Storm on the flooded field, Heatwave on the rooftop
-const ARENA_ART=['zone1','osmany-hall','mist-field','zone3','zone1'];
+for(const name of new Set(['zone1','zone4','zone5','zone1burn',...ZONES.map(z=>z.art),...PLACES.map(p=>p.art)])){const img=new Image();img.src=url(name+'.webp');zoneArt[name]=img;}
+// the daily place on campus (places.mjs) picks the painted scene; the weather only changes the rules and the sky
 function artFor(view){
   if(view?.lvl)return ZONES[view.lvl.zone].art;
-  const arena=view?view.arenaId:arenaIndex(date);
-  if(view?.level===2&&(arena===0||arena===4))return 'zone1burn';
-  return ARENA_ART[arena]??'zone1';
+  const art=placeFor(view?.date??date).art;
+  return view?.level===2&&art==='zone1'?'zone1burn':art;
 }
 for(const name of ['bg1','bg2']){const img=new Image();img.src=url(name+'@2x.webp');hiRes[name]=img;}
 function render(){
@@ -997,7 +1002,13 @@ function render(){
   const arenaArt=artFor(view);
   const painted=zoneArt[arenaArt]?.naturalWidth?zoneArt[arenaArt]:null;
   const map=painted||(scale>1.2&&hiRes[key].naturalWidth?hiRes[key]:art[key]);
-  if(painted&&arenaArt==='osmany-hall'){
+  const place=view?.lvl?null:placeFor(view?.date??date);
+  if(painted&&place?.strip){
+    // indoor scene: the top of the painting is the backdrop, the lanes get a floor drawn to match
+    const {naturalWidth:w,naturalHeight:h}=map, curb=h*place.strip;
+    ctx.drawImage(map,0,0,w,curb,0,0,W,ROAD);
+    drawFloor(place.floor,map,w,h,curb);
+  }else if(painted&&arenaArt==='osmany-hall'){
     // Fit the residence facade above the playable courtyard, from the artwork's curb line.
     const {naturalWidth:w,naturalHeight:h}=map, curb=h*.548;
     ctx.drawImage(map,0,0,w,curb,0,0,W,ROAD);
@@ -1010,6 +1021,21 @@ function render(){
   const real=game;game=view; // the demo battle is drawn with the same code as a real game
   try{drawField(!real,season);}finally{game=real;}
 }
+// a polished floor under the lanes for indoor places, lit by the painting's own floor colour
+function drawFloor(kind,map,w,h,curb){
+  const base=ctx.createLinearGradient(0,ROAD,0,H);base.addColorStop(0,'#4a2e1a');base.addColorStop(.5,'#6b4426');base.addColorStop(1,'#3d2414');
+  ctx.fillStyle=base;ctx.fillRect(0,ROAD,W,H-ROAD);
+  for(let y=ROAD,r=0;y<H;y+=31,r++)for(let x=-(r%2)*110,k=0;x<W;x+=220,k++){ // planks, each a slightly different tone
+    const t=((r*7+k*13)%5)/5;ctx.fillStyle=`rgba(${t>.5?255:0},${t>.5?200:0},${t>.5?140:0},${.03+.05*Math.abs(t-.5)})`;ctx.fillRect(x,y,220,31);}
+  const g=ctx.createLinearGradient(0,ROAD,0,H);g.addColorStop(0,'rgba(20,10,4,.4)');g.addColorStop(.25,'rgba(30,16,6,.05)');g.addColorStop(1,'rgba(10,5,2,.35)');
+  ctx.fillStyle=g;ctx.fillRect(0,ROAD,W,H-ROAD);
+  if(kind==='wood'){ctx.strokeStyle='rgba(0,0,0,.28)';ctx.lineWidth=2;
+    for(let y=ROAD+31,r=0;y<H;y+=31,r++){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();
+      for(let x=(r%2)*110;x<W;x+=220){ctx.beginPath();ctx.moveTo(x,y-31);ctx.lineTo(x,y);ctx.stroke();}}
+    const shine=ctx.createLinearGradient(0,0,W,0);shine.addColorStop(0,'rgba(255,190,110,0)');shine.addColorStop(.5,'rgba(255,190,110,.1)');shine.addColorStop(1,'rgba(255,190,110,0)');
+    ctx.fillStyle=shine;ctx.fillRect(0,ROAD,W,H-ROAD);}
+  ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillRect(0,ROAD,W,8); // the edge where the shelves meet the floor
+}
 // a background image of any shape fills the 1600×900 field (cropped, never stretched)
 function drawCover(img){
   const k=Math.max(W/img.naturalWidth,H/img.naturalHeight),w=img.naturalWidth*k,h=img.naturalHeight*k;
@@ -1020,6 +1046,7 @@ function drawCover(img){
 // Lane markings drawn to suit each painted background: a lawn on the football field, road paint on the plaza,
 // flagstones in the library, safety paint on the rooftop, a glowing grid in the lab, rope lines on the lake.
 const LANE_STYLE={
+  'central-library':{a:'rgba(255,200,120,.05)',mark:'rgba(255,214,140,.5)',line:'rgba(255,220,170,.35)',lw:3,dash:null},
   'mist-field':{a:'rgba(255,255,255,.04)',mark:'rgba(255,255,255,.5)',line:'rgba(255,255,255,.55)',lw:3,dash:null},
   zone1:{a:'rgba(0,0,0,.1)',mark:'rgba(255,214,90,.55)',line:'rgba(245,245,235,.7)',lw:5,dash:[44,30]},
   zone1burn:{a:'rgba(0,0,0,.12)',mark:'rgba(255,170,110,.55)',line:'rgba(255,220,180,.6)',lw:5,dash:[44,30]},
@@ -1049,7 +1076,7 @@ function drawLaneLines(view){
   ctx.strokeStyle='rgba(255,214,90,.8)';ctx.lineWidth=4;ctx.setLineDash([16,10]);
   ctx.beginPath();ctx.moveTo(GRID-14,top+4);ctx.lineTo(GRID-14,top+ROW*5-4);ctx.stroke(); // the defense line
   ctx.setLineDash([]);
-  const names=LANE_NAMES[artFor(view)]||LANE_NAMES.zone1; // signposts: which part of campus each lane is
+  const names=view?.lvl?LANE_NAMES[artFor(view)]||LANE_NAMES.zone1:placeFor(view?.date??date).lanes; // signposts: which part of campus each lane is
   ctx.font='800 13px system-ui';ctx.textBaseline='middle';
   names.forEach((name,l)=>{const y=top+l*ROW+16,w=ctx.measureText(name).width+30;
     ctx.fillStyle='rgba(10,18,32,.82)';ctx.beginPath();ctx.roundRect(8,y-11,w,22,6);ctx.fill();
@@ -1149,6 +1176,19 @@ function drawField(attract,season){
     }
     ctx.restore();
   }
+  for(const p of game.duoPairs()){ // Friend Combo link between two friends side by side
+    const {x,y}=game.duoSpot(p), ya=p.a.y-HERO[p.a.type].height*.6, yb=p.b.y-HERO[p.b.type].height*.6;
+    ctx.save();ctx.lineCap='round';
+    if(p.ready){const pulse=.6+.4*Math.sin(ms*8);
+      glow(x,y,p.duo.color+'aa',52+pulse*10);ctx.strokeStyle=p.duo.color;ctx.lineWidth=5;ctx.shadowColor=p.duo.color;ctx.shadowBlur=16;
+      ctx.beginPath();ctx.moveTo(p.a.x,ya);ctx.quadraticCurveTo(x,y+10,p.b.x,yb);ctx.stroke();ctx.shadowBlur=0;
+      ctx.fillStyle='#0b1428';ctx.strokeStyle=p.duo.color;ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,30+pulse*3,0,Math.PI*2);ctx.fill();ctx.stroke();
+      text('🤝',x,y+2,30,'#fff','center');
+      box(x-82,y-62,164,26,'#0b1428e8',p.duo.color);text(p.duo.name.toUpperCase(),x,y-49,15,p.duo.color,'center',900);
+    }else{ctx.globalAlpha=.55;ctx.setLineDash([6,8]);ctx.strokeStyle=p.duo.color;ctx.lineWidth=3;
+      ctx.beginPath();ctx.moveTo(p.a.x,ya);ctx.quadraticCurveTo(x,y+10,p.b.x,yb);ctx.stroke();ctx.setLineDash([]);text('🤝',x,y+30,20,'#fff','center');}
+    ctx.restore();
+  }
   for(const h of game.heroes){
     const spec=HERO[h.type],y=h.y-h.lift*185;
     const pose=h.lift>0?'-flight':h.poseUntil>ms?'-power':h.attackUntil>ms?'-attack':'';
@@ -1195,14 +1235,14 @@ function drawField(attract,season){
   if(ms<0&&game.status!=='brief'&&game.mode==='drill'){
     text(Math.ceil(-ms),W/2,410,102,'#fff0bb','center',850);
     box(W/2-355,486,710,119,'#0c162bee','#75c6ed');
-    text(game.arena.name.toUpperCase()+' · DAILY DRILL',W/2,514,29,'#9fe8ff','center',900);
+    text(placeFor(game.date).name.toUpperCase()+' · '+game.arena.name.toUpperCase(),W/2,514,29,'#9fe8ff','center',900);
     text('Pick a student, then place them in a marked lane.',W/2,553,25,'#fff1c9','center',750);
     text('Tap energy cores to deploy more students.',W/2,583,20,'#d7e4f4','center',700);
   }
   else if(ms<0&&game.status!=='brief'){
     text(Math.ceil(-ms),W/2,H/2-20,104,'#fff0bb','center',850);
     box(W/2-360,H/2+46,720,138,'#0d1729e6','#ffcf78');
-    text('ARENA · '+game.arena.name.toUpperCase(),W/2,H/2+72,24,'#9fdcff','center',900);
+    text((game.lvl?'':placeFor(game.date).name.toUpperCase()+' · ')+game.arena.name.toUpperCase(),W/2,H/2+72,24,'#9fdcff','center',900);
     text(game.arena.text,W/2,H/2+100,19,'#e1edff','center',650);
     text((game.twist2?'DOUBLE TWIST · ':'TWIST · ')+game.twist.name.toUpperCase()+(game.twist2?' + '+game.twist2.name.toUpperCase():''),W/2,H/2+132,24,'#ffcf78','center',900);
     text(game.twist2?game.twist.text+' · '+game.twist2.text:game.twist.text,W/2,H/2+160,game.twist2?15:19,'#e1edff','center',650);
@@ -1294,6 +1334,7 @@ function updateTouch(){
 
 function point(event){
   const r=canvas.getBoundingClientRect();
+  if(sideways)return [(event.clientY-r.top)*W/r.height,(1-(event.clientX-r.left)/r.width)*H]; // the frame is turned 90° clockwise
   return [(event.clientX-r.left)*W/r.width,(event.clientY-r.top)*H/r.height];
 }
 canvas.addEventListener('pointermove',e=>{[mx,my]=point(e);});
@@ -1357,6 +1398,9 @@ function frameLoop(now){
     }
     if(game.mode==='drill'&&!said.last10&&game.t>=game.duration-10){said.last10=1;profSay('last10',true);}
     if(!said.power&&game.heroes.some(h=>h.charge>=1&&game.t-(h.readyAt??(h.readyAt=game.t))>7)){said.power=1;profSay('power');}
+    const pairs=game.duoPairs(); // Friend Combo: Prof. Rafi points it out the first time two friends stand together
+    if(pairs.length&&!said.duoNear){said.duoNear=1;const p=pairs[0];profLine(`${HERO[p.a.type].name} and ${HERO[p.b.type].name} are friends! When both glow, tap 🤝 above them.`,'happy');}
+    if(pairs.some(p=>p.ready)&&!said.duoReady&&!duoSeen()){said.duoReady=1;profLine('Both are glowing! Tap 🤝 for a Friend Combo!','shock');}
     for(const h of game.heroes)if(h.charge<1)h.readyAt=undefined;
   }
   const scapeArena=(game||demo)?.arenaId??arenaIndex(date);
