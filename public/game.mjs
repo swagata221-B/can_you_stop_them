@@ -1056,10 +1056,14 @@ function drawCover(img){
 function drawLaneLines(view){
   ctx.save();
   ctx.setLineDash([24,16]);ctx.lineCap='round';
+  const hall=artFor(view)==='osmany-hall';
   for(let lane=0;lane<=5;lane++){
     const y=ROAD+lane*ROW;
-    line(GRID-16,y,W-24,y,'#08131bd9',8);
-    line(GRID-16,y,W-24,y,'#d4e9efad',4);
+    const spans=hall&&lane<2?[[GRID-16,GRID+104],[W-144,W-24]]:[[GRID-16,W-24]];
+    for(const [left,right] of spans){
+      line(left,y,right,y,'#08131bd9',8);
+      line(left,y,right,y,'#d4e9efad',4);
+    }
   }
   ctx.setLineDash([]);
   if(view.selected!==null){

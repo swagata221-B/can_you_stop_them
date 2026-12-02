@@ -858,9 +858,19 @@ body.battle-active { overflow: hidden; }
 .battle-active .frame.sideways #touch { max-width: calc(100% - 48px); width: 100%; overflow: auto; max-height: 33dvw; }
 @media (orientation: portrait) {
   .battle-active:not(.sideways-on) main { grid-template-rows: auto auto auto; align-content: center; }
+  .battle-active .toolbar { gap: 4px; }
+  .battle-active .toolbar button { font-size: .76rem; padding: 6px 7px; }
   .battle-active:not(.sideways-on) .battlefield { container-type: normal; }
   .battle-active:not(.sideways-on) #field { width: 100%; }
 }
 @media (max-height: 460px) and (orientation: landscape) {
-  .battle-active #touch { max-height: 34dvh; overflow: auto; }
+  .battle-active main {
+    grid-template-columns: minmax(0, 1fr) clamp(178px, 27vw, 250px);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .battle-active .toolbar { grid-column: 1 / -1; }
+  .battle-active #touch { overflow: auto; }
+  .battle-active .touch-cards { grid-template-columns: repeat(auto-fit, minmax(min(78px, 45%), 1fr)); }
+  .battle-active .touch-cards button { min-height: 36px; }
+  .battle-active .touch-cards img { width: 20px; height: 22px; }
 }
