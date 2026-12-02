@@ -2,17 +2,17 @@
 
 A daily defense game set on the real **MIST campus** (Military Institute of Science and Technology, Dhaka). Robots are attacking different parts of campus, and a team of **MIST students** (heroes based on our friends, under nicknames) has 60 seconds to hold the gate.
 
-Every day the robots hit **a different place on campus** (MIST Plaza, Osmany Hall, the Sports Field, the Twin Towers rooftop, the Central Library) in different weather, with a new twist. Everyone in the subreddit gets the same attack, then compares scores on the daily leaderboard.
+Every day the robots hit **a different place on campus** in different weather, with a new twist. Everyone in the subreddit gets the same attack, then compares scores on the daily leaderboard.
 
 ## How to play
-Prof. Rafi explains it in a short chat (one line at a time, OK, then GO):
+Prof. Rafi explains it in a short chat (Next, then Start):
 
 - **Energy:** tap the purple **energy cores**. They pop up out of the campus floor, and broken robots drop them too.
 - **Place students:** tap a student card, then tap a square. Each student fights the robots in their lane.
 - **Powers:** when a student glows, tap them.
 - **The campus drone bay:** if a robot reaches the gate, one of the campus's **5 drones** flies out and stops it. When all 5 are used, the next robot gets in.
 - **Star student:** each day one student is the star (★ on the card) and hits 30% harder.
-- **Friend Combos 🤝:** the students are friends. Put two friends side by side in one lane; when both glow, tap 🤝 above them for a team power: **Fahim + Zub** (Thunder Beam), **Tether + Mushi** (Net Wall), **Portal + Swag** (Hex Gate), **Aj + Raks** (Sky Strike). Every daily squad has at least one pair of friends.
+- **Friend Combos 🤝:** the students are friends. Put two friends side by side in one lane; when both glow, tap 🤝 above them for a team power: **Fahim + Zub** (Thunder Beam), **Tether + Mushi** (Net Wall), **Portal + Swag** (Hex Gate), **Aj + Raks** (Sky Strike). Every daily squad has at least one pair. Select a card to mark its partner and any open tiles beside that partner. On a small screen, a ready combo also gets a button below the cards.
 - **Big board on phones:** tap ↻ Big board and turn the phone sideways. The whole game turns to fill the screen, even where the app is locked to portrait.
 
 ## Modes
@@ -25,7 +25,7 @@ Prof. Rafi explains it in a short chat (one line at a time, OK, then GO):
 | Endless | Fresh random waves every run (inside the campaign screen). |
 
 ## Campus missions (in the Campaign)
-Prof. Rafi explains each one in a few short lines before GO.
+Prof. Rafi explains each one in two short lines before Start.
 
 - **Monpura Rescue:** Bring 4 survey drones across the lake. Take a slow outer lane, or use Tether’s Net to clear the Diver from the fast channel.
 - **Rooftop Blackout:** Link each of 3 lights to a nearby battery and keep them all on for 20 seconds. Time Mushi’s Shield against the Jet Drones.
@@ -48,7 +48,9 @@ The zones are real places at MIST. Each lane has a campus signpost (Tower A, Pla
 ## A new place, weather and twist every day
 The campus place, the weather and the twist rotate separately, so the same day almost never repeats. **On weekends two twists stack.** The daily Reddit post title names all three.
 
-**Places:** MIST Plaza · Osmany Hall · Sports Field · Twin Towers Rooftop · Central Library, each with its own lane signposts (Hall Entrance, Dining Hall, Reading Room…).
+The final Daily Drill assault alternates between a Maul with an escort in one lane and a two-lane push. Watch the marked lanes to decide whether to spend a power now or save a Friend Combo.
+
+**Places:** MIST Plaza · Osmany Hall · Sports Field · Twin Towers Rooftop · Central Library · Faculty Towers · Admin Courtyard · Old Cafe Yard · Muktomoncho · Osmany Hall Road · NDC Walk. The six new places enter the Daily rotation on December 3, 2026 (UTC).
 
 **Weather:** Clear Day (classic) · Night Raid (energy cores give 35 energy) · Monsoon Storm (lightning strikes the lead robot every 8 s, cores wash away fast) · Heatwave (robots overheat and lose health, cards recharge slower) · Winter Fog (fog hides the far half of the road; watch for red eyes)
 
@@ -57,7 +59,7 @@ The campus place, the weather and the twist rotate separately, so the same day a
 **Twists (14):** Rush Hour · Energy Storm · Armored Robots · Supercharged · Combo Frenzy · Supply Drop · Glass Cannon · Swarm · Golden Robots · Giant Robots · Mini Swarm · Lucky Cores · Overclock · Meteor Shower
 
 ## Prof. Rafi
-The MIST professor who built the robots for the science fair (and says they escaped). He talks in short, simple English lines that wait for the player (OK for the next line, GO to start, or Skip), reacts during battles and comments on your result. He is an original character drawn in SVG.
+The MIST professor who built the robots for the science fair (and says they escaped). He talks in short, simple English lines that wait for the player (Next for the next line, Start to play, or Skip), reacts during battles and comments on your result. He is an original character drawn in SVG.
 
 ## Badges
 14 badges give players new goals every day: First Day, Clean Sweep, Twist Tamer, MIST Is Safe, Mega Crusher, Drones Grounded, Chain Reaction, Gold Hunter, Best Friends (use a Friend Combo), Campus Operative (finish a campus mission), Three in a Row, Plaza Guard, Campus Legend and Star Student. Open them from the 🏅 chip on the cover.
@@ -77,7 +79,7 @@ Osmany Hall at Night draws on the exterior stairs and balconies shown in [MIST�
 - **Season leaderboard:** each player's best Drill score of every day adds up over the season. Switch between Today and Season on the result screen.
 - **Yesterday's champion** is shown on the menu, and players' daily streaks (🔥) appear on the leaderboard.
 - **Poll:** before playing, vote on "Who would you deploy first?" and see how the subreddit voted.
-- **Share:** post your result (stars, score, and the mission or twist) as a comment on the day's thread, once per day.
+- **Share:** post your result (stars, score, campus location, and your opening student or Friend Combo when used) as a comment on the day's thread, once per day.
 - **Snoovatars** next to the names on the leaderboard.
 - **Join the subreddit** from the result card, so tomorrow's attack shows up in your feed.
 
@@ -85,7 +87,7 @@ Osmany Hall at Night draws on the exterior stairs and balconies shown in [MIST�
 ```bash
 npm install
 npx devvit login          # log in with your Reddit account
-npx devvit upload         # first upload creates the app on developers.reddit.com
+npm run upload            # builds and creates the app on developers.reddit.com
 npx devvit playtest r/YOUR_TEST_SUB   # installs it on your test subreddit with live reload
 npm test                  # type check and build
 npm run test:unit         # server tests
@@ -105,3 +107,5 @@ Project layout:
 - Battle music: "Battle Theme A" by cynicmusic (CC0, OpenGameArt.org).
 - Zone and stage themes (`track-*.mp3`: plaza, night, rooftop, lake, lab, final wave): original, synthesized for this game. The music changes with the arena or campus zone, with the Drill's twist stage and daily Level 2, and switches to the final-wave theme for final waves and bosses.
 - The menu and each Drill stage use an original synthesized score with a shared melody and more percussion as the waves escalate. Campaign and Full Daily Defense keep their arena themes.
+
+The six expanded Daily backdrops are AI-assisted illustrations. Faculty Towers draws on the visible forms in [Wikimedia Commons’ MIST campus photographs](https://commons.wikimedia.org/wiki/Category:Military_Institute_of_Science_and_Technology). Other scenes are artistic interpretations of campus surroundings in Mirpur.

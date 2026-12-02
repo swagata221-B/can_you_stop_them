@@ -35,12 +35,34 @@ export const duoOf = (t1, t2) => DUOS.find(d => (d.a === t1 && d.b === t2) || (d
 // The 60-second Drill is three stages. Clear a stage and the next one starts at once with a twist;
 // stall and it starts anyway when its clock runs out. Clear the final wave to save the campus early.
 const DRILL = {speed:1.52, stage2At:21, stage3At:39, breather:1.8};
+const FINAL_ATTACK_START = .8;
+const THREAT_NOTICE = 4;
+const FORMATION_START_DAY = '2026-12-03';
 // [enemy type, seconds after the previous robot]
 const DRILL_STAGES = [
   [[0,.4],[0,1.2],[2,1.5],[0,1.1],[4,1.5],[0,1]],
   [[0,.3],[2,.9],[4,1.1],[0,.9],[5,1.5],[0,.9],[4,1.1],[2,1]],
   [[0,.3],[2,.5],[0,.6],[4,.7],[2,.6],[5,.8],[0,.7],[4,.7],[2,.7],[0,.6],[4,.8],[2,.7]],
 ];
+function drillLanes(date, stage) {
+  const random=rng(seedFrom(date+'-drill-lanes-'+stage));
+  const lanes=Array.from({length:LANES},(_,i)=>i);
+  for(let i=lanes.length-1;i>0;i--){
+    const j=Math.floor(random()*(i+1));
+    [lanes[i],lanes[j]]=[lanes[j],lanes[i]];
+  }
+  return lanes;
+}
+function finalFormation(date) {
+  if(date<FORMATION_START_DAY)return [];
+  const lanes=drillLanes(date,3);
+  const split=Math.floor(Date.parse(date+'T00:00:00Z')/86_400_000)%2===0;
+  // A three-lane power cannot cover both fronts of the split push.
+  const front=split?lanes.find(lane=>lane!==2):lanes[0];
+  const other=lanes.find(lane=>Math.abs(lane-front)>=3);
+  const first={lane:front,label:split?'Split push':'Maul incoming'};
+  return split?[first,{lane:other,label:first.label}]:[first];
+}
 export const DRILL_TWISTS = [
   {id:'shade',name:'Stealth Shades',text:'Invisible robots join the attack. Only a student close by can see them.'},
   {id:'jet',name:'Jet Strike',text:'Flying drones cross the lanes. Ground hits only do half damage to them.'},
@@ -173,6 +195,7 @@ export class Defense {
     // the Drill's stages
     this.stage=0;this.stageQueue=[];this.stageTotal=0;this.stageKilled=0;this.stageClears=0;this.clearedStages=new Set();this.nextStageAt=0;
     this.drillTwist=mode==='drill'?drillTwistFor(date):null;
+    this.finalFormation=mode==='drill'?finalFormation(date):[];
     this.star=starFor(date,this.roster);
     this.surgeUntil=0;this.overdriveUntil=0;this.empUntil=0;
     const er=rng(seedFrom(date+'-event-'+mode+(L?L.id:'')));
@@ -223,6 +246,7 @@ export class Defense {
     const maxHp=this.tw(6)?spec.hp/2:spec.hp;
     this.heroes.push({type,lane,col,x:center(col),y:foot(lane),hp:maxHp,maxHp,charge:0,fireT:.5,
       poseUntil:0,attackUntil:0,flyT:0,flyCd:4,lift:0,launch:0,airShotT:0,stun:0});
+    this.firstDeployment ??= type;
     this.deployments++;this.selected=null;this.ev('deploy',{type,x:center(col),y:foot(lane)});return true;
   }
   sellHero(h) {
@@ -332,6 +356,26 @@ export class Defense {
     this.effect(h.x+26,y,target.x-10,foot(target.lane)-ENEMY[target.type].height*.55,spec.color,special?1:.28,special?30:9);
     this.damage(target,special?(h.type===7?8:6):spec.dmg,h.type);
   }
+  selectedFriend() {
+    if(this.selected===null)return null;
+    const combo=DUOS.find(({a,b})=>this.selected===a||this.selected===b);
+    if(!combo)return null;
+    const type=this.selected===combo.a?combo.b:combo.a;
+    const block=this.cardBlock(type);
+    return block==='squad'||block==='locked'?null:{type,combo};
+  }
+  friendTiles(type) {
+    const tiles=new Set();
+    for(const hero of this.heroes){
+      if(hero.type!==type)continue;
+      for(const col of [hero.col-1,hero.col+1]){
+        if(col<0||col>=COLS||!this.canBuild(hero.lane,col))continue;
+        if(this.heroes.some(h=>h.lane===hero.lane&&h.col===col))continue;
+        tiles.add(hero.lane*COLS+col);
+      }
+    }
+    return tiles;
+  }
   /** Friend pairs standing side by side in a lane. ready: both are charged and on the ground. */
   duoPairs() {
     const pairs=[];
@@ -347,6 +391,7 @@ export class Defense {
     if(!p.ready||this.status!=='play')return false;
     const {duo,a,b}=p;a.charge=b.charge=0;a.poseUntil=b.poseUntil=this.t+.9;
     this.duoUses=(this.duoUses||0)+1;
+    this.lastDuo = duo.name;
     const spot=this.duoSpot(p), y=a.y-70, foes=this.enemies.filter(alive);
     this.ev('duo',{name:duo.name,color:duo.color,a:a.type,b:b.type,x:spot.x,y:spot.y+40,lane:a.lane});
     this.notice('Friend Combo · '+duo.name);
@@ -473,28 +518,41 @@ export class Defense {
   }
   startStage(n) {
     this.stage=n;this.nextStageAt=0;
-    const random=rng(seedFrom(this.date+'-drill-lanes-'+n));
-    const lanes=Array.from({length:LANES},(_,i)=>i);
-    for(let i=lanes.length-1;i>0;i--){
-      const j=Math.floor(random()*(i+1));
-      [lanes[i],lanes[j]]=[lanes[j],lanes[i]];
-    }
+    const lanes=drillLanes(this.date,n);
     let list=DRILL_STAGES[n-1].map(([type,gap])=>({type,gap}));
     if(n===2){
       const id=this.drillTwist.id, extra={shade:[SHADE,SHADE,SHADE],jet:[JET,JET,JET],shield:[SHIELD,SHIELD],swarm:[1,1,1,1,1,1]}[id]||[];
       extra.forEach((type,i)=>list.splice(2+i*2,0,{type,gap:id==='swarm'?.35:1}));
       this.ev('twist',{name:this.drillTwist.name,text:this.drillTwist.text});
     }
-    if(n===3){list.push({type:5,gap:1.2,mega:true});this.ev('finalWave');}
+    const formation=n===3?this.finalFormation:[];
+    if(n===3){
+      if(formation.length===1){
+        const maul=list.find(item=>item.type===5);
+        maul.type=list[0].type;
+        list[0].type=5;
+      }
+      list.push({type:5,gap:1.2,mega:true});this.ev('finalWave');
+    }
     if(n===1)this.ev('stage',{n:1});
-    let at=this.t+(n===1?1.15:.8);
+    let at=this.t+(n===1?1.15:FINAL_ATTACK_START);
     const laneCount=n===1?2:LANES;
+    const firstArrival=at+list[0].gap;
     this.stageQueue=list.map((item,i)=>{
       at+=item.gap;
-      return {...item,at,lane:lanes[i%laneCount]};
+      const threat=formation[i];
+      const lane=threat?.lane??(formation.length===1&&i===1?formation[0].lane:lanes[i%laneCount]);
+      const arrival=formation.length===2&&i===1?firstArrival:at;
+      return {...item,at:arrival,lane,label:threat?.label};
     });
     this.stageTotal=list.length;
     this.stageKilled=0;
+  }
+  drillThreats() {
+    if(this.status!=='play'||this.endAt!==null||!this.finalFormation.length)return [];
+    const threats=this.stage===3?this.stageQueue.filter(item=>item.label):
+      this.stage===2?this.finalFormation.map(threat=>({...threat,at:(this.nextStageAt||DRILL.stage3At)+FINAL_ATTACK_START+DRILL_STAGES[2][0][1]})):[];
+    return threats.filter(({at})=>at>this.t&&at-this.t<=THREAT_NOTICE);
   }
   stageDeadline(){return this.nextStageAt?Infinity:this.stage===1?DRILL.stage2At:this.stage===2?DRILL.stage3At:Infinity;}
   drillStages() {

@@ -59,135 +59,84 @@ export const PROF_NAME = 'Prof. Rafi';
 // ---------------------------------------------------------------- what he says
 const pick = (list, seed = Math.random()) => list[Math.floor(seed * list.length) % list.length];
 
-const ARENA_LINES = {
-  gate: ['The sky is clear today. Classic rules.', 'Good weather today. No excuses!'],
-  night: ['Night Raid! It is dark. Energy cores give 35 energy tonight.', 'It is night. The robots can see in the dark. Sorry!'],
-  storm: ['Monsoon Storm! Lightning hits the first robot every 8 seconds. Energy cores wash away fast, so grab them quickly.', 'Rain and robots today. Grab the energy cores before the rain takes them!'],
-  heat: ['Heatwave! Robots slowly melt, but your cards recharge slower.', 'It is very hot. The robots melt a little. Your cards are slower.'],
-  fog: ['Winter Fog! You cannot see far. Watch for red eyes.', 'Thick fog today. Red eyes in the fog are robots!'],
+const ARENA_TIPS = {
+  night: 'Grab energy cores in the dark.',
+  storm: 'Grab cores before the rain washes them away.',
+  heat: 'Cards recharge slower in this heat.',
+  fog: 'Look for red eyes in the fog.',
 };
-const TWIST_LINES = [
-  'Twist: Rush Hour. The robots are faster. Place students early.',
-  'Twist: Energy Storm. Lots of energy cores pop up. Tap them all!',
-  'Twist: Armor. The robots are 30% stronger.',
-  'Twist: Supercharged. Powers charge 50% faster. Use them a lot!',
-  'Twist: Combo Frenzy. Quick KOs in a row give up to ×8 points.',
-  'Twist: Supply Drop. You start with 100 extra energy.',
-  'Twist: Glass Cannon. Your students hit twice as hard, but they break easily.',
-  'Twist: Swarm. Many small fast mini-bots are coming.',
-  'Twist: Golden Robots. Every 5th robot is gold. It gives big points!',
-  'Twist: Giant Robots. They have 60% more health.',
-  'Twist: Tiny Robots. They are small and fast, but there are many.',
-  'Twist: Lucky Cores. Gold energy cores give 3 times the energy.',
-  'Twist: Overclock. Your team shoots faster, but cards cost 25 more.',
-  'Twist: Meteor Shower. A red circle shows where a meteor will hit.',
-];
 
-/** Spoken when a round starts: today's arena, then the twist(s). */
-export function roundBriefing({ arena, twists, firstVisit = false, weekend = false, seed = Math.random() }) {
-  const lines = [];
-  if (firstVisit) lines.push(['Hello! I am Prof. Rafi. I made these robots for the science fair. Now they are attacking the campus. Please help me stop them!', 'worried']);
-  lines.push([pick(ARENA_LINES[arena] || ARENA_LINES.gate, seed), arena === 'fog' || arena === 'night' ? 'worried' : 'smug']);
-  if (weekend) lines.push(['It is the weekend, so there are TWO twists today!', 'shock']);
-  for (const id of twists) lines.push([TWIST_LINES[id], [2, 7, 9, 10].includes(id) ? 'worried' : 'happy']);
-  return lines;
+export function roundBriefing({ arena, weekend = false }) {
+  return [
+    ['I’m Prof. Rafi. Help me hold the campus!', 'worried'],
+    [weekend ? 'Two twists today. Watch the wave warnings.' :
+      ARENA_TIPS[arena] || 'Place students where the robots are coming.', 'happy'],
+  ];
 }
 
-/** How to play, told as a short chat: one simple line at a time, OK after each, GO at the end. */
-export function drillDialog({ twist = '', star = '', full = true, stages = true, place = '', duo = '' }) {
-  const lines = [];
-  if (full) {
-    lines.push(['Hi! I am Prof. Rafi. Robots are attacking MIST!', 'worried']);
-    lines.push([place ? `Today they are at ${place}. They come from the right!` : 'They come from the right. Do not let them get in.', 'shock']);
-    lines.push(['Tap a student card at the top. Then tap a square to place them.', 'happy']);
-    lines.push(['Tap the purple cores. They give you energy.', 'happy']);
-    if (stages) lines.push(['Stop all the robots to go to the next stage. There are 3 stages.', 'happy']);
-  } else lines.push([place ? `Welcome back! Robots are at ${place} today.` : 'Welcome back! Ready to save MIST again?', 'happy']);
-  if (twist) lines.push([`Today’s twist in stage 2: ${twist}!`, 'shock']);
-  if (star) lines.push([`Star student today: ${star}. Hits 30% harder!`, 'smug']);
-  if (duo) lines.push([`Friends on duty: ${duo}. Put them side by side for a 🤝 Friend Combo!`, 'happy']);
-  lines.push(['You have 60 seconds. Good luck!', 'happy']);
-  if (!stages) lines.pop();
-  return lines;
+export function drillDialog({ twist = '', place = '', full = true }) {
+  const objective = place ? `Hold ${place} for 60 seconds.` : 'Hold the gate for 60 seconds.';
+  const briefing = [twist && !full ? `${objective} Today: ${twist}.` : objective, 'worried'];
+  return full ? [briefing, ['Pick a student, then tap a tile. Tap purple cores for energy.', 'happy']] : [briefing];
 }
 
 /** Lines for things that happen in a battle. Return null to stay quiet. */
 const EVENT_LINES = {
-  start: [['Here they come! Tap the energy cores and place your heroes!', 'shock'], ['Get ready! Pick a card, then pick a square!', 'happy']],
-  firstDeploy: [['Good spot!', 'smug'], ['Nice! Now they cannot just walk in.', 'happy']],
-  warn: [['A big wave is coming! Get ready!', 'shock'], ['Here comes a huge wave!', 'shock']],
-  reactor: [['Breaker is charging a big attack! Fly with Aj or Raks, or hide behind Mushi!', 'shock']],
-  boss: [['That is Breaker, my biggest robot! Stop him!', 'shock']],
-  lightning: [['ZAP! The storm helps us!', 'happy'], ['Lightning hit a robot. Nice!', 'smug']],
-  meteor: [['Meteor hit! Great!', 'smug'], ['BOOM! Good shot, space!', 'happy']],
-  gold: [['Gold robot down! Big points!', 'happy'], ['You got a gold robot!', 'smug']],
-  combo: [['×5 combo! Great job!', 'smug'], ['What a combo!', 'happy']],
-  drone: [['A campus drone stopped that robot. We only have 5 drones!', 'worried']],
-  heroLost: [['We lost a hero! Put a new one there, quick!', 'worried'], ['A hero is down! Fill that gap!', 'shock']],
-  power: [['A glowing hero is ready. Tap it to use its power!', 'happy']],
-  last10: [['10 seconds left! Hold on!', 'shock']],
-  win: [['You stopped them! Well done!', 'happy']],
-  lose: [['They broke through. Try again!', 'worried']],
+  reactor: [['Big blast coming! Fly up or take cover behind Mushi.', 'shock']],
+  boss: [['Breaker is here. Keep Aj or Raks ready!', 'shock']],
+  drone: [['A drone saved the gate. Cover that lane!', 'worried']],
+  last10: [['Ten seconds. Hold the gate!', 'shock']],
 };
-const VILLAIN_LINES = { // the final level, after the twist
-  boss: [['Go, Breaker! Crush them!', 'evil']],
-  reactor: [['Charge up, Breaker! Make them run!', 'evil']],
-  drone: [['Ha! Your drones will not last.', 'evil']],
+const VILLAIN_LINES = {
+  boss: [['Breaker, show them what you can do.', 'evil']],
+  reactor: [['Now, Breaker. Let it rip!', 'evil']],
+  drone: [['How many drones do you have left?', 'evil']],
 };
 export const eventLine = (kind, villain = false) => (villain && VILLAIN_LINES[kind]) ? pick(VILLAIN_LINES[kind]) : EVENT_LINES[kind] ? pick(EVENT_LINES[kind]) : null;
 /** The ending of the campaign. */
 export const finaleLine = won => won
-  ? ['NO! You beat Breaker! Okay, you win. The campus is safe. I will go back to building toasters.', 'shock']
-  : ['Ha! Breaker wins! Come back and try again!', 'evil'];
+  ? ['You beat Breaker. Fine. I’ll build toasters.', 'shock']
+  : ['Breaker wins this round.', 'evil'];
 
-/** What he says on the result screen. */
-export function resultLine({ won, stars, drill, streak = 0, tip = '' }) {
-  let line, mood;
-  if (won && stars >= 3) [line, mood] = [pick(['Three stars! Amazing!', 'Perfect! I need better robots.']), 'shock'];
-  else if (won) [line, mood] = [pick(['Well done! Come back tomorrow for a new day.', drill ? 'Good Drill! Now try to clear all 3 stages.' : 'You stopped them! The campus is safe for today.']), 'happy'];
-  else [line, mood] = [pick(['The robots got in. Try again!', 'So close! Here is a tip:']) + (tip ? ' ' + tip : ''), 'worried'];
-  if (streak >= 2) line += ` You have a ${streak}-day streak!`;
-  return [line, mood];
+export function resultLine({ won, stars, streak = 0, tip = '' }) {
+  if (!won) return [tip || 'Try a different lane next time.', 'worried'];
+  if (streak >= 2) return [`Gate held. That’s ${streak} days in a row!`, 'happy'];
+  return [stars >= 3 ? 'Three stars! Nice work.' : 'You kept the campus safe.', 'happy'];
 }
 
-// ---------------------------------------------------------------- speech bubble with a typewriter and a babbling voice
+// Show each line at once so the buttons always move the conversation forward.
 export function speaker(root, { voice = () => {} } = {}) {
-  const svg = root.querySelector('.prof-svg'), text = root.querySelector('.prof-text');
-  let timer = null, hideTimer = null, queue = [], busy = false, onDone = null, typing = false, full = '';
-  const setMood = mood => svg?.setAttribute('data-mood', mood || 'happy');
-  function type(line, mood, hold) {
-    clearTimeout(timer); clearTimeout(hideTimer);
-    busy = true; root.hidden = false; root.classList.add('speaking'); root.classList.remove('leaving');
-    setMood(mood); svg?.classList.add('talk');
-    let i = 0; text.textContent = ''; typing = true; full = line;
-    const step = () => {
-      i += 1; text.textContent = line.slice(0, i);
-      const ch = line[i - 1];
-      if (i % 2 === 0 && /[a-z0-9]/i.test(ch)) voice(ch);
-      if (i < line.length) timer = setTimeout(step, /[.!?…]/.test(ch) ? 160 : /[,:]/.test(ch) ? 90 : 26);
-      else {
-        typing = false;
-        svg?.classList.remove('talk'); root.classList.remove('speaking');
-        timer = setTimeout(() => { busy = false; next(); }, hold);
-      }
-    };
-    step();
-  }
-  function next() {
-    if (busy) return;
-    const item = queue.shift();
-    if (item) { type(item[0], item[1], item[2] ?? 2600); return; }
-    if (onDone) { const done = onDone; onDone = null; done(); }
+  const svg = root.querySelector('.prof-svg');
+  const text = root.querySelector('.prof-text');
+  let talkTimer, hideTimer;
+  function stop() {
+    clearTimeout(talkTimer);
+    clearTimeout(hideTimer);
+    svg?.classList.remove('talk');
+    root.classList.remove('speaking', 'leaving');
   }
   return {
-    say(line, mood, hold) { queue = [[line, mood, hold]]; busy = false; next(); },
-    sequence(lines, hold = 3200, done = null) { queue = lines.map(([l, m]) => [l, m, hold]); onDone = done; busy = false; next(); },
-    skip() { if (busy) { clearTimeout(timer); svg?.classList.remove('talk'); root.classList.remove('speaking'); busy = false; } next(); },
-    hide(after = 0) { hideTimer = setTimeout(() => { root.classList.add('leaving'); setTimeout(() => { root.hidden = true; root.classList.remove('leaving'); }, 300); }, after); },
-    busy: () => busy,
-    typing: () => typing,
-    /** show the whole line at once (for impatient readers) */
-    complete() { if (!typing) return; clearTimeout(timer); typing = false; text.textContent = full; svg?.classList.remove('talk'); root.classList.remove('speaking'); },
-    stop() { clearTimeout(timer); clearTimeout(hideTimer); queue = []; busy = false; typing = false; svg?.classList.remove('talk'); },
+    say(line, mood) {
+      stop();
+      text.textContent = line;
+      root.hidden = false;
+      svg?.setAttribute('data-mood', mood || 'happy');
+      svg?.classList.add('talk');
+      root.classList.add('speaking');
+      voice();
+      talkTimer = setTimeout(() => {
+        svg?.classList.remove('talk');
+        root.classList.remove('speaking');
+      }, 260);
+    },
+    hide() {
+      stop();
+      root.classList.add('leaving');
+      hideTimer = setTimeout(() => {
+        root.hidden = true;
+        root.classList.remove('leaving');
+      }, 300);
+    },
+    stop,
   };
 }

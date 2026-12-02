@@ -47,20 +47,20 @@ export const missions = {
 const rhythm = ['archive', 'rescue', 'hall', 'restore', 'sprint', 'contain'];
 const dayNumber = date => Math.floor(Date.parse(date + 'T00:00:00Z') / DAY_MS);
 export const opKinds = {sprint: 'Arcade', rescue: 'Rescue', restore: 'Power grid', hall: 'Stealth', archive: 'Puzzle', contain: 'Boss trap'};
-// Prof. Rafi explains each Campus Op in short lines before it starts (OK ▶ … GO).
+// Two short screens cover the goal and the mission power.
 export const missionBriefs = {
-  rescue: [['Survey drones are stuck on Monpura Lake!', 'worried'], ['Tap a lane to send one drone home. ⚡ Fast is quicker.', 'happy'],
-    ['A Diver robot pops up in the fast lane and stops the drone.', 'shock'], ['Tap Tether’s Net to clear it for 5 seconds. Bring 4 drones home!', 'smug']],
-  restore: [['The Twin Towers rooftop went dark!', 'worried'], ['Tap a battery, then a light in the same lane or the next lane.', 'happy'],
-    ['Keep all 3 lights on for 20 seconds.', 'happy'], ['Jet Drones knock lights out. Tap Mushi’s Shield just before they hit!', 'shock']],
-  hall: [['A Shade patrol is inside Osmany Hall tonight.', 'worried'], ['Portal must carry the power cell to the common room.', 'happy'],
-    ['Tap Go on a lane next to you. 👁 lanes are watched.', 'shock'], ['Portal’s Decoy hides you for 5 seconds. Seen 3 times and we lose!', 'smug']],
-  archive: [['The Indexer robot scrambled the library network!', 'worried'], ['Tap a tile to turn it. Join the left side to the right side.', 'happy'],
-    ['Fix 3 terminals. The Indexer turns a tile every 10 seconds.', 'shock'], ['Tap Zub’s Jam to block it. Go!', 'smug']],
-  sprint: [['Supply crates are rolling across the Sports Field!', 'happy'], ['Tap a lane to move Aj. Be in the crate’s lane when it hits the line.', 'happy'],
-    ['The Sweeper robot blocks lanes. Tap Lift Off to fly over it.', 'shock'], ['Catch 7 of the 8 crates. Go!', 'smug']],
-  contain: [['Breaker is loose in the Secret Lab!', 'shock'], ['Tap the 3 switches to turn the belts. Steer him into the yellow bay.', 'happy'],
-    ['When he is on the bay, tap Swag’s Hex, then Seal.', 'smug']],
+  rescue: [['Bring four drones home. Tap a lane to send one.', 'worried'],
+    ['The fast lane has a Diver. Use Tether’s Net to clear the way.', 'happy']],
+  restore: [['Tap a battery, then a nearby light. Keep all three on for 20 seconds.', 'worried'],
+    ['When a Jet Drone comes, use Mushi’s Shield to protect the lights.', 'happy']],
+  hall: [['Take the power cell to the common room. Move to a lane next to you.', 'worried'],
+    ['Avoid watched lanes. Use Portal’s Decoy to slip past.', 'happy']],
+  archive: [['Turn the tiles to connect both sides. Fix three terminals.', 'worried'],
+    ['Use Zub’s Jam to stop the Indexer from turning tiles.', 'happy']],
+  sprint: [['Move Aj into the right lane to catch seven crates.', 'happy'],
+    ['Use Lift Off to fly over the Sweeper.', 'shock']],
+  contain: [['Turn the belts to guide Breaker into the yellow bay.', 'shock'],
+    ['Once he’s there, tap Hex, then Seal.', 'smug']],
 };
 export const campaignMissions = {'2-3': 'hall', '3-3': 'restore', '4-3': 'rescue', '5-2': 'contain'};
 export const lanes = [0, 1, 2, 3, 4];

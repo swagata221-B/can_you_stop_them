@@ -1,11 +1,11 @@
 import {BADGES, loadBadges, awardBadges} from './badges.mjs';
-import {Defense, DUOS, HERO, ENEMY, STONES, stoneColor, W, H, ROAD, ROW, GRID, COL, foot, center, COLS, utcDay, TWISTS, twistIndex, twistsFor, squadFor, ARENAS, arenaIndex, SHADE, JET, DIVER, SHIELD, DRILL_STAGE_NAMES} from './engine.mjs';
+import {Defense, HERO, ENEMY, STONES, stoneColor, W, H, ROAD, ROW, GRID, COL, foot, center, COLS, utcDay, TWISTS, twistIndex, twistsFor, squadFor, ARENAS, arenaIndex, SHADE, JET, DIVER, SHIELD, DRILL_STAGE_NAMES} from './engine.mjs';
 import {CampusMission, campaignMissions, missionBriefs, missions, opKinds} from './missions.mjs';
 import {createMissionPanel} from './mission-ui.mjs';
 import {ZONES, LEVELS, loadProgress, saveStars, isUnlocked, totalStars} from './campaign.mjs';
 import {back as sceneBack, front as sceneFront, seasonOf, SEASONS} from './scene.mjs';
 import {PROF_SVG, roundBriefing, eventLine, resultLine, finaleLine, speaker, drillDialog} from './prof.mjs';
-import {PLACES, placeFor} from './places.mjs';
+import {placeFor} from './places.mjs';
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const ARENA_ICONS={gate:'🏫',night:'🌙',storm:'⛈️',heat:'🔥',fog:'🌫️'};
 const TWIST_ICONS=['🏃','🔮','🛡️','⚡','🔗','📦','🗡️','🐝','🪙','🦾','🐜','🍀','⚙️','☄️'];
@@ -117,13 +117,11 @@ const menuLane={foes:[],shots:[],next:.3,fire:.5,talk:1.2,lines:[],last:0,combo:
 try{menuLane.zaps=Number(localStorage.getItem('mist-menu-zaps'))||0;}catch{}
 const POPS=['POW!','BZZT!','KO!','BOOM!','ZAP!','CLANK!'];
 function laneLabel(){const small=innerWidth<651;by('lane-label').innerHTML=menuLane.zaps?(small?`⚡ <b>${menuLane.zaps}</b> zapped`:`⚡ You zapped <b>${menuLane.zaps}</b> · keep tapping!`):(small?'👆 Tap them!':'👆 Tap the robots!');}
-const PROF_IDLE=['Welcome! Those robots? Mine. Long story. Please stop them.','Tap a robot. Go on. They deserve it.','I built them to fold laundry. Now they want the campus.',
-  'If anyone asks, the robots were already here when I arrived.','My lab coat is fireproof. My robots are not.','Ten seconds without a robot? I’ll build a faster one.',
-  'Fun fact: robots hate the 60-second Drill. Try it!','Is that a squad? That’s a SQUAD. I’m almost scared. Almost.'];
+const PROF_IDLE=['Those robots? Mine. Long story.', 'Tap a robot. Go on.', 'They were meant to fold laundry.', 'Got 60 seconds? Try the Drill.'];
 const PROF_ZAP=['Ooh, crispy!','That one owed me money.','Again! Again!','Bzzzt! Science!','I’ll put that one on the repair list.','Hey! That was my favourite!'];
 function profSayMenu(text,mood='happy'){const b=by('menu-prof-bubble');b.classList.remove('pop');void b.offsetWidth;b.textContent=text;b.classList.add('pop');by('menu-prof').querySelector('.prof-svg')?.setAttribute('data-mood',mood);menuLane.talk=7;}
 function profIdle(){const ar=ARENAS[arenaIndex(date)],tw=TWISTS[twistIndex(date)];
-  const extra=[`Today’s arena: ${ar.name}. I did NOT plan this weather.`,`Today’s twist: ${tw.name}. ${tw.text}`];
+  const extra=[`Looks like ${ar.name.toLowerCase()} today.`,`Watch for ${tw.name.toLowerCase()}.`];
   const pool=[...PROF_IDLE,...extra];let i;do i=Math.floor(Math.random()*pool.length);while(pool.length>1&&i===menuLane.last);menuLane.last=i;
   profSayMenu(pool[i],Math.random()<.3?'smug':'happy');}
 function profReact(){const z=menuLane.zaps;
@@ -270,7 +268,7 @@ const TRACK_FILES={menu:'siege-menu.mp3',scouts:'drill-scouts.mp3',twist:'drill-
 const ARENA_MUSIC=['battle','night','lake','rooftop','lab','rooftop','lab'];
 const NEXT_MUSIC={battle:'plaza',plaza:'rooftop',night:'lab',lake:'plaza',rooftop:'battle',lab:'night'};
 const ZONE_MUSIC={gate:'plaza',library:'night',roof:'rooftop',field:'lake',reactor:'lab'};
-const MUSIC_LEVEL=.34, CROSSFADE=460;
+const MUSIC_LEVEL=.29, CROSSFADE=460;
 const trackCache={};
 function track(name){
   if(!trackCache[name]){
@@ -344,6 +342,7 @@ const panels=['menu','notice','result','campaign'];
 function show(id){
   for(const panel of panels)by(panel).hidden=panel!==id;
   by('briefing').hidden=id!=='menu';
+  if(id==='result')by('prof-result').hidden=true;
   by('touch').hidden=Boolean(id);
   by('coach').hidden=Boolean(id || !game || coached);
 }
@@ -380,7 +379,7 @@ function openGuide(then=null){
 by('help').onclick=()=>openGuide();
 // ---------------------------------------------------------------- Prof. Rafi
 document.querySelectorAll('.prof-avatar').forEach(el=>{el.innerHTML=PROF_SVG;});
-const profVoice=ch=>{if(audio&&!muted)sfx('blip',{c:ch.charCodeAt(0)});};
+const profVoice=()=>{if(audio)sfx('blip');};
 const profGame=speaker(by('prof-game'),{voice:profVoice}), profResult=speaker(by('prof-result'),{voice:profVoice});
 let profNext=0, profHide=null, profResultTimer=null, said={};
 let profBriefing=false, briefLines=[], briefStep=0;
@@ -388,18 +387,17 @@ let profBriefing=false, briefLines=[], briefStep=0;
 let profQuiet=false;
 function startRoundBriefing(){
   profQuiet=false;
-  // The Drill always opens with a short chat with Prof. Rafi (the full how-to the first two times), then GO.
+  // Daily players get one short briefing with a second screen for first-run controls.
   if(game.mode==='drill'){
     let runs=0;try{runs=Number(localStorage.getItem('mist-drill-runs'))||0;localStorage.setItem('mist-drill-runs',String(runs+1));localStorage.setItem('mist-prof-met','1');}catch{}
-    const duo=DUOS.filter(d=>game.roster.includes(d.a)&&game.roster.includes(d.b)).map(d=>`${HERO[d.a].name} + ${HERO[d.b].name}`).join(', ');
-    briefLines=drillDialog({twist:game.drillTwist?.name,star:HERO[game.star].name,full:runs<2,place:placeFor(game.date).name,duo});
+    briefLines=drillDialog({twist:game.drillTwist?.name,full:runs===0,place:placeFor(game.date).name});
     briefStep=0;profBriefing=true;clearTimeout(profHide);game.status='brief';
     const root=by('prof-game');root.classList.add('dialog');root.hidden=false;showBriefLine();return;
   }
   let met=false;try{met=localStorage.getItem('mist-prof-met')==='1';localStorage.setItem('mist-prof-met','1');}catch{}
   profQuiet=false;
   if(!game.lvl&&met)return; // the daily modes go straight to the countdown; the story is in the campaign
-  briefLines=game.lvl?game.lvl.intro:roundBriefing({arena:game.arena.id,twists:game.twists,firstVisit:!met,weekend:game.twists.length>1});
+  briefLines=game.lvl?game.lvl.intro:roundBriefing({arena:game.arena.id,weekend:game.twists.length>1});
   briefStep=0;profBriefing=true;clearTimeout(profHide);
   game.status='brief';
   const root=by('prof-game');root.classList.add('dialog');root.hidden=false;
@@ -407,15 +405,14 @@ function startRoundBriefing(){
 }
 function showBriefLine(){
   const [line,mood]=briefLines[briefStep];
-  profGame.say(line,mood,9e9);
+  profGame.say(line,mood);
   const last=briefStep===briefLines.length-1;
-  by('prof-ok').textContent=last?'GO! ⚔':'OK ▶';by('prof-ok').classList.toggle('go',last);
+  by('prof-ok').textContent=last?'Start':'Next';by('prof-ok').classList.toggle('go',last);
   by('prof-step').textContent=`${briefStep+1} / ${briefLines.length}`;
   by('prof-ok').focus({preventScroll:true});
 }
 function briefOk(){
   if(!profBriefing)return;
-  if(profGame.typing()){profGame.complete();return;} // first tap finishes the line
   if(briefStep<briefLines.length-1){briefStep++;showBriefLine();return;}
   endBriefing();
 }
@@ -435,21 +432,20 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();briefOk();}
   else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();profQuiet=true;endBriefing();}
 },true);
-// a one-off line from Prof. Rafi (Friend Combo hints); quiet if the player skipped him
-function profLine(line,mood){
-  if(!game||muted||shownResult||profBriefing||profQuiet||game.status!=='play')return;
-  profNext=performance.now()+6500;profGame.say(line,mood,9e9);clearTimeout(profHide);profHide=setTimeout(()=>profGame.stop(),5200);
+// Keep battle callouts short and spaced out. Skip quiets them for this run.
+function profLine(line,mood,urgent=false){
+  if(!game||shownResult||profBriefing||profQuiet||game.status!=='play')return;
+  const now=performance.now();
+  if(!urgent&&now<profNext)return;
+  profNext=now+6500;
+  profGame.say(line,mood);
+  clearTimeout(profHide);
+  profHide=setTimeout(()=>profGame.hide(),Math.max(2300,line.length*42));
 }
 const duoSeen=()=>{try{return localStorage.getItem('mist-duo-used')==='1';}catch{return false;}};
-function profSay(kind,force=false){
-  if(!game||muted||shownResult||game.status==='result')return;
-  const line=eventLine(kind,game.lvl?.id==='5-3');if(!line)return;
-  const now=performance.now();
-  if(profBriefing||profQuiet||(!force&&now<profNext))return;
-  if(!['boss','reactor','drone','last10','duoNear','duoReady'].includes(kind))return; // in battle he only speaks at the big moments
-  profNext=now+6500;
-  profGame.say(line[0],line[1],9e9);
-  clearTimeout(profHide);profHide=setTimeout(()=>profGame.hide(),line[0].length*30+2600);
+function profSay(kind,urgent=false){
+  const line=eventLine(kind,game?.lvl?.id==='5-3');
+  if(line)profLine(line[0],line[1],urgent);
 }
 
 by('name-chip').onclick=editName;
@@ -571,6 +567,7 @@ function launch(mode,levelIdx=null){
   try{if(localStorage.getItem('mist-fly-hint')==='1')game.flyHint=true;}catch{} // the flying tip shows only once ever
   parts=[];decals=[];bubbles=[];shake=0;slow=0;flash=0;callout=null;
   accumulator=0;shownResult=false;show('');canvas.focus();sound();
+  previousCombos='';touchCombos.replaceChildren();touchCombos.hidden=true;
   startRoundBriefing();
 }
 for(const [button,mode,entry] of [['drill','drill','drill'],['daily','daily','daily']]){
@@ -669,7 +666,7 @@ function finishLevel(r){
   sfx(r.won?'win':'lose');
   clearTimeout(profHide);profGame.stop();by('prof-game').hidden=true;
   const [rl,rm]=L.id==='5-3'?finaleLine(r.won):resultLine({won:r.won,stars:r.stars,drill:false,tip:TIPS[Math.floor(Math.random()*TIPS.length)]});
-  if(!profQuiet)profResultTimer=setTimeout(()=>profResult.say(rl,rm,9e9),900);
+  if(!profQuiet)profResultTimer=setTimeout(()=>profResult.say(rl,rm),900);
   showNewBadges(awardBadges({...r,mode:'level'},{level:L.id,stars:totalStars(loadProgress())}));
   show('result');sound();
 }
@@ -707,11 +704,13 @@ function finish(){
   sfx(r.won?'win':'lose');
   clearTimeout(profHide);profGame.stop();by('prof-game').hidden=true;
   const [rl,rm]=resultLine({won:r.won,stars,drill,streak:progress?.days||0,tip:TIPS[Math.floor(Math.random()*TIPS.length)]});
-  if(!profQuiet)profResultTimer=setTimeout(()=>profResult.say(rl,rm,9e9),900);
+  if(!profQuiet)profResultTimer=setTimeout(()=>profResult.say(rl,rm),900);
   mission.textContent=!r.won&&drill&&r.reason?r.reason:progress?`${progress.cleared?'Objective cleared':'Objective still open'} · ${progress.objective.title}${progress.days?` · ${progress.days}-day streak`:''}`:'';
 
   showNewBadges(awardBadges({...r,mode:game.mode},{streak:progress?.days||0}));
-  by('share-text').value=`Can You Stop Them? · ${modeTitle} · ${r.date} UTC · ${'⭐'.repeat(stars)}${'☆'.repeat(3-stars)}\n${outcome} · ${stats}${progress?.cleared?' · Daily objective cleared':''}\nArena: ${game.arena.name} · Twist: ${game.twist.name}${game.twist2?' + '+game.twist2.name:''}${playerName&&!reddit?'\nDefender: '+playerName:''}`;
+  const opener=HERO[game.firstDeployment]?.name;
+  const tactic=[opener&&`Opened with ${opener}`,game.lastDuo&&`Last Friend Combo: ${game.lastDuo}`].filter(Boolean).join(' · ');
+  by('share-text').value=`Can You Stop Them? · ${modeTitle} · ${r.date} UTC · ${'⭐'.repeat(stars)}${'☆'.repeat(3-stars)}\n${outcome} · ${stats}${progress?.cleared?' · Daily objective cleared':''}\n${placeName(game)} · ${game.arena.name} · Twist: ${game.twist.name}${game.twist2?' + '+game.twist2.name:''}${tactic?'\n'+tactic:''}${playerName&&!reddit?'\nDefender: '+playerName:''}`;
   show('result');sound();
 }
 function showNewBadges(list){
@@ -805,17 +804,12 @@ function smoke(x,y,n,size=26,life=1.4,color='60,58,66'){
 }
 function floatText(x,y,text,color,size=26){parts.push({kind:'text',x,y,vx:0,vy:-70,g:0,life:.9,max:.9,size,color,text});}
 function ring(x,y,color,r=90){parts.push({kind:'ring',x,y,vx:0,vy:0,g:0,life:.45,max:.45,size:r,color});}
-let muted=false;
 function handleEvents(){
   if(!game?.events?.length)return;
   for(const e of game.events){
-    if(!muted){
-      sfx(e.kind,e);
-      const react={wave:'warn',warn:'reactor',boss:'boss',lightning:'lightning',meteor:'meteor',gold:'gold',drone:'drone',heroLost:'heroLost'}[e.kind];
-      if(react)profSay(react,['boss','wave','warn'].includes(e.kind));
-      if(e.kind==='deploy'&&game.deployments===1&&!said.firstDeploy){said.firstDeploy=1;profSay('firstDeploy',true);}
-      if(e.kind==='kill'&&e.combo===5)profSay('combo');
-    }
+    sfx(e.kind,e);
+    const react={warn:'reactor',boss:'boss',drone:'drone'}[e.kind];
+    if(react)profSay(react,e.kind!=='drone');
     switch(e.kind){
       case 'kill':{
         const big=e.type>=4, y=e.y-ENEMY[e.type].height*.45;
@@ -837,7 +831,7 @@ function handleEvents(){
       case 'power': ring(e.x,e.y,HERO[e.type].color,130); ring(e.x,e.y,'#ffffff',80); burst(e.x,e.y,14,[HERO[e.type].color,'#ffffff'],380,4,.5,200); break;
       case 'duo': callOut(e.name.toUpperCase()+'!',`${HERO[e.a].name} + ${HERO[e.b].name} · Friend Combo`,e.color,2.4);
         ring(e.x,e.y,e.color,220);ring(e.x,e.y,'#ffffff',140);burst(e.x,e.y,30,[e.color,'#ffffff',HERO[e.a].color,HERO[e.b].color],520,5,.7,120);
-        shake=Math.max(shake,12);flash=.18;flashColor=e.color;sfx('stageClear');
+        shake=Math.max(shake,12);flash=.18;flashColor=e.color;
         try{localStorage.setItem('mist-duo-used','1');}catch{} break;
       case 'fly': burst(e.x,e.y-10,18,['#bfefff','#ffffff'],300,4,.6,-200); smoke(e.x,e.y-6,4,22,.7,'170,170,180'); break;
       case 'drone': shake=Math.max(shake,5); flash=.25; flashColor='#5fd6ff'; break;
@@ -852,8 +846,8 @@ function handleEvents(){
         break;
       case 'twist': callOut('TWIST!',e.name.toUpperCase()+' · '+e.text,'#ff8cff',3.4);  break;
       case 'finalWave': callOut('LAST ASSAULT','A Mega Maul is leading them. Stop every robot to save MIST!','#ff5a4a',3.2); shake=Math.max(shake,4); break;
-      case 'campusEvent': callOut(e.name.toUpperCase(),e.text,e.good?'#7dffd0':'#ff9a6a',3.2); if(e.good){flash=.3;flashColor='#9fffe0';}else shake=Math.max(shake,10); if(!muted)sfx(e.good?'lucky':'warn'); break;
-      case 'mega': shake=Math.max(shake,16); if(!muted)sfx('boss'); break;
+      case 'campusEvent': callOut(e.name.toUpperCase(),e.text,e.good?'#7dffd0':'#ff9a6a',3.2); if(e.good){flash=.3;flashColor='#9fffe0';}else shake=Math.max(shake,10); sfx(e.good?'lucky':'warn'); break;
+      case 'mega': shake=Math.max(shake,16); sfx('boss'); break;
       case 'cleared': if(game.lvl)callOut('LEVEL CLEAR!',`${ZONES[game.lvl.zone].name} is safe again.`,'#7dffa8',2.6); if(game.mode==='drill'){callOut('MIST IS SAFE!','You stopped every robot · time bonus!','#7dffa8',3);flash=.6;flashColor='#b8ffcf';} break;
       case 'lose': shake=Math.max(shake,10); flash=.4; flashColor='#ff3b3b'; break;
       case 'stone': ring(e.x,e.y,'#ffffff',120); break;
@@ -922,8 +916,7 @@ function drawBubbles(){
   }
 }
 let callout=null;
-const ARENA_PLACES=['MIST Plaza','Osmany Hall','the Central Field','the Twin Towers roof','MIST Plaza','the Twin Towers roof','the Secret Lab'];
-function placeName(g){return g.lvl?ZONES[g.lvl.zone].name:ARENA_PLACES[g.arenaId]??'MIST';}
+function placeName(g){return g.lvl?ZONES[g.lvl.zone].name:placeFor(g.date??date).name;}
 function callOut(title,sub,color,dur=2.6){callout={title,sub,color,start:performance.now()/1000,dur};}
 function drawCallout(){
   if(!callout)return;const age=performance.now()/1000-callout.start;if(age>callout.dur){callout=null;return;}
@@ -947,11 +940,15 @@ function currentWarning(ms,labels=[]){return game.warnTimes.map((t,i)=>[t,labels
 function drawWarnings(ms){
   drawStageClock(ms);drawCallout();
   if(game.mode==='drill'&&game.endAt===null){
-    const incoming=new Set(game.stageQueue.filter(robot=>robot.at-ms<=2).map(robot=>robot.lane));
-    for(const lane of incoming){
+    const threats=game.drillThreats();
+    const incoming=threats.length?threats:
+      [...new Set(game.stageQueue.filter(robot=>robot.at-ms<=2).map(robot=>robot.lane))].map(lane=>({lane}));
+    for(const {lane,label,at} of incoming){
       const y=foot(lane)-56;
-      box(W-146,y-21,128,42,'#391921d9','#ff876e');
-      text('‹ INCOMING',W-82,y,17,'#ffb8a0','center',850);
+      const width=label?228:128;
+      box(W-18-width,y-23,width,46,'#391921f0',label?'#ffc487':'#ff876e');
+      const warning=label?`‹ ${label.toUpperCase()} · ${Math.ceil(at-ms)}s`:'‹ INCOMING';
+      text(warning,W-18-width/2,y,label?20:17,'#ffdfbc','center',900);
     }
   }
   const labels=game.mode==='drill'?['ROBOT SURGE INCOMING','LAST ASSAULT INCOMING']:['ROBOT SURGE INCOMING','ROBOT SURGE INCOMING','BREAKER APPROACHING'];
@@ -986,7 +983,14 @@ function fitCanvas(){
 if(window.ResizeObserver)new ResizeObserver(fitCanvas).observe(canvas);
 addEventListener('resize',fitCanvas);fitCanvas();
 const hiRes={}, zoneArt={};
-for(const name of new Set(['zone1','zone4','zone5','zone1burn',...ZONES.map(z=>z.art),...PLACES.map(p=>p.art)])){const img=new Image();img.src=url(name+'.webp');zoneArt[name]=img;}
+function zoneImage(name){
+  if(!zoneArt[name]){
+    const img=new Image();
+    img.src=url(name+'.webp');
+    zoneArt[name]=img;
+  }
+  return zoneArt[name];
+}
 // the daily place on campus (places.mjs) picks the painted scene; the weather only changes the rules and the sky
 function artFor(view){
   if(view?.lvl)return ZONES[view.lvl.zone].art;
@@ -1000,7 +1004,8 @@ function render(){
   const view=game||demo;
   const key=view?.level===2?'bg2':'bg1';
   const arenaArt=artFor(view);
-  const painted=zoneArt[arenaArt]?.naturalWidth?zoneArt[arenaArt]:null;
+  const backdrop=zoneImage(arenaArt);
+  const painted=backdrop.naturalWidth?backdrop:null;
   const map=painted||(scale>1.2&&hiRes[key].naturalWidth?hiRes[key]:art[key]);
   const place=view?.lvl?null:placeFor(view?.date??date);
   if(painted&&place?.strip){
@@ -1057,7 +1062,7 @@ const LANE_STYLE={
 };
 function drawLaneLines(view){
   const st=LANE_STYLE[artFor(view)]||{a:'rgba(255,255,255,.04)',mark:'rgba(255,255,255,.3)',line:'rgba(255,255,255,.2)',lw:2,dash:null};
-  const top=ROAD,end=W;
+  const top=ROAD;
   // The MIST pictures stay clean: the squares only show while you are placing a student (or selling).
   const placing=view&&view===game&&(game.selected!==null||game.sell);
   if(!placing){drawSignposts(view);return;}
@@ -1071,6 +1076,14 @@ function drawLaneLines(view){
       ctx.moveTo(x0,y0+k);ctx.lineTo(x0,y0);ctx.lineTo(x0+k,y0);ctx.moveTo(x1-k,y0);ctx.lineTo(x1,y0);ctx.lineTo(x1,y0+k);
       ctx.moveTo(x1,y1-k);ctx.lineTo(x1,y1);ctx.lineTo(x1-k,y1);ctx.moveTo(x0+k,y1);ctx.lineTo(x0,y1);ctx.lineTo(x0,y1-k);ctx.stroke();
     }}
+  const friend=view.selectedFriend();
+  if(friend){
+    for(const tile of view.friendTiles(friend.type)){
+      const lane=Math.floor(tile/COLS),col=tile%COLS;
+      box(GRID+col*COL+9,ROAD+lane*ROW+9,COL-18,ROW-18,friend.combo.color+'35',friend.combo.color);
+      text('🤝',center(col),ROAD+lane*ROW+63,33,'#fff','center');
+    }
+  }
   ctx.restore();drawSignposts(view);
 }
 function drawSignposts(view){
@@ -1258,6 +1271,7 @@ function hud(){
     text(i&&game.level===1?'–':String(game.energy[i]),x+65,52,27,'#f9fbff');
     text(i?'CYAN':'PURPLE',x+65,80,15,i?'#7be4ff':'#c4a1ff');
   }
+  const friend=game.selectedFriend();
   for(let i=0;i<8;i++){
     const x=282+i*98,spec=HERO[i], block=game.cardBlock(i);
     const dimmed=Boolean(block)||game.t<0;
@@ -1275,6 +1289,12 @@ function hud(){
     if(i===game.star&&block!=='squad'&&block!=='locked'){glow(x+12,42,'#ffd54a88',22);text('★',x+12,47,20,'#ffd54a','center');}
     const label=block==='squad'?(game.lvl?'Locked':'Off duty'):block==='locked'?`Lv 2 · ${game.cost(i)}`:block==='cooldown'?`${Math.ceil(game.cool[i])}s left`:String(game.cost(i));
     text(label,x+45,89,15,dimmed?'#94a5bd':game.single||spec.level===1?'#e5c7ff':'#a1ecff','center');
+    if(friend?.type===i){
+      ctx.save();ctx.strokeStyle=friend.combo.color;ctx.lineWidth=3;
+      ctx.beginPath();ctx.roundRect(x,10,91,89,9);ctx.stroke();ctx.restore();
+      box(x+4,30,26,24,'#111b29',friend.combo.color);
+      text('🤝',x+17,42,15,'#fff','center');
+    }
   }
   box(1067,10,60,89,game.sell?'#633d35':'#192637');
   text('SELL',1097,58,16,'#dee9f8','center');text('R',1097,81,14,'#89acc6','center');
@@ -1299,6 +1319,14 @@ function hud(){
   box(1532,16,54,36,'#17233a');ctx.fillStyle='#dce9ff';ctx.fillRect(1553,27,4,14);ctx.fillRect(1561,27,4,14);
 }
 const compact=matchMedia('(max-width: 650px)');
+const touchHints=document.createElement('div'), touchAlert=document.createElement('p'), touchCombos=document.createElement('div');
+touchAlert.className='touch-tactic';
+touchAlert.setAttribute('role','status');
+touchAlert.hidden=true;
+touchCombos.className='touch-combos';
+touchCombos.hidden=true;
+touchHints.append(touchAlert,touchCombos);
+by('touch-cards').after(touchHints);
 const touchCards=HERO.map(({name,cost},i)=>{
   const button=document.createElement('button');
   button.type='button';
@@ -1310,13 +1338,37 @@ const touchCards=HERO.map(({name,cost},i)=>{
 by('touch-pause').onclick=()=>{game.status='pause';halt('pause');sound();};
 by('touch-rally').onclick=()=>game?.useRally();
 by('touch-sell').onclick=()=>{game.sell=!game.sell;game.selected=null;};
-let previousTouch='';
+let previousTouch='', previousCombos='';
 function updateTouch(){
   if(!compact.matches||game.status!=='play')return;
   const block=HERO.map((_,i)=>game.cardBlock(i));
   const cooldowns=game.cool.map(Math.ceil);
+  const friend=game.selectedFriend();
+  const threats=game.drillThreats();
+  const readyPairs=game.sell?[]:game.duoPairs().filter(pair=>pair.ready);
+  const comboKey=readyPairs.map(({duo,a,b})=>`${duo.name}:${a.lane}:${a.col}:${b.col}`).join('|');
+  if(comboKey!==previousCombos){
+    previousCombos=comboKey;
+    touchCombos.replaceChildren(...readyPairs.map(({duo,a,b})=>{
+      const button=document.createElement('button');
+      button.type='button';
+      button.textContent=`🤝 ${duo.name} · Lane ${a.lane+1}`;
+      button.onclick=()=>{
+        if(!game||game.sell)return;
+        const current=game.duoPairs().find(pair=>pair.a===a&&pair.b===b);
+        if(current)game.duoPower(current);
+      };
+      return button;
+    }));
+    touchCombos.hidden=!readyPairs.length;
+  }
+  const warning=threats.length?`${threats[0].label} · ${threats.length>1?'Lanes':'Lane'} ${threats.map(({lane})=>lane+1).join(' + ')}`:'';
+  const pairing=friend?`🤝 Pair with ${HERO[friend.type].name} for ${friend.combo.name}.`:'';
+  const hint=[warning,pairing].filter(Boolean).join(' · ');
+  if(touchAlert.textContent!==hint)touchAlert.textContent=hint;
+  touchAlert.hidden=!hint;
   const time=Number.isFinite(game.duration)?format(Math.max(0,Math.ceil(game.duration-Math.max(0,game.t)))):'boss';
-  const key=JSON.stringify([game.mode,game.twists,game.level,game.t<0,game.energy,game.sell,game.rally>=1,game.selected,block,cooldowns,time]);
+  const key=JSON.stringify([game.mode,game.twists,game.level,game.t<0,game.energy,game.sell,game.rally>=1,game.selected,friend?.type,block,cooldowns,time]);
   if(key===previousTouch)return;
   previousTouch=key;
   by('touch-stats').textContent=`${time} · ${game.single?'Energy':'Purple'} ${game.energy[0]}${!game.single&&game.level===2?' · Cyan '+game.energy[1]:''}`;
@@ -1327,7 +1379,8 @@ function updateTouch(){
     button.disabled=Boolean(block[i])||game.t<0;
     button.setAttribute('aria-pressed',String(game.selected===i&&!button.disabled));
     button.hidden=game.mode==='drill'&&block[i]==='squad';
-    button.textContent=`${name} · ${block[i]==='locked'?'Lv 2':block[i]==='cooldown'?cooldowns[i]+'s':block[i]==='squad'?'Off duty':game.cost(i)}`;
+    button.classList.toggle('friend-card',friend?.type===i);
+    button.textContent=`${friend?.type===i?'🤝 ':''}${name} · ${block[i]==='locked'?'Lv 2':block[i]==='cooldown'?cooldowns[i]+'s':block[i]==='squad'?'Off duty':game.cost(i)}`;
   });
 }
 
@@ -1396,11 +1449,10 @@ function frameLoop(now){
       if(game.endAt===null&&left<=5&&left>0&&said.timer!==left){said.timer=left;sfx('timer',{second:left});}
     }
     if(game.mode==='drill'&&!said.last10&&game.t>=game.duration-10){said.last10=1;profSay('last10',true);}
-    if(!said.power&&game.heroes.some(h=>h.charge>=1&&game.t-(h.readyAt??(h.readyAt=game.t))>7)){said.power=1;profSay('power');}
-    const pairs=game.duoPairs(); // Friend Combo: Prof. Rafi points it out the first time two friends stand together
-    if(pairs.length&&!said.duoNear){said.duoNear=1;const p=pairs[0];profLine(`${HERO[p.a.type].name} and ${HERO[p.b.type].name} are friends! When both glow, tap 🤝 above them.`,'happy');}
-    if(pairs.some(p=>p.ready)&&!said.duoReady&&!duoSeen()){said.duoReady=1;profLine('Both are glowing! Tap 🤝 for a Friend Combo!','shock');}
-    for(const h of game.heroes)if(h.charge<1)h.readyAt=undefined;
+    if(!said.duoReady&&!duoSeen()&&game.duoPairs().some(pair=>pair.ready)){
+      said.duoReady=1;
+      profLine('Both are ready. Tap 🤝 for a combo!', 'happy');
+    }
   }
   const scapeArena=(game||demo)?.arenaId??arenaIndex(date);
   setAmbience(audio&&!document.hidden&&(!game||game.status==='play')?(scapeArena===0?seasonOf(date):['gate','night','storm','heat','fog','autumn','heat'][scapeArena]):null);
