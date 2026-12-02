@@ -98,6 +98,14 @@ async function createPost(date: string): Promise<{id: string; url: string}> {
   })
   await redis.set(`post:${date}`, post.id)
   await redis.expire(`post:${date}`, KEEP_S)
+  try {
+    await ensureScoreThread(post.id)
+  } catch (error) {
+    console.warn(
+      'Could not pin the score thread. The first share will retry.',
+      error,
+    )
+  }
   return {id: post.id, url: post.url}
 }
 
@@ -283,24 +291,80 @@ async function submitScore(
   return {body: {...board, myStreak, community: await communityInfo()}}
 }
 
-// ---------------------------------------------------------------- share a result as a comment
+// ---------------------------------------------------------------- share a result as a reply to one app-authored sticky
+async function ensureScoreThread(postId: `t3_${string}`) {
+  const key = `score-thread:${postId}`
+  const cached = await redis.get(key)
+  if (cached?.startsWith('t1_')) return cached as `t1_${string}`
+
+  const lockKey = `${key}:lock`
+  const acquired = await redis.set(lockKey, '1', {
+    nx: true,
+    expiration: new Date(Date.now() + 60_000),
+  })
+  if (acquired !== 'OK') return undefined
+  try {
+    const ready = await redis.get(key)
+    if (ready?.startsWith('t1_')) return ready as `t1_${string}`
+
+    // If pinning fails, remember the comment so the next attempt can pin the same one.
+    const draftKey = `${key}:draft`
+    const draft = await redis.get(draftKey)
+    const comment = draft?.startsWith('t1_')
+      ? await reddit.getCommentById(draft as `t1_${string}`)
+      : await reddit.submitComment({
+          id: postId,
+          text: '**Daily Siege scores and tactics**\n\nShare your run here. Who did you deploy first, and which lane or Friend Combo made the difference?',
+        })
+    await redis.set(draftKey, comment.id)
+    await comment.distinguish(true)
+    await redis.set(key, comment.id)
+    await redis.del(draftKey)
+    return comment.id
+  } finally {
+    await redis.del(lockKey)
+  }
+}
+
 async function postComment(
   body: unknown,
 ): Promise<{status?: number; body: Json}> {
-  const postId = context.postId
-  if (!context.userId || !postId)
+  const {postId, userId} = context
+  if (!userId || !postId)
     return {status: 401, body: {error: 'log in to comment'}}
   const text = String((body as {text?: unknown})?.text ?? '').slice(0, 600)
   if (!text.startsWith('Can You Stop Them?'))
     return {status: 400, body: {error: 'bad comment'}}
-  const day = utcDay()
-  const once = await redis.get(`commented:${day}:${context.userId}`)
-  if (once)
+
+  const key = `commented:${utcDay()}:${userId}`
+  const reserved = await redis.set(key, '1', {
+    nx: true,
+    expiration: new Date(Date.now() + 2 * DAY_S * 1000),
+  })
+  if (reserved !== 'OK')
     return {status: 429, body: {error: 'you already shared a result today'}}
-  const comment = await reddit.submitComment({id: postId, text, runAs: 'USER'})
-  await redis.set(`commented:${day}:${context.userId}`, '1')
-  await redis.expire(`commented:${day}:${context.userId}`, 2 * DAY_S)
-  return {body: {ok: true, id: comment.id}}
+
+  try {
+    const thread = await ensureScoreThread(postId)
+    if (!thread) {
+      await redis.del(key)
+      return {
+        status: 503,
+        body: {
+          error: 'the score thread is being set up. Try again in a moment',
+        },
+      }
+    }
+    const comment = await reddit.submitComment({
+      id: thread,
+      text,
+      runAs: 'USER',
+    })
+    return {body: {ok: true, id: comment.id}}
+  } catch (error) {
+    await redis.del(key)
+    throw error
+  }
 }
 
 // ---------------------------------------------------------------- join the subreddit from the result card

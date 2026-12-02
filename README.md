@@ -10,7 +10,7 @@ Prof. Rafi explains it in a short chat (Next, then Start):
 - **Energy:** tap the purple **energy cores**. They pop up out of the campus floor, and broken robots drop them too.
 - **Place students:** tap a student card, then tap a square. Each student fights the robots in their lane.
 - **Powers:** when a student glows, tap them.
-- **The campus drone bay:** if a robot reaches the gate, one of the campus's **5 drones** flies out and stops it. When all 5 are used, the next robot gets in.
+- **The campus drone bay:** each lane has one drone. After a drone launches, the next robot to reach that lane’s gate ends the run.
 - **Star student:** each day one student is the star (★ on the card) and hits 30% harder.
 - **Friend Combos 🤝:** the students are friends. Put two friends side by side in one lane; when both glow, tap 🤝 above them for a team power: **Fahim + Zub** (Thunder Beam), **Tether + Mushi** (Net Wall), **Portal + Swag** (Hex Gate), **Aj + Raks** (Sky Strike). Every daily squad has at least one pair. Select a card to mark its partner and any open tiles beside that partner. On a small screen, a ready combo also gets a button below the cards.
 - **Big board on phones:** tap ↻ Big board and turn the phone sideways. The whole game turns to fill the screen, even where the app is locked to portrait.

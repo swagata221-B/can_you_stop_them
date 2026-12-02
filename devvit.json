@@ -25,7 +25,7 @@
     "reddit": {
       "enable": true,
       "scope": "user",
-      "asUser": ["SUBSCRIBE_TO_SUBREDDIT"]
+      "asUser": ["SUBMIT_COMMENT", "SUBSCRIBE_TO_SUBREDDIT"]
     }
   },
   "menu": {

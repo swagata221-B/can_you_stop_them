@@ -38,7 +38,7 @@ If you want another post: on your subreddit, open the **⋯ mod menu → "Can Yo
 ## 6. What to check
 - The post shows the menu, today's twist and "Who would you deploy first?" poll.
 - "Play 60-second Daily Drill" opens the game full screen.
-- After a run you see your rank and the top 5, and **Post result as a comment** adds a comment to the thread.
+- After a run you see your rank and the top 5, and **Share in score thread** previews a reply to the pinned score comment before posting from your account.
 - Ask a friend to play so the leaderboard shows two names.
 
 ## 7. For the Devpost form
