@@ -1,4 +1,4 @@
-// Clip offsets in the original synthesized squad radio recording, in seconds.
+// Clip offsets in the squad radio recording, in seconds.
 export const RADIO_LINES = {
   "campus": [ 0.0, 2.47 ],
   "hall": [ 2.72, 2.53 ],
@@ -15,12 +15,6 @@ export const RADIO_LINES = {
   "core": [ 22.06512, 1.015 ],
   "photon": [ 23.33012, 1.315 ],
   "combo": [ 24.89513, 0.83 ],
-  "canDo": [ 26.22512, 1.37021 ],
-  "backOff": [ 27.84533, 2.32525 ],
-  "keepGoing": [ 30.42058, 1.29250 ],
-  "chargeUp": [ 31.96308, 1.77175 ],
-  "withMe": [ 33.98483, 1.87450 ],
-  "staySharp": [ 36.10933, 2.05104 ],
-  "myLane": [ 38.41038, 1.94683 ],
-  "ourCampus": [ 40.60721, 1.31250 ]
+  "holdTogether": [ 26.15000, 2.24000 ],
+  "holdTheLine": [ 28.64000, 2.40000 ]
 };

@@ -278,6 +278,65 @@ test('each lane gets one drone and cannot borrow from another lane', async () =>
   )
 })
 
+test('drill stops new robots at 60 seconds and requires a clear field', async () => {
+  const enginePath: string = '../../public/engine.mjs'
+  const {Defense, W} = await import(enginePath)
+  const run = new Defense('2026-12-03', 'drill')
+  run.t = 59.99
+  run.stage = 3
+  run.stageQueue = [
+    {at: 59.995, type: 1, lane: 1},
+    {at: 60, type: 1, lane: 2},
+    {at: 60.1, type: 1, lane: 3},
+  ]
+  const early = run.spawn(0, 0, W - 20)
+  run.tick(1 / 60)
+  assert.equal(run.status, 'play')
+  assert.equal(run.won, false)
+  assert.equal(run.drillRemaining(), 2)
+  assert.equal(run.stageQueue.length, 0)
+  assert.equal(run.enemies[1].lane, 1)
+  assert.equal(
+    run.events.filter((e: {kind: string}) => e.kind === 'drillCleanup').length,
+    1,
+  )
+
+  run.damage(early, 1000, 0)
+  run.tick(1 / 60)
+  assert.equal(run.drillRemaining(), 1)
+  assert.equal(run.status, 'play')
+
+  run.damage(
+    run.enemies.find((robot: {lane: number}) => robot.lane === 1),
+    1000,
+    0,
+  )
+  run.tick(1 / 60)
+  assert.equal(run.status, 'result')
+  assert.equal(run.won, true)
+  assert.equal(run.result().time, 60)
+})
+
+test('drill starts with two independent energy pools and spawns both colors', async () => {
+  const enginePath: string = '../../public/engine.mjs'
+  const {Defense} = await import(enginePath)
+  const run = new Defense('2026-12-03', 'drill', {twists: [5], bonus: 25})
+  assert.deepEqual(run.energy, [100, 100])
+  assert.equal(run.pool(0), 0)
+  assert.equal(run.pool(4), 1)
+  run.t = 1.4
+  run.tick(1 / 60)
+  assert.deepEqual(
+    run.orbs.map((orb: {type: number}) => orb.type),
+    [0, 1],
+  )
+  const cyan = run.orbs[1]
+  run.collect(cyan)
+  for (let i = 0; i < 35; i++) run.tick(1 / 60)
+  assert.equal(run.energy[0], 100)
+  assert.ok(run.energy[1] > 100)
+})
+
 test('daily post is created once per day', async () => {
   await post('/internal/scheduler/daily-post', {})
   await post('/internal/scheduler/daily-post', {})
@@ -338,6 +397,7 @@ test('friend hints show only open, buildable neighbours of the deployed friend',
     ({a, b}: {a: number; b: number}) =>
       run.roster.includes(a) && run.roster.includes(b),
   )
+  run.energy = [500, 500]
   run.t = 0
   assert.ok(run.select(a))
   assert.equal(run.selectedFriend().type, b)

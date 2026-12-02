@@ -880,10 +880,11 @@ body.battle-active { overflow: hidden; }
 .battle-active .radio-caption {
   min-height: 1.2em;
   margin: 4px 0 0;
-  color: #b8dbe9;
+  color: #e3f3fd;
   font-size: .78rem;
   line-height: 1.2;
 }
+.battle-active .radio-caption:not(:empty) { text-shadow: 0 1px 3px #02070c; }
 @media (orientation: portrait) and (max-height: 540px) {
   .battle-active:not(.sideways-on) main { grid-template-rows: auto minmax(0, 1fr); }
   .battle-active:not(.sideways-on) .battlefield { container-type: size; }

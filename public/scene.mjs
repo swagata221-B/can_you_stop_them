@@ -39,7 +39,7 @@ function blobs(g, w, h, count, color, rMin, rMax, alpha, seed) {
     }
   }
 }
-let fogTex, cloudTex;
+let fogTex, cloudTex, groundMistTex;
 const fog = () => fogTex ??= texture(1024, 420, (g, w, h) => blobs(g, w, h, 110, '236,242,250', 50, 170, .22, 1));
 const clouds = () => cloudTex ??= texture(1024, 260, (g, w, h) => {
   blobs(g, w, h, 70, '28,36,52', 60, 150, .75, 9);
@@ -265,6 +265,44 @@ export function fogEnemyOpacity(t, x) {
   return Math.max(0, 1 - strength * depth * 1.18);
 }
 
+// Soft elliptical plumes are baked once. Each sheet rolls in at a different height and speed.
+function groundMist() {
+  return groundMistTex ??= texture(520, 150, (g, w, h) => {
+    for (let i = 0; i < 38; i++) {
+      const x = w * (.14 + .72 * hash(i + 32));
+      const y = h * (.28 + .46 * hash(i + 61));
+      const width = 42 + 78 * hash(i + .4);
+      const height = 10 + 21 * hash(i + 108);
+      g.save();
+      g.translate(x, y); g.scale(width, height);
+      const fade = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+      fade.addColorStop(0, 'rgba(218,232,239,.26)');
+      fade.addColorStop(.48, 'rgba(207,226,235,.14)');
+      fade.addColorStop(1, 'rgba(207,226,235,0)');
+      g.fillStyle = fade; g.fillRect(-1, -1, 2, 2);
+      g.restore();
+    }
+  });
+}
+
+function drawGroundMist(ctx, t, strength) {
+  const edge = fogEdge(strength), mist = groundMist();
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, ROAD, W, H - ROAD);
+  ctx.clip();
+  for (let i = 0; i < 7; i++) {
+    const phase = ((t * (13 + i * 2) + i * 107) % 340 + 340) % 340 / 340;
+    const x = W - 100 - (W - edge + 180) * phase;
+    const y = ROAD - 48 + i * 91 + Math.sin(t * .23 + i * 1.9) * 22;
+    ctx.globalAlpha = strength * (.66 + .26 * Math.sin(phase * Math.PI));
+    ctx.drawImage(mist, x, y, 550 + 125 * (i % 3), 265 + 45 * (i % 2));
+    ctx.globalAlpha *= .58;
+    ctx.drawImage(mist, W - 310 + Math.sin(t * .17 + i) * 135, y + 32, 620, 220);
+  }
+  ctx.restore();
+}
+
 // ---------------------------------------------------------------- front layer: rain, fog, particles
 export function front(ctx, arena, t, season, game, calm = false) {
   if (arena === 0) {
@@ -276,7 +314,7 @@ export function front(ctx, arena, t, season, game, calm = false) {
       });
       ctx.globalAlpha = 1; vignette(ctx, .32, '60,24,0');
     } else if (season === 'winter') {
-      scroll(ctx, fog(), 0, ROAD + 120, 1500, 520, 12, t, .32);
+      if (fogStrength(t)) drawGroundMist(ctx, t, .28 * fogStrength(t));
       vignette(ctx, .3, '20,30,48');
     } else if (season === 'spring') {
       drifters(ctx, t, 34, 5, (i, f, a, b) => {
@@ -330,18 +368,6 @@ export function front(ctx, arena, t, season, game, calm = false) {
   } else if (arena === 4) {
     const strength = fogStrength(t);
     if (!strength) return;
-    const edge = fogEdge(strength);
-    const curtain = ctx.createLinearGradient(edge, 0, W, 0);
-    curtain.addColorStop(0, 'rgba(179,204,216,0)');
-    curtain.addColorStop(.48, `rgba(179,204,216,${.25 * strength})`);
-    curtain.addColorStop(1, `rgba(199,219,227,${.82 * strength})`);
-    ctx.save();
-    ctx.fillStyle = curtain;
-    ctx.fillRect(edge, ROAD, W - edge, H - ROAD);
-    ctx.beginPath();
-    ctx.rect(edge, ROAD, W - edge, H - ROAD);
-    ctx.clip();
-    scroll(ctx, fog(), edge, ROAD + 12, W - edge, H - ROAD, 7, t, .12 * strength);
-    ctx.restore();
+    drawGroundMist(ctx, t, strength);
   }
 }

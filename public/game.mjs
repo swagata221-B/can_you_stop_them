@@ -417,8 +417,8 @@ function startRoundBriefing(){
   if(game.mode==='drill'){
     let seenIntro=false;
     try{
-      seenIntro=localStorage.getItem('mist-drill-invasion-intro')==='1';
-      localStorage.setItem('mist-drill-invasion-intro','1');
+      seenIntro=localStorage.getItem('mist-drill-power-intro-v2')==='1';
+      localStorage.setItem('mist-drill-power-intro-v2','1');
       localStorage.setItem('mist-prof-met','1');
     }catch{}
     briefLines=drillDialog({twist:game.drillTwist?.name,full:!seenIntro,place:placeFor(game.date).name});
@@ -603,7 +603,7 @@ function launch(mode,levelIdx=null){
   parts=[];decals=[];shake=0;slow=0;flash=0;callout=null;
   accumulator=0;shownResult=false;show('');canvas.focus({preventScroll:true});sound();
   previousCombos='';touchCombos.replaceChildren();touchCombos.hidden=true;
-  radioCaption.textContent=openingRadio(game)[1];
+  radioCaption.textContent='';
   startRoundBriefing();
 }
 for(const [button,mode,entry] of [['drill','drill','drill'],['daily','daily','daily']]){
@@ -740,8 +740,7 @@ function finish(){
   const drill=game.mode==='drill';
   const scored=game.mode!=='classic';
   const modeTitle=drill?'Daily Drill':scored?'Daily Defense':'Endless';
-  const outcome=r.won?(drill?(r.cleared?'All clear!':'Gate held!'):'You stopped them!'):
-    drill&&r.time===game.duration?'Drill incomplete':'Campus breached';
+  const outcome=r.won?(drill?'All clear!':'You stopped them!'):'Campus breached';
   by('result-date').textContent=(playerName?playerName+' · ':'')+(scored?`${modeTitle} · ${r.date}`:modeTitle);
   by('result-title').textContent=outcome;
   by('result-title').className=r.won?'win':'lose';
@@ -863,12 +862,13 @@ function glow(x,y,color,radius){
 // ---------------------------------------------------------------- battle feel: particles, shake, sound, quips
 let meteorMarks=[], bolts=[], parts=[], decals=[], shake=0, slow=0, flash=0, flashColor='#fff';
 const ROLE=['BEAM','FREEZE','AREA','TANK','PUSH','HEX','FLYER','FLYER'];
-const MID_BATTLE=[['canDo','We can do this!'],['backOff','Get lost, you robots!'],['keepGoing','Hold the line!'],['chargeUp','Everybody, power up!'],['withMe','Stay with me, squad!'],['staySharp','Stay sharp. More incoming!'],['myLane','I’ve got this lane!'],['ourCampus','This is our campus!']];
+const MID_BATTLE=[['holdTogether','We can hold them. Stay together!'],['holdTheLine','We’ve got this. Hold the line!']];
 const POWER_RADIO=['pulse','net','storm','shield','portal','hex','core','photon'];
-let radioUntil=-Infinity;
+let radioUntil=-Infinity, captionUntil=-Infinity;
 function squadRadio(clip,message,force=false){
   if(!game||game.status!=='play'||(!force&&game.t<radioUntil))return;
   radioUntil=game.t+4.5;
+  captionUntil=game.t+3.5;
   radioCaption.textContent=message;
   if(audio)playRadio(clip);
 }
@@ -932,7 +932,11 @@ function handleEvents(){
       case 'finalWave': callOut('LAST ASSAULT','A Mega Maul is leading them. Stop every robot to save MIST!','#ff5a4a',3.2); shake=Math.max(shake,4); break;
       case 'campusEvent': callOut(e.name.toUpperCase(),e.text,e.good?'#7dffd0':'#ff9a6a',3.2); if(e.good){flash=.3;flashColor='#9fffe0';}else shake=Math.max(shake,10); sfx(e.good?'lucky':'warn'); break;
       case 'mega': shake=Math.max(shake,16); sfx('boss'); break;
-      case 'cleared': if(game.lvl)callOut('LEVEL CLEAR!',`${ZONES[game.lvl.zone].name} is safe again.`,'#7dffa8',2.6); if(game.mode==='drill'){callOut('MIST IS SAFE!','You stopped every robot · time bonus!','#7dffa8',3);flash=.6;flashColor='#b8ffcf';} break;
+      case 'cleared':
+        if(game.lvl)callOut('LEVEL CLEAR!',`${ZONES[game.lvl.zone].name} is safe again.`,'#7dffa8',2.6);
+        if(game.mode==='drill')callOut('ALL WAVES CLEAR','Hold the gate until 0:00.','#7dffa8',2.6);
+        break;
+      case 'drillCleanup': callOut('TIME UP','No more reinforcements. Clear the remaining robots!','#ffe3a1',3);break;
       case 'lose': shake=Math.max(shake,10); flash=.4; flashColor='#ff3b3b'; break;
       case 'stone': ring(e.x,e.y,'#ffffff',120); break;
       case 'lightning': {
@@ -1005,7 +1009,7 @@ function drawWarnings(ms){
   if(game.mode==='drill'&&game.endAt===null){
     const threats=game.drillThreats();
     const incoming=threats.length?threats:
-      [...new Set(game.stageQueue.filter(robot=>robot.at-ms<=2).map(robot=>robot.lane))].map(lane=>({lane}));
+      [...new Set(game.stageQueue.filter(robot=>robot.at<game.duration&&robot.at-ms<=2).map(robot=>robot.lane))].map(lane=>({lane}));
     for(const {lane,label,at} of incoming){
       const y=foot(lane)-56;
       const width=label?228:128;
@@ -1394,7 +1398,9 @@ function updateTouch(){
   }
   const warning=threats.length?`${threats[0].label} · ${threats.length>1?'Lanes':'Lane'} ${threats.map(({lane})=>lane+1).join(' + ')}`:'';
   const pairing=friend?`🤝 Pair with ${HERO[friend.type].name} for ${friend.combo.name}.`:'';
-  const hint=[warning,pairing].filter(Boolean).join(' · ');
+  const remaining=game.drillClosing?game.drillRemaining():0;
+  const cleanup=remaining?`Clear the remaining robots · ${remaining} left`:'';
+  const hint=[cleanup,warning,pairing].filter(Boolean).join(' · ');
   if(touchAlert.textContent!==hint)touchAlert.textContent=hint;
   touchAlert.hidden=!hint;
   const time=Number.isFinite(game.duration)?format(Math.max(0,Math.ceil(game.duration-Math.max(0,game.t)))):'boss';
@@ -1407,7 +1413,7 @@ function updateTouch(){
   dock.style.setProperty('--battle-art',`url("${url(artFor(game)+'.webp')}")`);
   by('purple-count').textContent=game.energy[0];
   by('cyan-count').textContent=game.energy[1];
-  by('cyan-counter').classList.toggle('inactive',game.single||game.level===1);
+  by('cyan-counter').classList.toggle('inactive',game.single||(game.mode!=='drill'&&game.level===1));
   by('cyan-counter').title=game.single?'Purple powers the whole squad in this mode':'Cyan energy';
   by('touch-stats').textContent=`${time} · ${game.mode==='drill'?'Wave':'Level'} ${stage}${game.mode==='drill'?'/3':''} · Drones ${drones}/5 · ${points} ${game.mode==='drill'?'KOs':'pts'}`;
   by('touch-rally').disabled=game.rally<1;
@@ -1418,7 +1424,7 @@ function updateTouch(){
     button.setAttribute('aria-pressed',String(game.selected===i&&!button.disabled));
     button.hidden=block[i]==='squad';
     button.classList.toggle('friend-card',friend?.type===i);
-    button.lastElementChild.textContent=`${friend?.type===i?'🤝 ':''}${name} · ${block[i]==='locked'?'Lv 2':block[i]==='cooldown'?cooldowns[i]+'s':block[i]==='squad'?'Off duty':game.cost(i)}`;
+    button.lastElementChild.textContent=`${friend?.type===i?'🤝 ':''}${name} · ${game.mode==='drill'?(game.pool(i)?'🔹 ':'🟣 '):''}${block[i]==='locked'?'Lv 2':block[i]==='cooldown'?cooldowns[i]+'s':block[i]==='squad'?'Off duty':game.cost(i)}`;
   });
 }
 
@@ -1476,6 +1482,7 @@ function frameLoop(now){
   if(game){handleEvents();updateFx(real*(slow>0?.4:1));}
   else {demo=null;if(!by('menu').hidden){laneTick(real);menuFx(real);}} // the menu: today's arena, plus the little battle at the bottom
   if(game?.status==='play'){
+    if(game.t>=captionUntil&&radioCaption.textContent)radioCaption.textContent='';
     if(game.t>=0&&!said.opening){
       said.opening=true;
       const [clip,message]=openingRadio(game);
@@ -1486,7 +1493,7 @@ function frameLoop(now){
     if(cue<3&&game.heroes.length&&game.t>=18+cue*18&&game.t>=radioUntil){
       const heroes=game.heroes.filter(h=>h.type!==said.speaker);
       const speaker=heroes[cue%Math.max(1,heroes.length)]??game.heroes[0];
-      const [clip,line]=MID_BATTLE[speaker.type];
+      const [clip,line]=MID_BATTLE[[5,7].includes(speaker.type)?1:0];
       said.chatter=cue+1;said.speaker=speaker.type;
       squadRadio(clip,`${HERO[speaker.type].name}: ${line}`);
     }
