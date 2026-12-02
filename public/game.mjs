@@ -342,6 +342,7 @@ const panels=['menu','notice','result','campaign'];
 function show(id){
   for(const panel of panels)by(panel).hidden=panel!==id;
   by('briefing').hidden=id!=='menu';
+  if(id==='result')by('prof-result').hidden=true;
   by('touch').hidden=Boolean(id);
   by('coach').hidden=Boolean(id || !game || coached);
 }
