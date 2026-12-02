@@ -1,4 +1,4 @@
-import { lanes, missionSeconds } from './missions.mjs';
+import { hallCheckpoints, lanes, missionSeconds } from './missions.mjs';
 
 const glyph = x => x === -1 ? '↑' : x === 1 ? '↓' : '←';
 const laneName = lane => 'Lane ' + (lane + 1);
@@ -35,7 +35,7 @@ export function createMissionPanel(frame, onExit) {
     run = mission;
     const { id, info } = run;
     panel.dataset.mission = id;
-    panel.style.setProperty('--mission-scene', `url("./assets/zone${info.art}.webp")`);
+    panel.style.setProperty('--mission-scene', `url("./assets/${info.art}.webp")`);
     find('#dispatch-arena').textContent = info.arena;
     find('#dispatch-title').textContent = info.name;
     find('#dispatch-goal').textContent = info.goal;
@@ -45,6 +45,9 @@ export function createMissionPanel(frame, onExit) {
     } else if (id === 'restore') {
       board.innerHTML = '<div class="dispatch-network-labels"><span>Feeders</span><span>Beacons</span></div>' +
         laneRows(lane => `<span class="dispatch-socket">${run.feeders.includes(lane) ? button('Feeder ' + (lane + 1), 'feeder', lane) : ''}</span><span class="dispatch-link"></span><span class="dispatch-socket">${run.beacons.includes(lane) ? button('Beacon ' + (lane + 1), 'beacon', lane) : ''}</span>`);
+    } else if (id === 'hall') {
+      board.innerHTML = '<div class="hall-brief"><strong data-checkpoint></strong><span data-alerts></span></div>' +
+        laneRows(lane => `<span class="dispatch-track"></span><span class="hall-position" aria-hidden="true"></span>${button('Take lane ' + (lane + 1), 'hall-lane', lane)}`);
     } else {
       board.innerHTML = laneRows(lane => `<span class="dispatch-track"></span>${lane === run.bay ? '<span class="dispatch-bay">Containment bay</span>' : ''}`);
       board.insertAdjacentHTML('beforeend', `<span class="mission-marker mission-breaker">${sprite('foe6')}<small>Breaker</small></span><div class="dispatch-switches">
@@ -98,6 +101,28 @@ export function createMissionPanel(frame, onExit) {
         control.classList.toggle('powered', feeder !== undefined);
         control.classList.toggle('threat', run.attackLane === lane && run.attackAt - run.time <= 3);
       }
+    } else if (run.id === 'hall') {
+      const next = find('[data-checkpoint]'), alerts = find('[data-alerts]');
+      const destination = 'Next · ' + (hallCheckpoints[run.progress] ?? 'Complete');
+      const sight = 'Spotted ' + run.sightings + '/3';
+      if (next.textContent !== destination) next.textContent = destination;
+      if (alerts.textContent !== sight) alerts.textContent = sight;
+      const threats = run.hallThreats;
+      for (const control of board.querySelectorAll('[data-hall-lane]')) {
+        const lane = +control.dataset.hallLane;
+        const reachable = run.hallChoices.includes(lane) && Math.abs(lane - run.hallLane) <= 1;
+        const pending = run.hallMove?.lane === lane;
+        const danger = threats.includes(lane);
+        const label = 'Lane ' + (lane + 1) + ' · ' +
+          (pending ? 'Moving' : !reachable ? 'No exit' : danger ? 'Patrolled' : 'Clear');
+        control.disabled = !playing || !reachable || Boolean(run.hallMove);
+        control.classList.toggle('threat', reachable && danger);
+        control.classList.toggle('powered', pending);
+        if (control.textContent !== label) control.textContent = label;
+        const position = control.parentElement.querySelector('.hall-position');
+        position.hidden = lane !== run.hallLane;
+        if (lane === run.hallLane && !position.textContent) position.textContent = '◆ Portal';
+      }
     } else {
       position(find('.mission-breaker'), run.breakerX, run.breakerLane);
       for (const control of board.querySelectorAll('[data-switch]')) {
@@ -134,6 +159,7 @@ export function createMissionPanel(frame, onExit) {
     if ('route' in data) run.route(+data.route);
     if ('feeder' in data) run.selectFeeder(+data.feeder);
     if ('beacon' in data) run.wire(+data.beacon);
+    if ('hallLane' in data) run.hallAdvance(+data.hallLane);
     if ('switch' in data) run.steer(+data.switch);
     update();
     if ('start' in data) board.querySelector('button:not(:disabled)')?.focus();

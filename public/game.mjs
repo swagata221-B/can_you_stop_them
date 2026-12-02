@@ -514,7 +514,9 @@ function finishDispatch(run){
   const stats=`${result.progress}/${run.info.target} ${run.info.unit} · ${result.remaining}s remaining`;
   by('numbers').textContent=stats+(daily?` · ${result.score.toLocaleString()} points`:'');
   const routes=run.routeHistory.join(' → ');
-  by('mission-result').textContent=routes?`Routes: ${routes}`:run.info.goal;
+  const detail=run.id==='hall'?`Spotted ${run.sightings} time${run.sightings===1?'':'s'}${routes?' · '+routes:''}`
+    :routes?`Routes: ${routes}`:run.info.goal;
+  by('mission-result').textContent=detail;
   by('mission-result').hidden=false;
   for(const id of ['new-badges','board','share-text'])by(id).hidden=true;
   by('next-level').hidden=!(level&&result.won&&LEVELS[run.level+1]);
@@ -525,7 +527,7 @@ function finishDispatch(run){
   by('share').hidden=!daily;
   by('comment').hidden=!daily||!reddit;by('comment').disabled=false;
   by('discuss').hidden=!daily||!redditPost||!window.mistReddit;
-  by('share-text').value=daily?`Can You Stop Them? · ${run.info.name} · ${run.date} UTC\n${by('result-title').textContent} · ${stats} · ${result.score} points${routes?'\nRoutes: '+routes:''}`:'';
+  by('share-text').value=daily?`Can You Stop Them? · ${run.info.name} · ${run.date} UTC\n${by('result-title').textContent} · ${stats} · ${result.score} points\n${detail}`:'';
   showJoin();
   if(daily&&reddit){
     fetch('/api/score',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'drill',date:run.date,score:result.score,kills:0})})
@@ -543,7 +545,7 @@ const dispatchSounds={go:'go',place:'deploy',cleared:'stageClear',shield:'shield
 function tickDispatch(elapsed){
   dispatch.tick(elapsed);
   for(const event of dispatch.events.splice(0)){
-    sfx(dispatchSounds[event],{type:{rescue:1,restore:3,contain:5}[dispatch.id]});
+    sfx(dispatchSounds[event],{type:{rescue:1,restore:3,hall:4,contain:5}[dispatch.id]});
   }
   if(dispatch.status==='result'){finishDispatch(dispatch);return;}
   const left=Math.ceil(60-dispatch.time);
@@ -578,6 +580,7 @@ function renderCampaign(){
   by('zones').innerHTML=ZONES.map((z,zi)=>{
     const levels=LEVELS.map((l,i)=>[l,i]).filter(([l])=>l.zone===zi), open=isUnlocked(levels[0][1],p);
     return `<div class="zone${open?'':' locked'}" data-zone="${z.id}">
+      <div class="zone-scene" aria-hidden="true"><img src="./assets/${z.art}.webp" alt="" decoding="async"></div>
       <div class="zone-head"><span class="zone-icon">${z.icon}</span><div><p class="zone-name">Zone ${zi+1} · ${esc2(z.name)}</p><p class="zone-text">${esc2(z.text)}</p>${z.villain?`<p class="zone-villain">New villain: ${esc2(z.villain)}</p>`:''}</div></div>
       <div class="zone-levels">${levels.map(([l,i])=>{const ok=isUnlocked(i,p),st=p[l.id]??0;
         return `<button type="button" class="lvl${st?' done':''}" data-level="${i}"${ok?'':' disabled'}><b>${l.id}</b><span>${esc2(l.name)}</span><i>${ok?'★'.repeat(st)+'☆'.repeat(3-st):'🔒'}</i></button>`;}).join('')}</div>
@@ -971,9 +974,9 @@ function fitCanvas(){
 if(window.ResizeObserver)new ResizeObserver(fitCanvas).observe(canvas);
 addEventListener('resize',fitCanvas);fitCanvas();
 const hiRes={}, zoneArt={};
-for(const name of ['zone1','zone2','zone3','zone4','zone5','storm','zone1burn']){const img=new Image();img.src=url(name+'.webp');zoneArt[name]=img;}
+for(const name of ['zone1','osmany-hall','zone3','zone4','zone5','mist-field','zone1burn']){const img=new Image();img.src=url(name+'.webp');zoneArt[name]=img;}
 // every daily arena has its own place on campus: Main Gate and Winter Fog at MIST Plaza, Night Raid at the hall, Monsoon Storm on the flooded field, Heatwave on the rooftop
-const ARENA_ART=['zone1','zone2','storm','zone3','zone1'];
+const ARENA_ART=['zone1','osmany-hall','mist-field','zone3','zone1'];
 function artFor(view){
   if(view?.lvl)return ZONES[view.lvl.zone].art;
   const arena=view?view.arenaId:arenaIndex(date);
@@ -986,9 +989,15 @@ function render(){
   ctx.fillStyle='#152032';ctx.fillRect(0,0,W,H);
   const view=game||demo;
   const key=view?.level===2?'bg2':'bg1';
-  const painted=zoneArt[artFor(view)]?.naturalWidth?zoneArt[artFor(view)]:null;
+  const arenaArt=artFor(view);
+  const painted=zoneArt[arenaArt]?.naturalWidth?zoneArt[arenaArt]:null;
   const map=painted||(scale>1.2&&hiRes[key].naturalWidth?hiRes[key]:art[key]);
-  if(map.naturalWidth)drawCover(map);
+  if(painted&&arenaArt==='osmany-hall'){
+    // Fit the residence facade above the playable courtyard, from the artwork's curb line.
+    const {naturalWidth:w,naturalHeight:h}=map, curb=h*.548;
+    ctx.drawImage(map,0,0,w,curb,0,0,W,ROAD);
+    ctx.drawImage(map,0,curb,w,h-curb,0,ROAD,W,H-ROAD);
+  }else if(map.naturalWidth)drawCover(map);
   drawLaneLines(view);
   const arena=view?view.arenaId:arenaIndex(date), season=seasonOf(date), clock=view?view.t:performance.now()/1000;
   sceneBack(ctx,arena,clock,season,view,map,Boolean(painted));
@@ -1006,10 +1015,10 @@ function drawCover(img){
 // Lane markings drawn to suit each painted background: a lawn on the football field, road paint on the plaza,
 // flagstones in the library, safety paint on the rooftop, a glowing grid in the lab, rope lines on the lake.
 const LANE_STYLE={
-  storm:{a:'rgba(255,255,255,.04)',mark:'rgba(255,255,255,.5)',line:'rgba(255,255,255,.55)',lw:3,dash:null},
+  'mist-field':{a:'rgba(255,255,255,.04)',mark:'rgba(255,255,255,.5)',line:'rgba(255,255,255,.55)',lw:3,dash:null},
   zone1:{a:'rgba(0,0,0,.1)',mark:'rgba(255,214,90,.55)',line:'rgba(245,245,235,.7)',lw:5,dash:[44,30]},
   zone1burn:{a:'rgba(0,0,0,.12)',mark:'rgba(255,170,110,.55)',line:'rgba(255,220,180,.6)',lw:5,dash:[44,30]},
-  zone2:{a:'rgba(255,220,160,.05)',mark:'rgba(255,214,140,.45)',line:'rgba(0,0,0,.5)',lw:4,dash:null},
+  'osmany-hall':{a:'rgba(255,220,160,.05)',mark:'rgba(255,214,140,.45)',line:'rgba(0,0,0,.5)',lw:4,dash:null},
   zone3:{a:'rgba(0,0,0,.05)',mark:'rgba(60,70,90,.45)',line:'rgba(240,190,40,.75)',lw:5,dash:null},
   zone5:{a:'rgba(60,200,255,.05)',mark:'rgba(90,220,255,.6)',line:'rgba(90,220,255,.55)',lw:2,dash:null,glow:true},
   zone4:{a:null,line:'rgba(230,210,160,.55)',lw:3,dash:[6,8]},
@@ -1045,9 +1054,9 @@ function drawLaneLines(view){
 }
 const LANE_NAMES={
   zone1:['Tower A','Plaza Steps','Main Walk','Flag Court','Tower B'],zone1burn:['Tower A','Plaza Steps','Main Walk','Flag Court','Tower B'],
-  zone2:['Reading Room','East Hall','Main Corridor','West Hall','Archive'],zone3:['Helipad','Skybridge','Roof Deck','Water Tank','Antenna'],
+  'osmany-hall':['Hall Entrance','Stair Landing','Dining Hall','Reading Room','Common Room'],zone3:['Helipad','Skybridge','Roof Deck','Water Tank','Antenna'],
   zone4:['North Bank','Jetty','Lake Path','Boat Dock','South Bank'],zone5:['Bay 1','Bay 2','Core Line','Bay 4','Bay 5'],
-  storm:['North Goal','Left Wing','Centre Field','Right Wing','South Goal'],
+  'mist-field':['North Goal','Left Wing','Centre Field','Right Wing','South Goal'],
 };
 function drawZoneTiles(ms){
   if(!game.lvl)return;

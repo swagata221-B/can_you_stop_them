@@ -16,7 +16,7 @@ Prof. Rafi explains it in a short chat (one line at a time, OK, then GO):
 ## Modes
 | Mode | What it is |
 |---|---|
-| Daily Drill | A 60-second mission shared by everyone on the same UTC day. Play **Hold the Gate**, **Monpura Rescue**, **Rooftop Blackout**, or **Breaker Containment** depending on the day. |
+| Daily Drill | A 60-second mission shared by everyone on the same UTC day. Play **Hold the Gate**, **Monpura Rescue**, **Rooftop Blackout**, **Osmany Hall Night Watch**, or **Breaker Containment** depending on the day. |
 | Full Daily Defense | The full siege with today's waves and twist. |
 | Campaign: Campus Siege | 15 levels across 5 places on campus, each with its own rule, exclusive villain and a student to unlock. Halfway through regular defense levels a **campus event** hits (Power Surge, Robot Overdrive, Campus Cheer, EMP Blast or Robot Backup). Stars are saved on the device. |
 | Practice a mission | Replay any of the three operations from the Campaign map, without affecting campaign stars or daily scores. |
@@ -27,6 +27,7 @@ Prof. Rafi explains it in a short chat (one line at a time, OK, then GO):
 - **Hold the Gate:** Stop the three waves, with an early clear bonus for defeating every robot. The day sets the squad, arena and twist.
 - **Monpura Rescue:** Launch three survey drones across the lake. Take a wide route around the Diver or use Tether’s Net to cross the fast channel.
 - **Rooftop Blackout:** Connect each of three beacons to a distinct nearby feeder. Use Mushi’s shield or repair connections to keep all three powered for eight seconds.
+- **Osmany Hall Night Watch:** Carry a spare power cell through five checkpoints. Read the Shade patrol, choose an open lane, and use Portal’s decoy to cross a watched route.
 - **Breaker Containment:** Set three conveyor switches to steer Breaker into a bay. Cast Swag’s Hex while he is inside, then seal the gate.
 
 ## Campaign zones
@@ -35,7 +36,7 @@ The zones are real places at MIST. Each lane has a campus signpost (Tower A, Pla
 | Zone | Rule | Exclusive villain | Unlocks |
 |---|---|---|---|
 | MIST Plaza | Learn the basics; 1-3 is a Last Stand with fixed energy | — | Fahim, Tether, Zub, Mushi |
-| Osmany Hall at Night | Dark hall; 2-3 is a Power Outage (energy only from KOs) | Shade: invisible until a defender is close | Portal |
+| Osmany Hall at Night | Dark hall; 2-3 is Night Watch, a stealth checkpoint mission | Shade: invisible until a defender is close | Portal |
 | Twin Towers Rooftop | Skylights block tiles; 3-3 restores power to three beacons | Jet Drone: flies over defenders, half damage from ground shots | Aj and Raks |
 | Monpura Lake | Flooded lanes: build only on rafts; 4-3 escorts survey drones across the lake | Diver: ducks underwater; a hex stops it | Swag |
 | The Secret Lab | Conveyor belts slide defenders forward; 5-2 routes Breaker into a containment bay; 5-3 is the boss finale | Shield Bearer: frontal shield blocks shots | — |
@@ -57,6 +58,10 @@ The MIST professor who built the robots for the science fair (and says they esca
 
 ## The cover
 The real MIST campus at night (Twin Towers, skybridge, flags and brick stairs) with a horde of robots waiting in the dark. Only their red eyes show until lightning lights them up. The cover has today's part of campus and twist, one Play button and the two other modes.
+
+## Campus artwork
+
+Osmany Hall at Night draws on the exterior stairs and balconies shown in [MIST’s hall references](https://icmeas2024.mist.ac.bd/page/hostels). The exterior illustration references [Osmany Hall, MIST by Rasaka (CC BY-SA 4.0)](https://commons.wikimedia.org/wiki/File:Osmany_Hall,_MIST.jpg). The adapted exterior backdrop is shared under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The indoor Night Watch mission is inspired by the residence courtyard used for [badminton](https://commons.wikimedia.org/wiki/File:Military_Institute_of_Science_of_Technology_Osmany_Hall_Inside.jpg). The Monsoon arena features an illustrated campus sports field. The arenas and walkable lanes are fictional game layouts. Monpura Rescue takes place at the neighboring BUP waterfront.
 
 ## Reddit features
 - **Your name:** players are greeted by their Reddit username and their row is highlighted on the leaderboard.

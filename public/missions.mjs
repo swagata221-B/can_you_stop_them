@@ -3,30 +3,43 @@ export const missionSeconds = 60;
 
 export const missions = {
   rescue: {
-    name: 'Monpura Rescue', arena: 'Monpura Lake', art: 4, track: 'lake', target: 3,
+    name: 'Monpura Rescue', arena: 'Monpura Lake', art: 'zone4', track: 'lake', target: 3,
     goal: 'Bring three survey drones back to the jetty.',
     guide: 'Dispatch through the fast channel or take an outer route. Use Tether’s Net just before a drone reaches a surfacing Diver.',
     action: 'Tether · Cast Net', unit: 'drones recovered', intro: 'Three survey drones are stranded on the lake. Get them back before the storm cuts us off.',
   },
   restore: {
-    name: 'Rooftop Blackout', arena: 'Twin Towers Rooftop', art: 3, track: 'rooftop', target: 8,
+    name: 'Rooftop Blackout', arena: 'Twin Towers Rooftop', art: 'zone3', track: 'rooftop', target: 8,
     goal: 'Keep all three rooftop beacons powered together for eight seconds.',
     guide: 'Match each beacon with a spare feeder in its lane or one lane away. Select a feeder, then a beacon. Use Mushi’s Shield before the Jet Drone strikes.',
     action: 'Mushi · Shield Network', unit: 'seconds at full power', intro: 'The towers have gone dark. Get the emergency beacons back online before the evacuation.',
   },
+  hall: {
+    name: 'Osmany Hall Night Watch', arena: 'Osmany Hall · Indoor Courtyard', art: 'osmany-hall-inside', track: 'night', target: 5,
+    goal: 'Carry the backup power cell to the common room before the lights go out.',
+    guide: 'Move one checkpoint at a time. Reach the same lane or an adjacent one. Avoid the patrolled lanes unless Portal’s decoy is active.',
+    action: 'Portal · Send decoy', unit: 'checkpoints reached', intro: 'A Shade patrol is sweeping the residence hall. Portal can slip past it with the power cell.',
+  },
   contain: {
-    name: 'Breaker Containment', arena: 'The Secret Lab', art: 5, track: 'final', target: 1,
+    name: 'Breaker Containment', arena: 'The Secret Lab', art: 'zone5', track: 'final', target: 1,
     goal: 'Guide Breaker into the containment bay and seal it.',
     guide: 'Switch the belt points into a route to the bay. Use Swag’s Hex when Breaker is over the bay, then seal the gate.',
     action: 'Swag · Cast Hex', unit: 'Breaker contained', intro: 'Breaker is inside the lab. Route him into the blast bay before he reaches the campus.',
   },
 };
 
-const rhythm = ['rescue', 'hold', 'restore', 'hold', 'contain', 'rescue', 'hold', 'restore'];
+const rhythm = ['rescue', 'hold', 'restore', 'hold', 'contain', 'rescue', 'hold', 'hall'];
 const dayNumber = date => Math.floor(Date.parse(date + 'T00:00:00Z') / DAY_MS);
 export const dailyMissionFor = date => rhythm[((dayNumber(date) % rhythm.length) + rhythm.length) % rhythm.length];
-export const campaignMissions = {'3-3': 'restore', '4-3': 'rescue', '5-2': 'contain'};
+export const campaignMissions = {'2-3': 'hall', '3-3': 'restore', '4-3': 'rescue', '5-2': 'contain'};
 export const lanes = [0, 1, 2, 3, 4];
+export const hallCheckpoints = ['Hall Entrance', 'Stair Landing', 'Dining Hall', 'Reading Room', 'Common Room'];
+const hallRoutes = [
+  [[1,2,3], [0,1,3,4], [0,2,4], [0,1,3,4], [1,2,3]],
+  [[1,2], [0,2,3], [1,3,4], [0,2,4], [1,2,3]],
+  [[2,3], [1,2,4], [0,2,3], [1,3,4], [1,2,3]],
+];
+const hallTravel = 2.6;
 const wrap = (n, base) => ((n % base) + base) % base;
 
 export class CampusMission {
@@ -56,6 +69,9 @@ export class CampusMission {
     this.breakerX = 100;
     this.switches = [0, 0, 0];
     this.switchStep = 0;
+    this.hallLane = 2;
+    this.hallMove = null;
+    this.sightings = 0;
   }
 
   start() {
@@ -116,6 +132,49 @@ export class CampusMission {
     this.events.push('place');
   }
 
+  get hallChoices() {
+    const choices = hallRoutes[this.variant % hallRoutes.length][this.progress] ?? [];
+    return this.variant < 3 ? choices : choices.map(lane => 4 - lane);
+  }
+
+  hallPatrolAt(time) {
+    const lane = [0, 1, 2, 3, 4, 3, 2, 1][wrap(Math.floor((time + this.variant) / 4), 8)];
+    const next = lane + (lane === 4 ? -1 : 1);
+    return [lane, next];
+  }
+
+  hallAdvance(lane) {
+    if (this.status !== 'play' || this.id !== 'hall' || this.hallMove ||
+        !this.hallChoices.includes(lane) || Math.abs(lane - this.hallLane) > 1) return;
+    this.hallMove = {lane, arrives: this.time + hallTravel};
+    this.message = 'Moving to ' + hallCheckpoints[this.progress] + '…';
+    this.events.push('place');
+  }
+
+  updateHall() {
+    const move = this.hallMove;
+    if (!move || this.time < move.arrives) return;
+    this.hallMove = null;
+    if (this.hallPatrolAt(move.arrives).includes(move.lane) && move.arrives >= this.effectUntil) {
+      this.sightings++;
+      this.message = this.sightings === 3 ? 'The patrol intercepted the cell.' : 'Spotted! Back at the previous shelter. Try another lane or use the decoy.';
+      this.events.push('shield');
+      if (this.sightings === 3) this.finish(false);
+      return;
+    }
+    this.hallLane = move.lane;
+    this.routeHistory.push('Lane ' + (move.lane + 1));
+    this.message = hallCheckpoints[this.progress] + ' reached.';
+    this.progress++;
+    this.events.push('cleared');
+    if (this.progress === this.info.target) this.finish(true);
+  }
+
+  get hallThreats() {
+    const arrival = this.hallMove?.arrives ?? this.time + hallTravel;
+    return arrival < this.effectUntil ? [] : this.hallPatrolAt(arrival);
+  }
+
   power() {
     if (this.status !== 'play' || this.time < this.cooldown) return;
     if (this.id === 'contain' && !this.inBay) {
@@ -127,6 +186,7 @@ export class CampusMission {
     this.message = {
       rescue: 'Net deployed. The fast channel is clear for five seconds.',
       restore: 'Shield active for five seconds.',
+      hall: 'Decoy active for five seconds. Pick a lane before the patrol returns.',
       contain: 'Breaker is slowed. Seal the gate now!',
     }[this.id];
     this.events.push('power');
@@ -146,6 +206,7 @@ export class CampusMission {
     if (this.id === 'rescue' && this.drone) this.moveDrone(dt);
     if (this.id === 'restore') this.updateNetwork(dt);
     if (this.id === 'contain') this.moveBreaker(dt);
+    if (this.id === 'hall') this.updateHall();
     if (this.status === 'play' && this.time >= missionSeconds) this.finish(false);
   }
 

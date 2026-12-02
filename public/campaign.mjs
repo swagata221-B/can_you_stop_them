@@ -7,12 +7,12 @@ const tiles = list => list.map(([lane, col]) => lane * 9 + col); // a tile key: 
 export const ZONES = [
   { id: 'gate', name: 'MIST Plaza', icon: '🏫', arena: 0, art: 'zone1', villain: null,
     text: 'The center of campus, below the Twin Towers. Learn the basics here.', unlock: 'Fahim, Tether, Zub and Mushi' },
-  { id: 'library', name: 'Osmany Hall at Night', icon: '🌙', arena: 1, art: 'zone2', villain: 'Shade',
-    text: 'The hall at night. Shades are invisible until a hero is close.', unlock: 'Portal' },
+  { id: 'library', name: 'Osmany Hall at Night', icon: '🌙', arena: 1, art: 'osmany-hall', villain: 'Shade',
+    text: 'Warm-lit balconies, an outdoor staircase and a Shade patrol running through the residences.', unlock: 'Portal' },
   { id: 'roof', name: 'Twin Towers Rooftop', icon: '🏢', arena: 5, art: 'zone3', villain: 'Jet Drone',
     text: 'On the roof. Skylights block some squares. Jet Drones fly.', unlock: 'Aj and Raks' },
   { id: 'field', name: 'Monpura Lake', icon: '🌊', arena: 2, art: 'zone4', villain: 'Diver',
-    text: 'The lake flooded the lanes. Build on rafts. Divers hide under water.', unlock: 'Swag' },
+    text: 'Across the lake, the BUP waterfront rises beyond the boardwalk. Build on rafts. Divers hide under water.', unlock: 'Swag' },
   { id: 'reactor', name: 'The Secret Lab', icon: '☢️', arena: 6, art: 'zone5', villain: 'Shield Bearer',
     text: 'Under the campus. Moving floors push your heroes. Someone waits at the end...', unlock: 'the final battle' },
 ];
@@ -40,10 +40,7 @@ export const LEVELS = [
     spawns: [[7, 4, 5, 2.6], [0, 8, 7, 4], [4, 25, 10, 6]], waves: [{ at: 45, size: 6 }, { at: 72, size: 8, maul: true }],
     goal: 'Mostly Shades. Put heroes in all five lanes.',
     intro: [["More Shades tonight. Put a hero in every lane!", 'worried']] },
-  { id: '2-3', zone: 1, name: 'Power Outage', roster: [0, 1, 2, 3, 4], energy: 275, duration: 80, speed: 1.2, special: 'outage',
-    spawns: [[7, 3, 5, 2.6], [0, 5, 6, 3.2], [2, 15, 9, 5]], waves: [{ at: 55, size: 7 }],
-    goal: 'No orbs fall. Each robot you destroy gives 25 energy.',
-    intro: [["The power is out. No orbs tonight.", 'shock'], ["But each robot you destroy gives you 25 energy!", 'smug']] },
+  { id: '2-3', zone: 1, name: 'Osmany Hall Night Watch' },
   // ---------------- Zone 3: Rooftop Lab
   { id: '3-1', zone: 2, name: 'Rooftop Run', roster: [0, 1, 2, 3, 4, 6, 7], energy: 175, duration: 85, speed: 1.2,
     blocked: tiles([[0, 3], [1, 6], [2, 2], [3, 5], [4, 3]]),

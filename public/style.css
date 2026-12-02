@@ -647,3 +647,22 @@ h1,h2,p{margin:0 0 .6em}h1{font-size:clamp(1.75rem,6.5vw,5rem);line-height:1.04;
 }
 .rehearsal { margin-bottom: 10px; }
 .rehearsal button { min-height: 36px; }
+
+.zone-scene { overflow: hidden; aspect-ratio: 4.1; border-radius: 8px; background: #17283d; }
+.zone-scene img { display: block; width: 100%; height: auto; }
+.zone.locked .zone-scene img { filter: saturate(.7); }
+.dispatch[data-mission="hall"] { background: linear-gradient(#06122250 0, #071725c4 29%, #071725f0 80%), var(--mission-scene) center top/cover; }
+.hall-brief { display: flex; justify-content: space-between; gap: 10px; padding: 8px 12px; color: #ffe099; background: #0b192c; border-radius: 8px 8px 0 0; }
+.hall-brief [data-alerts] { color: #ffbc9a; white-space: nowrap; }
+.hall-position { position: relative; margin-right: auto; padding: 4px 8px; border-radius: 6px; color: #fff4c6; background: #534323; font-weight: 800; }
+[data-hall-lane] { width: min(44%, 160px); }
+@media (max-width: 570px) {
+  .hall-brief, .hall-position { font-size: .76rem; }
+  [data-hall-lane] { min-height: 44px; }
+}
+
+.dispatch[data-mission="hall"] .dispatch-inner { padding-top: clamp(20px, 7vw, 92px); }
+.dispatch[data-mission="hall"] .dispatch-head { text-shadow: 0 2px 8px #000; }
+@media (max-width: 570px) {
+  .frame:has(.dispatch[data-mission="hall"]:not([hidden])) { min-height: 605px; }
+}
