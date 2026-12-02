@@ -157,7 +157,7 @@ function eyes(ctx, game, alpha) { // glowing robot eyes during Night Raid
 }
 
 // ---------------------------------------------------------------- back layer for the painted backgrounds: their own sky and colour, so only light and motion are added
-function paintedBack(ctx, arena, t, season, game, map) {
+function paintedBack(ctx, arena, t, season, game) {
   if (arena === 0 && season === 'autumn') godRays(ctx, t, 'rgba(255,214,160,.045)');
   if (arena === 1) { // night: soft light around defenders, orbs and shots
     grade(ctx, 'multiply', '#c9d0ee');
@@ -175,7 +175,6 @@ function paintedBack(ctx, arena, t, season, game, map) {
       distantBolt(ctx, k, a * .7);
     }
   } else if (arena === 3) {
-    if (map?.naturalWidth) { const k = map.naturalWidth / W; for (let y = 60; y < 250; y += 6) ctx.drawImage(map, 0, y * k, map.naturalWidth, 6 * k, Math.sin(y * .11 + t * 7) * 2.2, y, W, 6); }
     grade(ctx, 'screen', 'rgba(255,120,40,.1)');
   } else if (arena === 6) {
     ctx.save(); ctx.globalCompositeOperation = 'screen'; light(ctx, W / 2, 90, 380, `rgba(60,220,255,${.12 + .08 * Math.sin(t * 2.2)})`); ctx.restore();
@@ -184,7 +183,7 @@ function paintedBack(ctx, arena, t, season, game, map) {
 
 // ---------------------------------------------------------------- back layer: grade, sky and ground light
 export function back(ctx, arena, t, season, game, map, painted = false) {
-  if (painted) { paintedBack(ctx, arena, t, season, game, map); return; }
+  if (painted) { paintedBack(ctx, arena, t, season, game); return; }
   if (arena === 0) {
     if (season === 'autumn') { grade(ctx, 'multiply', '#ffe4c4'); sun(ctx, 210, 70, 26, 'rgba(255,236,190,.9)', 'rgba(255,170,90,.16)'); godRays(ctx, t, 'rgba(255,214,160,.06)'); }
     else if (season === 'winter') { grade(ctx, 'multiply', '#dbe5f2'); grade(ctx, 'screen', 'rgba(150,175,210,.14)'); sun(ctx, 1320, 64, 22, 'rgba(240,246,255,.85)', 'rgba(190,210,240,.14)'); }

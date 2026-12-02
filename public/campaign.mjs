@@ -2,6 +2,8 @@
 // Enemy types: 0 Skiff, 1 Skiff Drone, 2 Prism, 4 Furnace, 5 Maul, 6 Breaker, 7 Shade, 8 Jet Drone, 9 Diver, 10 Shield Bearer.
 // A spawn entry is [enemy type, first spawn (s), gap at start (s), gap at the end (s)], like the daily cadence.
 
+import {INVASION_INTRO} from './prof.mjs';
+
 const tiles = list => list.map(([lane, col]) => lane * 9 + col); // a tile key: lane*9+col
 
 export const ZONES = [
@@ -22,7 +24,7 @@ export const LEVELS = [
   { id: '1-1', zone: 0, name: 'First Contact', roster: [0, 1], energy: 175, duration: 70, speed: 1.1,
     spawns: [[0, 4, 7, 4]], waves: [{ at: 46, size: 5, types: [0] }],
     goal: 'Survive and stop every robot.',
-    intro: [['Robots are heading for the plaza. Hold the gate!', 'worried'], ['Pick a student, then tap a tile. Grab purple cores for energy.', 'happy']] },
+    intro: INVASION_INTRO },
   { id: '1-2', zone: 0, name: 'Prism Trouble', roster: [0, 1, 2], energy: 150, duration: 80, speed: 1.15,
     spawns: [[0, 3, 6, 3.2], [2, 14, 9, 5]], waves: [{ at: 56, size: 7 }],
     goal: 'Prisms jump past your first hero. Build a second line.',

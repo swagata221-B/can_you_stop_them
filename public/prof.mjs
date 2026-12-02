@@ -66,9 +66,14 @@ const ARENA_TIPS = {
   fog: 'Fog will roll in from the right.',
 };
 
+export const INVASION_INTRO = [
+  ['Robots have invaded MIST!', 'worried'],
+  ['Our students are here to defend the campus. Hold the gate!', 'happy'],
+];
+
 export function roundBriefing({ arena, weekend = false }) {
   return [
-    ['I’m Prof. Rafi. Help me hold the campus!', 'worried'],
+    ['Robots have invaded MIST. Our students are here to defend it!', 'worried'],
     [weekend ? 'Two twists today. Watch the wave warnings.' :
       ARENA_TIPS[arena] || 'Place students where the robots are coming.', 'happy'],
   ];
@@ -76,8 +81,8 @@ export function roundBriefing({ arena, weekend = false }) {
 
 export function drillDialog({ twist = '', place = '', full = true }) {
   const objective = place ? `Hold ${place} for 60 seconds.` : 'Hold the gate for 60 seconds.';
-  const briefing = [twist && !full ? `${objective} Today: ${twist}.` : objective, 'worried'];
-  return full ? [briefing, ['Pick a student, then tap a tile. Tap purple cores for energy.', 'happy']] : [briefing];
+  if (full) return INVASION_INTRO;
+  return [[twist ? `${objective} Today: ${twist}.` : objective, 'worried']];
 }
 
 /** Lines for things that happen in a battle. Return null to stay quiet. */

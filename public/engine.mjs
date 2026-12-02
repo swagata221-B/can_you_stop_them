@@ -189,7 +189,7 @@ export class Defense {
     this.energy=[(L?L.energy:mode==='drill'?425:25)+(this.tw(5)?100:0)+this.bonus,0]; this.cool=Array(8).fill(0);
     this.heroes=[]; this.enemies=[]; this.pending=[]; this.orbs=[]; this.shots=[];
     this.enemyShots=[]; this.stones=[]; this.fx=[]; this.queue=[];
-    this.drones=Array.from({length:5},()=>({available:true,x:-1,lane:-1,target:null})); // the MIST drone bay: 5 drones for the whole gate
+    this.drones=Array.from({length:LANES},(_,lane)=>({available:true,x:GATE-60,lane,target:null}));
     this.cadence=(L?L.spawns:mode==='drill'?[]:[[0,9,8.5,3.2],[2,22,10,5],[4,36,12,7],[5,78,12,7]]).slice();
     if(this.tw(7)&&mode!=='drill')this.cadence.push([1,12,6,3.5]);
     // the Drill's stages
@@ -759,11 +759,13 @@ export class Defense {
         if(this.endAt===null||this.won)v.x-=spec.speed*rage*(v.slow>0?.5:1)*(this.tw(0)?(this.mode==='drill'?1.1:1.2):1)*(this.mode==='drill'?DRILL.speed:1)*(v.pace??1)*(this.lvl?this.lvl.speed:1)*(this.water.has(v.lane)&&v.type!==DIVER?.8:1)*(this.t<this.overdriveUntil?1.4:1)*(this.t<this.empUntil?.35:1)*dt;
       }
       if(v.x<GATE+24&&this.endAt===null){
-        if(v.type===BREAKER){this.lose('Breaker broke into MIST');continue;}
-        if(this.drones.some(d=>d.target===v))continue;
-        const d=this.drones.find(d=>d.available);
-        if(d){d.available=false;d.x=GATE-60;d.lane=v.lane;d.target=v;this.notice(`Drone launched · ${this.drones.filter(d=>d.available).length} left`);this.ev('drone',{lane:v.lane});}
-        else this.lose(spec.name+' broke into the MIST campus');
+        const d=this.drones[v.lane];
+        if(d.target)continue;
+        if(d.available){
+          d.available=false;d.target=v;
+          this.notice(`Lane ${v.lane+1} drone launched`);
+          this.ev('drone',{lane:v.lane});
+        }else this.lose(`Lane ${v.lane+1} was overrun. Its drone had already launched.`);
       }
     }
     this.enemies.push(...this.pending);this.pending=[];
@@ -774,8 +776,13 @@ export class Defense {
       if(d.x<0||!d.target)continue;
       d.x+=700*dt;
       if(d.x>=d.target.x-10){
-        for(const v of this.enemies)if(alive(v)&&v.lane===d.lane&&Math.abs(v.x-d.target.x)<90&&v.type!==BREAKER)this.destroy(v);
-        this.ev('droneHit',{x:d.target.x,lane:d.lane});d.x=-1;d.target=null;
+        const hitX=d.target.x;
+        for(const v of this.enemies){
+          if(!alive(v)||v.lane!==d.lane||Math.abs(v.x-hitX)>=90)continue;
+          if(v.type===BREAKER){v.x=Math.max(v.x,GATE+155);v.freeze=Math.max(v.freeze,1);}
+          else this.destroy(v);
+        }
+        this.ev('droneHit',{x:hitX,lane:d.lane});d.x=-1;d.target=null;
       }
     }
   }
@@ -801,7 +808,7 @@ export class Defense {
       if(o.collect){
         o.collect+=dt/.5;
         const p=Math.min(1,o.collect**2);
-        o.x=o.fromX+((o.type?310:220)-o.fromX)*p;o.y=o.fromY+(H+20-o.fromY)*p;
+        o.x=o.fromX+((o.type?132:58)-o.fromX)*p;o.y=o.fromY*(1-p);
         if(o.collect>=1){o.life=0;this.energy[o.type]+=this.orbValue*(o.lucky?3:1);this.ev(o.lucky?'lucky':'orb',{type:o.type,x:o.x,y:o.y});}
       }else if(o.rise&&this.t-o.born<.76){
         const rise=Math.max(0,(this.t-o.born-.18)/.58);

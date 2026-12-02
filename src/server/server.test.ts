@@ -11,14 +11,17 @@ const kv = new Map<string, string>()
 const hashes = new Map<string, Map<string, string>>()
 const zsets = new Map<string, Map<string, number>>()
 const posts: string[] = []
-const comments: string[] = []
+const comments: {id: string; text: string; runAs?: string}[] = []
+const pinned: string[] = []
 const r = redis as unknown as Record<string, unknown>
 r.get = async (k: string) => kv.get(k)
-r.set = async (k: string, v: string) => {
+r.set = async (k: string, v: string, options?: {nx?: boolean}) => {
+  if (options?.nx && kv.has(k)) return ''
   kv.set(k, v)
   return 'OK'
 }
 r.expire = async () => undefined
+r.del = async (k: string) => Number(kv.delete(k))
 r.incrBy = async (k: string, n: number) => {
   const v = Number(kv.get(k) ?? 0) + n
   kv.set(k, String(v))
@@ -66,9 +69,14 @@ rd.submitCustomPost = async (o: {title: string}) => {
   posts.push(o.title)
   return {id: 't3_new', url: 'https://reddit.com/x'}
 }
-rd.submitComment = async (o: {text: string}) => {
-  comments.push(o.text)
-  return {id: 't1_c'}
+rd.submitComment = async (o: {id: string; text: string; runAs?: string}) => {
+  const id = `t1_comment${comments.push(o)}`
+  return {
+    id,
+    distinguish: async (sticky: boolean) => {
+      if (sticky) pinned.push(id)
+    },
+  }
 }
 
 let server: Server, url: string
@@ -220,11 +228,54 @@ test('the post title names the same campus place as the game', async () => {
   assert.equal(expandedPlaces.size, 11)
 })
 
-test('comment once per day', async () => {
+test('confirmed scores reply to a single pinned comment once per user', async () => {
   const text = 'Can You Stop Them? · Daily Drill · test'
+  const results = await Promise.all([
+    post('/api/comment', {text}),
+    post('/api/comment', {text}),
+  ])
+  assert.deepEqual(results.map(response => response.status).sort(), [200, 429])
+  who = {userId: 't2_other', username: 'other'}
   assert.equal((await post('/api/comment', {text})).status, 200)
-  assert.equal((await post('/api/comment', {text})).status, 429)
-  assert.equal(comments.length, 1)
+  assert.deepEqual(pinned, ['t1_comment1'])
+  assert.equal(comments[0]?.id, 't3_post')
+  assert.deepEqual(comments.slice(1), [
+    {id: 't1_comment1', text, runAs: 'USER'},
+    {id: 't1_comment1', text, runAs: 'USER'},
+  ])
+})
+
+test('each lane gets one drone and cannot borrow from another lane', async () => {
+  const enginePath: string = '../../public/engine.mjs'
+  const {Defense, GATE} = await import(enginePath)
+  const run = new Defense('2026-12-02', 'drill')
+  run.t = 2
+  assert.deepEqual(
+    run.drones.map(({lane, available}: {lane: number; available: boolean}) => [
+      lane,
+      available,
+    ]),
+    [
+      [0, true],
+      [1, true],
+      [2, true],
+      [3, true],
+      [4, true],
+    ],
+  )
+  const robot = run.spawn(0, 2, GATE + 10)
+  run.advanceEnemies(1 / 60)
+  assert.equal(run.drones[2].target, robot)
+  run.advanceDrones(1)
+  assert.equal(run.endAt, null)
+  run.spawn(0, 2, GATE + 10)
+  run.advanceEnemies(1 / 60)
+  assert.match(run.reason, /Lane 3 was overrun/)
+  assert.equal(run.won, false)
+  assert.equal(
+    run.drones.filter((d: {available: boolean}) => d.available).length,
+    4,
+  )
 })
 
 test('daily post is created once per day', async () => {

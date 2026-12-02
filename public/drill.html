@@ -37,7 +37,7 @@
 <section class="overlay" id="result" hidden><div class="box">
 <p class="date" id="result-date"></p><h2 id="result-title"></h2><div id="stars" class="stars"></div><div id="numbers" class="numbers"></div>
 <p id="mission-result" class="mission-result" hidden></p><p id="new-badges" class="new-badges" hidden></p>
-<div class="actions"><button id="comment" class="prime" type="button" hidden>Post result as a comment</button><button id="join" type="button" class="join" hidden>Join</button><button id="share" type="button">Copy result</button><button id="discuss" type="button" hidden>Open Reddit thread</button><button id="next-level" class="prime" type="button" hidden>Next level ▶</button><button id="replay" type="button">Play again</button><button id="home" type="button">Main menu</button></div>
+<div class="actions"><button id="comment" class="prime" type="button" hidden>Share in score thread</button><button id="join" type="button" class="join" hidden>Join</button><button id="share" type="button">Copy result</button><button id="discuss" type="button" hidden>Open Reddit thread</button><button id="next-level" class="prime" type="button" hidden>Next level ▶</button><button id="replay" type="button">Play again</button><button id="home" type="button">Main menu</button></div>
 <p id="result-next" class="hint"></p><div class="prof prof-result" id="prof-result"><div class="prof-avatar"></div><div class="prof-bubble"><b class="prof-name">Prof. Rafi</b><p class="prof-text"></p><span class="prof-next" aria-hidden="true">▶</span></div></div><div id="board" class="board" hidden></div><p id="copy-status" role="status"></p><textarea id="share-text" aria-label="Result to post on Reddit" hidden readonly></textarea></div></section>
 <section class="overlay" id="campaign" hidden aria-label="Campaign"><div class="box campaign-box">
 <button id="campaign-back" class="campaign-back" type="button">◀ Main menu</button>
@@ -56,7 +56,7 @@
 <li><b>Tap a hero card, then tap a square.</b> Heroes shoot at robots in their lane.</li>
 <li><b>When a hero glows, tap it</b> to use its power.</li>
 <li><b>Fill the Rally bar</b> by beating robots, then press Rally to heal and charge everyone.</li>
-<li>The campus has <b>5 drones</b>. A drone stops a robot at the gate. When all 5 are used, the next robot gets in.</li>
+<li><b>Each lane has one drone.</b> It launches when robots reach that lane’s gate. Once it is spent, the next robot to reach that gate ends the run.</li>
 <li><b>Friend Combos 🤝:</b> put two friends side by side in one lane. When both glow, tap 🤝 above them for a team power. Friends: <b>Fahim + Zub</b> (Thunder Beam), <b>Tether + Mushi</b> (Net Wall), <b>Portal + Swag</b> (Hex Gate), <b>Aj + Raks</b> (Sky Strike).</li>
 <li><b>Hold the Gate</b> (the daily 60-second Drill) has 3 stages: Scouts, then the day’s twist, then the Last Assault with a Mega Maul. Stop every robot in a stage to start the next one early.</li>
 <li>The <b>Campaign</b> has 15 levels across 5 campus zones, with special campus missions: a stealth run in Osmany Hall, a blackout on the Twin Towers, a rescue on the lake and a trap for Breaker.</li>
@@ -72,7 +72,10 @@
 </div></section>
 </div>
 <section id="touch" hidden aria-label="Touch controls"><button type="button" class="rotate-hint" id="sideways-hint">📱 Tap here for a big board, then turn your phone sideways</button>
-  <div class="touch-status"><span id="touch-stats"></span><button id="touch-rally" type="button">Rally</button><button id="touch-sell" type="button" aria-pressed="false">Sell</button><button id="touch-pause" type="button">Pause</button></div>
+  <div class="touch-status"><div class="energy-rack" aria-label="Energy reserves">
+    <span class="energy-counter" title="Purple energy"><img src="./assets/purple.webp" alt="Purple energy"><b id="purple-count">0</b></span>
+    <span class="energy-counter energy-cyan" id="cyan-counter" title="Cyan energy"><img src="./assets/cyan.webp" alt="Cyan energy"><b id="cyan-count">—</b></span>
+  </div><span id="touch-stats"></span><button id="touch-rally" type="button">Rally</button><button id="touch-sell" type="button" aria-pressed="false">Sell</button><button id="touch-pause" type="button">Pause</button></div>
   <div id="touch-cards" class="touch-cards"></div>
 </section>
 <p id="coach" class="coach" hidden></p>
@@ -108,5 +111,14 @@
 <details class="controls"><summary>Credits</summary><p>Adapted from our team’s Lane Wars Java and Scratch game. Character artwork and the six expanded campus scenes were made with AI assistance. The campus scenes include artistic interpretations of the surroundings. Battle music: “Battle Theme A” by cynicmusic (CC0, OpenGameArt). Title font: Russo One by Jovanny Lemonad (SIL Open Font License). Sound effects synthesised in the browser. Osmany Hall backdrop adapted from <a href="https://commons.wikimedia.org/wiki/File:Osmany_Hall,_MIST.jpg" target="_blank" rel="noopener">“Osmany Hall, MIST” by Rasaka</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>; the adapted backdrop is shared under the same licence.</p></details>
 <script type="module" src="./bridge.js"></script>
 <script type="module" src="./game.mjs"></script>
+<dialog id="share-confirm" aria-labelledby="share-confirm-title">
+  <h2 id="share-confirm-title">Share your run</h2>
+  <p>This reply will appear under the pinned score comment from your Reddit account.</p>
+  <blockquote id="share-preview"></blockquote>
+  <form method="dialog" class="actions">
+    <button type="submit" value="cancel" autofocus>Cancel</button>
+    <button type="submit" value="send" class="prime">Post as me</button>
+  </form>
+</dialog>
 </main>
 </body></html>

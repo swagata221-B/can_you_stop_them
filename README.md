@@ -10,7 +10,7 @@ Prof. Rafi explains it in a short chat (Next, then Start):
 - **Energy:** tap the purple **energy cores**. They pop up out of the campus floor, and broken robots drop them too.
 - **Place students:** tap a student card, then tap a square. Each student fights the robots in their lane.
 - **Powers:** when a student glows, tap them.
-- **The campus drone bay:** if a robot reaches the gate, one of the campus's **5 drones** flies out and stops it. When all 5 are used, the next robot gets in.
+- **The campus drone bay:** each lane has one drone. After a drone launches, the next robot to reach that lane’s gate ends the run.
 - **Star student:** each day one student is the star (★ on the card) and hits 30% harder.
 - **Friend Combos 🤝:** the students are friends. Put two friends side by side in one lane; when both glow, tap 🤝 above them for a team power: **Fahim + Zub** (Thunder Beam), **Tether + Mushi** (Net Wall), **Portal + Swag** (Hex Gate), **Aj + Raks** (Sky Strike). Every daily squad has at least one pair. Select a card to mark its partner and any open tiles beside that partner. On a small screen, a ready combo also gets a button below the cards.
 - **Big board on phones:** tap ↻ Big board and turn the phone sideways. The whole game turns to fill the screen, even where the app is locked to portrait.
@@ -21,7 +21,7 @@ Prof. Rafi explains it in a short chat (Next, then Start):
 | Hold the Gate (Daily Drill) | The main daily game: 60 seconds, 3 stages (Scouts, the day's twist, the Last Assault with a Mega Maul), shared by everyone on the same UTC day. |
 | Full Daily Defense | The full siege with today's waves and twist. |
 | Campaign: Campus Siege | 15 levels across 5 places on campus, each with its own rule, exclusive villain and a student to unlock. Halfway through regular defense levels a **campus event** hits (Power Surge, Robot Overdrive, Campus Cheer, EMP Blast or Robot Backup). Stars are saved on the device. |
-| Practice a mission | Replay any campus mission from the Campaign map, without affecting campaign stars or daily scores. |
+| Practice a mission | Replay a mission from the Campaign map, track your best time for that layout, and try the next mission after a win. |
 | Endless | Fresh random waves every run (inside the campaign screen). |
 
 ## Campus missions (in the Campaign)
@@ -109,3 +109,7 @@ Project layout:
 - The menu and each Drill stage use an original synthesized score with a shared melody and more percussion as the waves escalate. Campaign and Full Daily Defense keep their arena themes.
 
 The six expanded Daily backdrops are AI-assisted illustrations. Faculty Towers draws on the visible forms in [Wikimedia Commons’ MIST campus photographs](https://commons.wikimedia.org/wiki/Category:Military_Institute_of_Science_and_Technology). Other scenes are artistic interpretations of campus surroundings in Mirpur.
+
+### Standalone browser build
+
+Run `npm run build:web` and serve `dist/web` over HTTP. For an itch.io HTML upload, zip the contents of `dist/web` with `index.html` at the archive root. The standalone build saves campaign and practice records on the device. Reddit provides shared scores, votes, and result replies.

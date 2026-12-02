@@ -226,9 +226,10 @@ export function sfx(kind, o = {}) {
     case 'deploy': { // Landing first, then a short confirmation ping.
       const heavy = [3, 6, 7].includes(o.type);
       const base = heavy ? 110 : 160;
-      tone({ f0: base, f1: base / 2, dur: .13, vol: .23 });
+      tone({ f0: base, f1: base / 2, dur: .15, vol: .31 });
       noise({ type: 'bandpass', f0: 1900, f1: 450, dur: .11, vol: .13 });
-      tone({ type: 'triangle', f0: heavy ? 523 : 659, dur: .12, vol: .12, delay: .055 });
+      tone({ type: 'triangle', f0: heavy ? 523 : 659, dur: .12, vol: .16, delay: .055 });
+      tone({ type: 'sine', f0: heavy ? 659 : 880, dur: .16, vol: .095, delay: .105 });
       break;
     }
     case 'shot': attack(o.type || 0); break;
@@ -258,7 +259,9 @@ export function sfx(kind, o = {}) {
       break;
     case 'sell': tone({ type: 'triangle', f0: 900, f1: 500, dur: 0.15, vol: 0.06 }); break;
     case 'power':
-      tone({ type: 'triangle', f0: 330, f1: 165, dur: .13, vol: .16 });
+      noise({ type: 'bandpass', f0: 500, f1: 2550, dur: .22, vol: .14 });
+      tone({ type: 'triangle', f0: 150, f1: 52, dur: .20, vol: .23 });
+      tone({ type: 'sine', f0: 640, f1: 1450, dur: .21, vol: .10, delay: .045 });
       power(o.type ?? 0);
       break;
     case 'duo': {
