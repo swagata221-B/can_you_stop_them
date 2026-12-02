@@ -1008,7 +1008,7 @@ function render(){
     const {naturalWidth:w,naturalHeight:h}=map, curb=h*place.strip;
     ctx.drawImage(map,0,0,w,curb,0,0,W,ROAD);
     drawFloor(place.floor,map,w,h,curb);
-  }else if(painted&&arenaArt==='osmany-hall'){
+  }else if(painted&&arenaArt==='osmany-hall-squeezed'){
     // Fit the residence facade above the playable courtyard, from the artwork's curb line.
     const {naturalWidth:w,naturalHeight:h}=map, curb=h*.548;
     ctx.drawImage(map,0,0,w,curb,0,0,W,ROAD);
@@ -1057,7 +1057,11 @@ const LANE_STYLE={
 };
 function drawLaneLines(view){
   const st=LANE_STYLE[artFor(view)]||{a:'rgba(255,255,255,.04)',mark:'rgba(255,255,255,.3)',line:'rgba(255,255,255,.2)',lw:2,dash:null};
-  const top=ROAD,end=W;ctx.save();
+  const top=ROAD,end=W;
+  // The MIST pictures stay clean: the squares only show while you are placing a student (or selling).
+  const placing=view&&view===game&&(game.selected!==null||game.sell);
+  if(!placing){drawSignposts(view);return;}
+  ctx.save();
   // MIST deployment markers: corner brackets on every build square (no checkerboard)
   if(st.a){ctx.strokeStyle=st.mark||'rgba(255,255,255,.28)';ctx.lineWidth=3;ctx.lineCap='round';
     for(let lane=0;lane<5;lane++)for(let col=0;col<COLS;col++){
@@ -1067,15 +1071,10 @@ function drawLaneLines(view){
       ctx.moveTo(x0,y0+k);ctx.lineTo(x0,y0);ctx.lineTo(x0+k,y0);ctx.moveTo(x1-k,y0);ctx.lineTo(x1,y0);ctx.lineTo(x1,y0+k);
       ctx.moveTo(x1,y1-k);ctx.lineTo(x1,y1);ctx.lineTo(x1-k,y1);ctx.moveTo(x0+k,y1);ctx.lineTo(x0,y1);ctx.lineTo(x0,y1-k);ctx.stroke();
     }}
-  const zone=GRID+COLS*COL,g=ctx.createLinearGradient(zone,0,W,0);g.addColorStop(0,'rgba(255,60,40,0)');g.addColorStop(1,'rgba(255,50,30,.1)');
-  ctx.fillStyle=g;ctx.fillRect(zone,top,W-zone,ROW*5);
-  if(st.glow){ctx.shadowColor='#5fe3ff';ctx.shadowBlur=10;}
-  ctx.strokeStyle=st.line;ctx.lineWidth=st.lw;ctx.setLineDash(st.dash||[]);
-  for(let l=1;l<5;l++){const y=top+l*ROW;ctx.beginPath();ctx.moveTo(GRID-6,y);ctx.lineTo(end,y);ctx.stroke();}
-  ctx.setLineDash([]);ctx.shadowBlur=0;
-  ctx.strokeStyle='rgba(255,214,90,.8)';ctx.lineWidth=4;ctx.setLineDash([16,10]);
-  ctx.beginPath();ctx.moveTo(GRID-14,top+4);ctx.lineTo(GRID-14,top+ROW*5-4);ctx.stroke(); // the defense line
-  ctx.setLineDash([]);
+  ctx.restore();drawSignposts(view);
+}
+function drawSignposts(view){
+  const top=ROAD;ctx.save();
   const names=view?.lvl?LANE_NAMES[artFor(view)]||LANE_NAMES.zone1:placeFor(view?.date??date).lanes; // signposts: which part of campus each lane is
   ctx.font='800 13px system-ui';ctx.textBaseline='middle';
   names.forEach((name,l)=>{const y=top+l*ROW+16,w=ctx.measureText(name).width+30;

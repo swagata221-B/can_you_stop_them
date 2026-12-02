@@ -707,7 +707,7 @@ h1,h2,p{margin:0 0 .6em}h1{font-size:clamp(1.75rem,6.5vw,5rem);line-height:1.04;
 /* ---------------------------------------------------------------- Campus Ops: a game screen, not a form */
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .dispatch,.dispatch[data-mission]{background:var(--mission-scene) center/cover;place-items:stretch;padding:clamp(6px,1.2vw,14px)}
-.dispatch::before{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(#040a16d9 0,#040a1640 22%,#040a1626 55%,#040a16e0 100%)}
+.dispatch::before{content:none}
 .dispatch-inner,.dispatch[data-mission] .dispatch-inner{position:relative;width:min(980px,100%);margin:0 auto;padding:0;display:grid;grid-template-rows:auto auto 1fr auto;gap:clamp(6px,1vw,10px);min-height:100%}
 .dispatch-head{display:grid;grid-template-columns:1fr auto auto auto;align-items:center;gap:clamp(8px,1.4vw,16px);padding:8px 12px;border-radius:14px;background:#06101fb8;backdrop-filter:blur(6px);border:1px solid #ffffff1f}
 .dh-title p{margin:0;color:#ffd65a;font:800 .7rem/1 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase}
@@ -722,12 +722,12 @@ h1,h2,p{margin:0 0 .6em}h1{font-size:clamp(1.75rem,6.5vw,5rem);line-height:1.04;
 .dh-buttons{display:flex;gap:6px}
 .dh-buttons button{min-height:38px;width:38px;padding:0;border-radius:10px;background:#ffffff14;border:1px solid #ffffff33;font-size:1rem}
 .dispatch-goal{justify-self:center;margin:0;padding:6px 14px;border-radius:99px;background:#050b18c4;border:1px solid #ffd65a55;color:#fff1c4;font-weight:750;font-size:clamp(.78rem,1.3vw,.95rem);text-align:center;backdrop-filter:blur(4px)}
-.dispatch-board{align-self:center;border-radius:16px;border:1px solid #ffffff2a;background:#040b1866;backdrop-filter:blur(2px);overflow:hidden;box-shadow:0 10px 40px #0009}
-.dispatch-lane{min-height:clamp(46px,7.4vh,62px);border-bottom:1px solid #ffffff14;padding:4px 12px 4px 36px}
+.dispatch-board{align-self:center;border-radius:16px;border:none;background:none;overflow:visible}
+.dispatch-lane{min-height:clamp(46px,7.4vh,62px);border-bottom:none;padding:4px 12px 4px 36px}
 .dispatch-lane:last-child{border-bottom:none}
-.dispatch-lane:nth-of-type(even){background-color:#ffffff0a}
+.dispatch-lane:nth-of-type(even){background-color:transparent}
 .dispatch-lane-number{display:grid;place-items:center;width:20px;height:20px;border-radius:6px;background:#0b1730d9;color:#ffd65a;font:800 .72rem/1 system-ui,sans-serif;border:1px solid #ffd65a66}
-.dispatch-track{border-top:2px dashed #ffffff30}
+.dispatch-track{border-top:2px dashed #ffffff26}
 .dispatch-board button{min-height:40px;padding:6px 16px;border-radius:99px;font-weight:800;color:#fff;background:linear-gradient(#26446b,#142640);border:1.5px solid #8cc4ff99;box-shadow:0 3px 0 #0009,0 0 12px #5aa8ff33;transition:transform .1s}
 .dispatch-board button:not(:disabled):hover{transform:translateY(-1px);border-color:#ffd65a}
 .dispatch-board button:not(:disabled):active{transform:translateY(2px);box-shadow:0 1px 0 #0009}
@@ -753,13 +753,13 @@ h1,h2,p{margin:0 0 .6em}h1{font-size:clamp(1.75rem,6.5vw,5rem);line-height:1.04;
 .seal-btn{min-height:58px!important;padding:0 26px;border-radius:18px;font:400 1.1rem/1 'Russo One',system-ui,sans-serif;background:linear-gradient(#f2b233,#b37200);border:2px solid #ffe08a;color:#1a1000}
 .seal-btn:disabled{filter:grayscale(.7);opacity:.6}
 /* each op */
-.dispatch-network-labels{padding:6px 14px 4px 36px;color:#ffd65a;font-weight:800;font-size:.78rem;background:#050b1866}
+.dispatch-network-labels{padding:6px 14px 4px 36px;color:#ffd65a;font-weight:800;font-size:.78rem;text-shadow:0 1px 4px #000,0 0 2px #000}
 .dispatch-socket button{font-size:1.4rem;padding:4px 18px}
 .dispatch-socket button.linked{border-color:#6cf2ab;box-shadow:0 3px 0 #0009,0 0 14px #4fe08a88}
 [data-beacon]{filter:grayscale(1) brightness(.8)}
 [data-beacon].powered{filter:none;box-shadow:0 3px 0 #0009,0 0 26px #ffe46a!important;border-color:#ffe46a!important;background:linear-gradient(#8a6a10,#4a3606)!important}
 .dispatch-link{border-top:2px dashed #ffffff33}
-.hall-brief,.archive-header,.sprint-brief{display:flex;justify-content:space-between;gap:10px;padding:8px 14px;background:#050b18a8;color:#ffe9a8;font-weight:800;font-size:.82rem;border-radius:0}
+.hall-brief,.archive-header,.sprint-brief{display:flex;justify-content:space-between;gap:10px;padding:6px 12px;background:none;color:#ffe9a8;font-weight:800;font-size:.82rem;text-shadow:0 1px 4px #000,0 0 2px #000}
 .hall-brief [data-alerts]{color:#ffb4a0}
 .hall-position{display:flex;align-items:center;gap:4px;background:none;padding:0}
 .hall-position small{padding:1px 7px;border-radius:99px;background:#5b3ea8;color:#fff;font-size:.68rem}
@@ -772,13 +772,13 @@ h1,h2,p{margin:0 0 .6em}h1{font-size:clamp(1.75rem,6.5vw,5rem);line-height:1.04;
 .archive-grid{gap:6px}
 .archive-grid button{border-radius:12px!important;padding:0!important;min-height:0!important;color:#9fb4c8;background:linear-gradient(#1b2d44,#0f1b2c)!important;font-size:clamp(1.6rem,4vw,2.4rem)!important}
 .archive-grid button.powered{color:#7dffb4!important;text-shadow:0 0 12px #4fe08a}
-.sprint-field{background:#0d3a2266}
+.sprint-field{background:none}
 .sprint-field .lane-tap{position:absolute;inset:0;width:100%;min-height:0;border-radius:0;background:transparent;border:none;box-shadow:none;z-index:2}
 .sprint-field .lane-tap[aria-pressed="true"]{background:linear-gradient(90deg,#4fe08a33,#4fe08a08)!important;box-shadow:none!important}
 .sprint-field .lane-tap.threat{background:linear-gradient(90deg,#ff5a4800,#ff5a4838)!important;animation:none}
 .sprint-field .dispatch-lane-number{display:grid}
 .dispatch-bay{border:2px dashed #ffd65a;background:#ffd65a22;color:#ffd65a;font:800 .72rem/1.4 system-ui,sans-serif;border-radius:8px}
-.dispatch-switches{padding:8px;background:#050b1866}
+.dispatch-switches{padding:8px;background:none}
 @media (max-width:650px){
   .dispatch-head{grid-template-columns:1fr auto auto;grid-template-areas:'t c b' 's s s';row-gap:6px}
   .dh-title{grid-area:t}.dh-clock{grid-area:c}.dh-buttons{grid-area:b}.dh-stats{grid-area:s;min-width:0}
@@ -796,3 +796,10 @@ h1,h2,p{margin:0 0 .6em}h1{font-size:clamp(1.75rem,6.5vw,5rem);line-height:1.04;
 body.sideways-on{overflow:hidden}
 #sideways{border-color:#ffd65a99;color:#ffe9a8}
 #sideways-hint{width:100%;min-height:36px;font-weight:700;cursor:pointer}
+
+/* the MIST pictures behind the campus missions stay uncovered; only the controls float on top */
+.dispatch-head{background:#06101f99;backdrop-filter:none}
+.dispatch-lane-number,.archive-port,.mission-marker small{text-shadow:0 1px 3px #000}
+.dispatch-message{background:#050b18a0}
+.dispatch-lane.watched{background:linear-gradient(90deg,#ff3a2a00,#ff3a2a26)!important}
+.sprint-field .lane-tap[aria-pressed="true"]{background:linear-gradient(90deg,#4fe08a26,#4fe08a00)!important}
