@@ -22,9 +22,9 @@ export function awardBadges(run, extra = {}) {
   const give = id => { if (!have[id]) { have[id] = Date.now(); fresh.push(BADGES.find(b => b.id === id)); } };
   if (run.mode === 'drill') {
     give('first');
-    if (run.stages >= 1) give('stage1');
-    if (run.stages >= 2) give('twist');
-    if (run.stages >= 3) give('safe');
+    if (run.clearedStages?.includes(1)) give('stage1');
+    if (run.clearedStages?.includes(2)) give('twist');
+    if (run.cleared) give('safe');
     if (run.won && run.drones >= 5) give('nodrone');
   }
   if (run.megaKills > 0) give('mega');

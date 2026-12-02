@@ -26,12 +26,12 @@ export const ENEMY = TYPES.map(([name,hp,speed,dps,height,score])=>({name,hp,spe
 const SWAG = 5, HEX_SECONDS = 5;
 // The 60-second Drill is three stages. Clear a stage and the next one starts at once with a twist;
 // stall and it starts anyway when its clock runs out. Clear the final wave to save the campus early.
-const DRILL = {speed:1.75, stage2At:19, stage3At:36, breather:1.8};
+const DRILL = {speed:1.52, stage2At:21, stage3At:39, breather:1.8};
 // [enemy type, seconds after the previous robot]
 const DRILL_STAGES = [
   [[0,.4],[0,1.2],[2,1.5],[0,1.1],[4,1.5],[0,1]],
-  [[0,.3],[2,.9],[4,1.1],[0,.7],[2,.9],[5,1.4],[0,.6],[4,1],[0,.7],[2,.8]],
-  [[0,.3],[2,.5],[0,.5],[4,.6],[2,.5],[5,.7],[0,.4],[4,.6],[2,.5],[0,.4],[5,.8],[4,.6],[0,.5],[2,.5]],
+  [[0,.3],[2,.9],[4,1.1],[0,.9],[5,1.5],[0,.9],[4,1.1],[2,1]],
+  [[0,.3],[2,.5],[0,.6],[4,.7],[2,.6],[5,.8],[0,.7],[4,.7],[2,.7],[0,.6],[4,.8],[2,.7]],
 ];
 export const DRILL_TWISTS = [
   {id:'shade',name:'Stealth Shades',text:'Invisible robots join the attack. Only a student close by can see them.'},
@@ -156,14 +156,14 @@ export class Defense {
     this.waveRandom=rng(seedFrom(key+'-waves'));
     this.t=-3.2; this.status='play'; this.level=1; this.score=0; this.kills=0;
     this.defenderKills=0; this.deployments=0;
-    this.energy=[(L?L.energy:mode==='drill'?325:25)+(this.tw(5)?100:0)+this.bonus,0]; this.cool=Array(8).fill(0);
+    this.energy=[(L?L.energy:mode==='drill'?425:25)+(this.tw(5)?100:0)+this.bonus,0]; this.cool=Array(8).fill(0);
     this.heroes=[]; this.enemies=[]; this.pending=[]; this.orbs=[]; this.shots=[];
     this.enemyShots=[]; this.stones=[]; this.fx=[]; this.queue=[];
     this.drones=Array.from({length:5},()=>({available:true,x:-1,lane:-1,target:null})); // the MIST drone bay: 5 drones for the whole gate
     this.cadence=(L?L.spawns:mode==='drill'?[]:[[0,9,8.5,3.2],[2,22,10,5],[4,36,12,7],[5,78,12,7]]).slice();
     if(this.tw(7)&&mode!=='drill')this.cadence.push([1,12,6,3.5]);
     // the Drill's stages
-    this.stage=0;this.stageQueue=[];this.stageTotal=0;this.stageKilled=0;this.stageStart=0;this.stageClears=0;this.spawnStage=0;this.nextStageAt=0;
+    this.stage=0;this.stageQueue=[];this.stageTotal=0;this.stageKilled=0;this.stageClears=0;this.clearedStages=new Set();this.nextStageAt=0;
     this.drillTwist=mode==='drill'?drillTwistFor(date):null;
     this.star=starFor(date,this.roster);
     this.surgeUntil=0;this.overdriveUntil=0;this.empUntil=0;
@@ -227,7 +227,7 @@ export class Defense {
     this.ev(this._selling?'sell':'heroLost',{type:h.type,x:h.x,y:h.y});
     this.effect(h.x-20,h.y-25,h.x+12,h.y-55,'#ff9a81',.34,8);
   }
-  spawn(type,lane,x=SPAWN, queue=this.enemies) {
+  spawn(type,lane,x=SPAWN, queue=this.enemies, stage=0) {
     if(lane===-1) lane=type===DIVER&&this.water.size?[...this.water][Math.floor(this.waveRandom()*this.water.size)]:Math.floor(this.waveRandom()*LANES);
     const spec=ENEMY[type], maxHp=type!==BREAKER&&this.tw(2)?Math.round(spec.hp*1.3):spec.hp, v={type,lane,x,hp:maxHp,maxHp,slow:0,freeze:0,hexUntil:0,knock:0,attack:0,shot:0,
       ability:type===BREAKER?4:0,summon:0,blast:0,warn:-1,teleported:false,rage:false,flash:0};
@@ -238,7 +238,7 @@ export class Defense {
     if(type===DIVER){v.dive=2+this.waveRandom()*3;v.under=false;}
     if(type===SHIELD)v.shield=10;
     if(type===BREAKER&&this.lvl)v.hp=v.maxHp=160;
-    if(this.spawnStage){v.stage=this.spawnStage;if(this.stageGold&&type!==3){v.gold=true;v.hp=v.maxHp=Math.round(v.maxHp*1.5);}}
+    if(stage)v.stage=stage;
     queue.push(v);
     if(type===2&&this.waveRandom()<.6) for(const adjacent of [lane-1,lane+1]) {
       if(adjacent>=0&&adjacent<5)this.spawn(3,adjacent,x+30,queue);
@@ -279,7 +279,7 @@ export class Defense {
   }
   destroy(v) {
     v.dead=this.t;
-    if(v.stage&&v.stage===this.stage&&v.type!==3)this.stageKilled++;
+
     const spec=ENEMY[v.type];
     if(v.type===3){this.score+=spec.score;this.ev('poof',{x:v.x,y:foot(v.lane)});return;}
     this.kills++;
@@ -297,7 +297,7 @@ export class Defense {
     }
     this.effect(v.x-24,foot(v.lane)-50,v.x+26,foot(v.lane)-58,'#ffba82',.35,14);
     if(v.type===0){
-      for(let i=0;i<2;i++)this.spawn(1,v.lane,v.x+30+i*46,this.pending).knock=120+i*80;
+      for(let i=0;i<2;i++)this.spawn(1,v.lane,v.x+30+i*46,this.pending,v.stage).knock=120+i*80;
     }
     if(this.special!=='laststand'&&this.special!=='outage'&&this.random()<.18&&v.type!==1)this.orb(this.level===2&&this.random()<.5?1:0,v.x,foot(v.lane)-65,foot(v.lane)-40);
     if(v.type===BREAKER&&this.endAt===null){
@@ -430,43 +430,58 @@ export class Defense {
     }
   }
   startStage(n) {
-    this.stage=n;this.stageStart=this.t;this.stageKilled=0;this.stageGold=false;
+    this.stage=n;this.nextStageAt=0;
+    const random=rng(seedFrom(this.date+'-drill-lanes-'+n));
+    const lanes=Array.from({length:LANES},(_,i)=>i);
+    for(let i=lanes.length-1;i>0;i--){
+      const j=Math.floor(random()*(i+1));
+      [lanes[i],lanes[j]]=[lanes[j],lanes[i]];
+    }
     let list=DRILL_STAGES[n-1].map(([type,gap])=>({type,gap}));
     if(n===2){
-      const id=this.drillTwist.id, extra={shade:[SHADE,SHADE,SHADE,SHADE],jet:[JET,JET,JET,JET],shield:[SHIELD,SHIELD,SHIELD],swarm:[1,1,1,1,1,1,1,1,1,1]}[id]||[];
+      const id=this.drillTwist.id, extra={shade:[SHADE,SHADE,SHADE],jet:[JET,JET,JET],shield:[SHIELD,SHIELD],swarm:[1,1,1,1,1,1]}[id]||[];
       extra.forEach((type,i)=>list.splice(2+i*2,0,{type,gap:id==='swarm'?.35:1}));
-      if(id==='gold')this.stageGold=true;
       this.ev('twist',{name:this.drillTwist.name,text:this.drillTwist.text});
     }
     if(n===3){list.push({type:5,gap:1.2,mega:true});this.ev('finalWave');}
     if(n===1)this.ev('stage',{n:1});
-    let at=this.t+(n===1?0:.8);
-    this.stageQueue=list.map(item=>{at+=item.gap;return {...item,at};});
-    this.stageTotal=list.filter(item=>item.type!==3).length;
+    let at=this.t+(n===1?1.15:.8);
+    const laneCount=n===1?2:LANES;
+    this.stageQueue=list.map((item,i)=>{
+      at+=item.gap;
+      return {...item,at,lane:lanes[i%laneCount]};
+    });
+    this.stageTotal=list.length;
+    this.stageKilled=0;
   }
   stageDeadline(){return this.nextStageAt?Infinity:this.stage===1?DRILL.stage2At:this.stage===2?DRILL.stage3At:Infinity;}
   drillStages() {
     if(this.endAt!==null)return;
     if(this.stage===0){this.startStage(1);return;}
-    this.spawnStage=this.stage;
-    for(const item of this.stageQueue.filter(w=>w.at<=this.t)){
-      const v=this.spawn(item.type,-1,W+30);
-      if(this.stage===1&&v.type!==3){v.hp=v.maxHp=Math.max(1,Math.round(v.maxHp*.7));}
-      if(item.mega){v.mega=true;v.size=1.45;v.hp=v.maxHp=Math.round(v.maxHp*3);this.ev('mega',{x:v.x,lane:v.lane});}
+    const stage=this.stage;
+    while(this.stageQueue.length&&this.stageQueue[0].at<=this.t){
+      const item=this.stageQueue.shift();
+      const v=this.spawn(item.type,item.lane,W+30,this.enemies,stage);
+      v.waveRobot=true; // Split bots must be stopped, but do not inflate the HUD's original-wave count.
+      if(stage===2&&this.drillTwist.id==='gold'&&!v.gold){
+        v.gold=true;v.hp=v.maxHp=Math.round(v.maxHp*1.5);
+      }
+      if(stage===1){v.hp=v.maxHp=Math.max(1,Math.round(v.maxHp*.7));}
+      if(item.mega){v.mega=true;v.size=1.45;v.hp=v.maxHp=Math.round(v.maxHp*2);this.ev('mega',{x:v.x,lane:v.lane});}
     }
-    this.spawnStage=0;
-    this.stageQueue=this.stageQueue.filter(w=>w.at>this.t);
-    const clear=!this.stageQueue.length&&!this.enemies.some(v=>alive(v)&&v.stage===this.stage&&v.type!==3);
-    if(this.nextStageAt){if(this.t>=this.nextStageAt){this.nextStageAt=0;this.startStage(this.stage+1);}return;}
-    const deadline=this.stage===1?DRILL.stage2At:this.stage===2?DRILL.stage3At:Infinity;
+    const road=[...this.enemies,...this.pending].filter(v=>alive(v)&&v.type!==3);
+    this.stageKilled=this.stageTotal-this.stageQueue.length-road.filter(v=>v.stage===stage&&v.waveRobot).length;
+    const clear=!this.stageQueue.length&&!road.some(v=>stage===3||v.stage===stage);
+    if(this.nextStageAt){if(this.t>=this.nextStageAt){this.nextStageAt=0;this.startStage(stage+1);}return;}
     if(clear){
-      this.stageClears++;
-      if(this.stage===3){this.won=true;this.finishTime=this.t;this.endAt=this.t+1.8;this.ev('cleared');return;}
-      this.ev('stageClear',{n:this.stage});
-      for(let i=0;i<4;i++)this.orb(0,GRID+60+this.orbRandom()*(COL*COLS-120)); // a reward burst from the grid
+      this.clearedStages.add(stage);
+      this.stageClears=this.clearedStages.size;
+      if(stage===3){this.won=true;this.finishTime=this.t;this.endAt=this.t+1.4;this.ev('cleared');return;}
+      this.ev('stageClear',{n:stage});
+      for(let i=0;i<4;i++)this.orb(0,GRID+60+this.orbRandom()*(COL*COLS-120));
       this.nextStageAt=this.t+DRILL.breather;return;
     }
-    if(this.t>=deadline)this.startStage(this.stage+1);
+    if(this.t>=this.stageDeadline())this.startStage(stage+1);
   }
   campusEvents() {
     for(const p of this.campusPlan){
@@ -511,7 +526,7 @@ export class Defense {
     }
     this.meteors=this.meteors.filter(m=>m.at>this.t);
     const cadence=this.cadence;
-    const ramp=drill?DRILL.ramp:100;
+    const ramp=100;
     for(let i=0;i<cadence.length;i++){
       const [type,start,early,late]=cadence[i];
       if(this.t>=this.nextSpawn[i]){
@@ -541,7 +556,14 @@ export class Defense {
         if(h.flyT>0&&h.launch>0)h.launch-=dt;
         else if(h.flyT>0){h.flyT-=dt;h.lift=Math.min(1,h.lift+dt*1.9);h.airShotT-=dt;if(h.lift>.6&&h.airShotT<=0)this.attackInAir(h);}
         else if(h.lift>0){h.lift=Math.max(0,h.lift-dt*1.45);if(!h.lift)h.flyCd=9;}
-        else if(h.flyCd>0){h.flyCd-=dt;if(h.flyCd<=0&&!this.flyHint){this.flyHint=true;this.status='flight';}}
+        else if(h.flyCd>0){
+          h.flyCd-=dt;
+          if(h.flyCd<=0&&!this.flyHint){
+            this.flyHint=true;
+            if(this.mode==='drill')this.notice('Wing icon ready · tap it to fly');
+            else this.status='flight';
+          }
+        }
       }
       if(airborne(h)||h.stun>0)continue;
       h.fireT-=dt;
@@ -657,11 +679,12 @@ export class Defense {
   }
   tick(dt){
     if(this.status!=='play')return;
-    const previous=this.t;this.t+=dt;
+    this.t+=dt;
     if(this.t<0)return;
     
     if(this.mode==='drill'&&this.t>=this.duration-1e-9&&this.endAt===null){
-      this.won=true;
+      this.won=this.defenderKills>0;
+      if(!this.won)this.reason='Get at least one student knockout to complete the Drill.';
       this.finishTime=this.duration;
       this.status='result';
       return;
@@ -692,10 +715,10 @@ export class Defense {
       return {date:this.date,level:this.lvl.id,won:this.won,score:this.score,kills:this.kills,drones,defenderKills:this.defenderKills,stars,lost:this.lostHeroes,time:Math.round(this.finishTime??this.t),reason:this.reason};
     }
     // Drill: 100 per student KO, 100 per drone saved, +500 for holding the full 60 seconds
-    const left=this.won&&this.stageClears>=3?Math.max(0,Math.floor(this.duration-this.finishTime)):0;
-    const score=this.mode==='drill'?100*this.defenderKills+200*this.goldKills+100*drones+(this.won?500:0)+150*Math.min(2,this.stageClears)+(this.stageClears>=3?300+20*left:0):this.score;
+    const left=this.clearedStages.has(3)?Math.max(0,Math.floor(this.duration-this.finishTime)):0;
+    const score=this.mode==='drill'?100*this.defenderKills+200*this.goldKills+100*drones+(this.won?500:0)+150*(this.stageClears-Number(this.clearedStages.has(3)))+(this.clearedStages.has(3)?300+20*left:0):this.score;
     return {date:this.date,won:this.won,score,kills:this.kills,drones,defenderKills:this.defenderKills,
-      deployments:this.deployments,stages:this.stageClears,cleared:this.stageClears>=3,bestCombo:this.bestCombo||0,megaKills:this.megaKills||0,goldKills:this.goldKills||0,time:Math.min(this.duration,Math.max(0,Math.floor(this.finishTime??this.t)))};
+      deployments:this.deployments,stages:this.stageClears,clearedStages:[...this.clearedStages],cleared:this.clearedStages.has(3),bestCombo:this.bestCombo||0,megaKills:this.megaKills||0,goldKills:this.goldKills||0,reason:this.reason,time:Math.min(this.duration,Math.max(0,Math.floor(this.finishTime??this.t)))};
   }
 }
 export {stoneColor, STONES};

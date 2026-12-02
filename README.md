@@ -16,7 +16,7 @@ Prof. Rafi explains it in a short chat (one line at a time, OK, then GO):
 ## Modes
 | Mode | What it is |
 |---|---|
-| Daily Drill | 60 seconds, 3 stages. Stop every robot in a stage and the next one starts at once: Stage 1 *Scouts*, Stage 2 brings today's **twist** (Stealth Shades, Jet Strike, Shield Wall, Mini-bot Swarm or Gold Rush), Stage 3 is the **Last Assault** led by a Mega Maul. Stall and the next stage comes anyway. Clear all three to save the campus early for a time bonus. Same squad of 5 defenders for everyone today. |
+| Daily Drill | 60 seconds, 3 stages. Stop every robot in a stage and the next one starts at once: Stage 1 *Scouts*, Stage 2 brings today's **twist** (Stealth Shades, Jet Strike, Shield Wall, Mini-bot Swarm or Gold Rush), Stage 3 is the **Last Assault** led by a Mega Maul. Stall and the next stage comes anyway. Clear all three to save the campus early for a time bonus. Same squad of five students for everyone today. Watch for the lane markers before robots arrive. Hold the gate and earn at least one student knockout to complete the Drill. |
 | Full Daily Defense | The full siege with today's waves and twist. |
 | Campaign: Campus Siege | 15 levels across 5 places on campus, each with its own rule, exclusive villain and a student to unlock. Halfway through every level a **campus event** hits (Power Surge, Robot Overdrive, Campus Cheer, EMP Blast or Robot Backup). Stars are saved on the device. |
 | Endless | Fresh random waves every run (inside the campaign screen). |
@@ -85,4 +85,4 @@ Project layout:
 - Background art upscaled 2× with the EDSR super-resolution model.
 - Battle music: "Battle Theme A" by cynicmusic (CC0, OpenGameArt.org).
 - Zone and stage themes (`track-*.mp3`: plaza, night, rooftop, lake, lab, final wave): original, synthesized for this game. The music changes with the arena or campus zone, with the Drill's twist stage and daily Level 2, and switches to the final-wave theme for final waves and bosses.
-- Menu music: the team's own.
+- The menu and each Drill stage use an original synthesized score with a shared melody and more percussion as the waves escalate. Campaign and Full Daily Defense keep their arena themes.
