@@ -412,10 +412,14 @@ let profBriefing=false, briefLines=[], briefStep=0;
 let profQuiet=false;
 function startRoundBriefing(){
   profQuiet=false;
-  // Daily players get one short briefing with a second screen for first-run controls.
   if(game.mode==='drill'){
-    let runs=0;try{runs=Number(localStorage.getItem('mist-drill-runs'))||0;localStorage.setItem('mist-drill-runs',String(runs+1));localStorage.setItem('mist-prof-met','1');}catch{}
-    briefLines=drillDialog({twist:game.drillTwist?.name,full:runs===0,place:placeFor(game.date).name});
+    let seenIntro=false;
+    try{
+      seenIntro=localStorage.getItem('mist-drill-invasion-intro')==='1';
+      localStorage.setItem('mist-drill-invasion-intro','1');
+      localStorage.setItem('mist-prof-met','1');
+    }catch{}
+    briefLines=drillDialog({twist:game.drillTwist?.name,full:!seenIntro,place:placeFor(game.date).name});
     briefStep=0;profBriefing=true;clearTimeout(profHide);game.status='brief';
     const root=by('prof-game');root.classList.add('dialog');root.hidden=false;showBriefLine();return;
   }
