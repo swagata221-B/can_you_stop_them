@@ -1,5 +1,5 @@
 import {BADGES, loadBadges, awardBadges} from './badges.mjs';
-import {Defense, DUOS, HERO, ENEMY, STONES, stoneColor, W, H, ROAD, ROW, GRID, COL, foot, center, COLS, utcDay, TWISTS, twistIndex, twistsFor, squadFor, ARENAS, arenaIndex, SHADE, JET, DIVER, SHIELD, DRILL_STAGE_NAMES} from './engine.mjs';
+import {Defense, HERO, ENEMY, STONES, stoneColor, W, H, ROAD, ROW, GRID, COL, foot, center, COLS, utcDay, TWISTS, twistIndex, twistsFor, squadFor, ARENAS, arenaIndex, SHADE, JET, DIVER, SHIELD, DRILL_STAGE_NAMES} from './engine.mjs';
 import {CampusMission, campaignMissions, missionBriefs, missions, opKinds} from './missions.mjs';
 import {createMissionPanel} from './mission-ui.mjs';
 import {ZONES, LEVELS, loadProgress, saveStars, isUnlocked, totalStars} from './campaign.mjs';
@@ -117,13 +117,11 @@ const menuLane={foes:[],shots:[],next:.3,fire:.5,talk:1.2,lines:[],last:0,combo:
 try{menuLane.zaps=Number(localStorage.getItem('mist-menu-zaps'))||0;}catch{}
 const POPS=['POW!','BZZT!','KO!','BOOM!','ZAP!','CLANK!'];
 function laneLabel(){const small=innerWidth<651;by('lane-label').innerHTML=menuLane.zaps?(small?`⚡ <b>${menuLane.zaps}</b> zapped`:`⚡ You zapped <b>${menuLane.zaps}</b> · keep tapping!`):(small?'👆 Tap them!':'👆 Tap the robots!');}
-const PROF_IDLE=['Welcome! Those robots? Mine. Long story. Please stop them.','Tap a robot. Go on. They deserve it.','I built them to fold laundry. Now they want the campus.',
-  'If anyone asks, the robots were already here when I arrived.','My lab coat is fireproof. My robots are not.','Ten seconds without a robot? I’ll build a faster one.',
-  'Fun fact: robots hate the 60-second Drill. Try it!','Is that a squad? That’s a SQUAD. I’m almost scared. Almost.'];
+const PROF_IDLE=['Those robots? Mine. Long story.', 'Tap a robot. Go on.', 'They were meant to fold laundry.', 'Got 60 seconds? Try the Drill.'];
 const PROF_ZAP=['Ooh, crispy!','That one owed me money.','Again! Again!','Bzzzt! Science!','I’ll put that one on the repair list.','Hey! That was my favourite!'];
 function profSayMenu(text,mood='happy'){const b=by('menu-prof-bubble');b.classList.remove('pop');void b.offsetWidth;b.textContent=text;b.classList.add('pop');by('menu-prof').querySelector('.prof-svg')?.setAttribute('data-mood',mood);menuLane.talk=7;}
 function profIdle(){const ar=ARENAS[arenaIndex(date)],tw=TWISTS[twistIndex(date)];
-  const extra=[`Today’s arena: ${ar.name}. I did NOT plan this weather.`,`Today’s twist: ${tw.name}. ${tw.text}`];
+  const extra=[`Looks like ${ar.name.toLowerCase()} today.`,`Watch for ${tw.name.toLowerCase()}.`];
   const pool=[...PROF_IDLE,...extra];let i;do i=Math.floor(Math.random()*pool.length);while(pool.length>1&&i===menuLane.last);menuLane.last=i;
   profSayMenu(pool[i],Math.random()<.3?'smug':'happy');}
 function profReact(){const z=menuLane.zaps;
@@ -270,7 +268,7 @@ const TRACK_FILES={menu:'siege-menu.mp3',scouts:'drill-scouts.mp3',twist:'drill-
 const ARENA_MUSIC=['battle','night','lake','rooftop','lab','rooftop','lab'];
 const NEXT_MUSIC={battle:'plaza',plaza:'rooftop',night:'lab',lake:'plaza',rooftop:'battle',lab:'night'};
 const ZONE_MUSIC={gate:'plaza',library:'night',roof:'rooftop',field:'lake',reactor:'lab'};
-const MUSIC_LEVEL=.34, CROSSFADE=460;
+const MUSIC_LEVEL=.29, CROSSFADE=460;
 const trackCache={};
 function track(name){
   if(!trackCache[name]){
@@ -380,7 +378,7 @@ function openGuide(then=null){
 by('help').onclick=()=>openGuide();
 // ---------------------------------------------------------------- Prof. Rafi
 document.querySelectorAll('.prof-avatar').forEach(el=>{el.innerHTML=PROF_SVG;});
-const profVoice=ch=>{if(audio&&!muted)sfx('blip',{c:ch.charCodeAt(0)});};
+const profVoice=()=>{if(audio)sfx('blip');};
 const profGame=speaker(by('prof-game'),{voice:profVoice}), profResult=speaker(by('prof-result'),{voice:profVoice});
 let profNext=0, profHide=null, profResultTimer=null, said={};
 let profBriefing=false, briefLines=[], briefStep=0;
@@ -391,15 +389,14 @@ function startRoundBriefing(){
   // Daily players get one short briefing with a second screen for first-run controls.
   if(game.mode==='drill'){
     let runs=0;try{runs=Number(localStorage.getItem('mist-drill-runs'))||0;localStorage.setItem('mist-drill-runs',String(runs+1));localStorage.setItem('mist-prof-met','1');}catch{}
-    const duo=DUOS.filter(d=>game.roster.includes(d.a)&&game.roster.includes(d.b)).map(d=>`${HERO[d.a].name} + ${HERO[d.b].name}`).join(', ');
-    briefLines=drillDialog({twist:game.drillTwist?.name,full:runs===0,place:placeFor(game.date).name,duo});
+    briefLines=drillDialog({twist:game.drillTwist?.name,full:runs===0,place:placeFor(game.date).name});
     briefStep=0;profBriefing=true;clearTimeout(profHide);game.status='brief';
     const root=by('prof-game');root.classList.add('dialog');root.hidden=false;showBriefLine();return;
   }
   let met=false;try{met=localStorage.getItem('mist-prof-met')==='1';localStorage.setItem('mist-prof-met','1');}catch{}
   profQuiet=false;
   if(!game.lvl&&met)return; // the daily modes go straight to the countdown; the story is in the campaign
-  briefLines=game.lvl?game.lvl.intro:roundBriefing({arena:game.arena.id,twists:game.twists,firstVisit:!met,weekend:game.twists.length>1});
+  briefLines=game.lvl?game.lvl.intro:roundBriefing({arena:game.arena.id,weekend:game.twists.length>1});
   briefStep=0;profBriefing=true;clearTimeout(profHide);
   game.status='brief';
   const root=by('prof-game');root.classList.add('dialog');root.hidden=false;
@@ -407,15 +404,14 @@ function startRoundBriefing(){
 }
 function showBriefLine(){
   const [line,mood]=briefLines[briefStep];
-  profGame.say(line,mood,9e9);
+  profGame.say(line,mood);
   const last=briefStep===briefLines.length-1;
-  by('prof-ok').textContent=last?'GO! ⚔':'OK ▶';by('prof-ok').classList.toggle('go',last);
+  by('prof-ok').textContent=last?'Start':'Next';by('prof-ok').classList.toggle('go',last);
   by('prof-step').textContent=`${briefStep+1} / ${briefLines.length}`;
   by('prof-ok').focus({preventScroll:true});
 }
 function briefOk(){
   if(!profBriefing)return;
-  if(profGame.typing()){profGame.complete();return;} // first tap finishes the line
   if(briefStep<briefLines.length-1){briefStep++;showBriefLine();return;}
   endBriefing();
 }
@@ -435,21 +431,20 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();briefOk();}
   else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();profQuiet=true;endBriefing();}
 },true);
-// a one-off line from Prof. Rafi (Friend Combo hints); quiet if the player skipped him
-function profLine(line,mood){
-  if(!game||muted||shownResult||profBriefing||profQuiet||game.status!=='play')return;
-  profNext=performance.now()+6500;profGame.say(line,mood,9e9);clearTimeout(profHide);profHide=setTimeout(()=>profGame.stop(),5200);
+// Keep battle callouts short and spaced out. Skip quiets them for this run.
+function profLine(line,mood,urgent=false){
+  if(!game||shownResult||profBriefing||profQuiet||game.status!=='play')return;
+  const now=performance.now();
+  if(!urgent&&now<profNext)return;
+  profNext=now+6500;
+  profGame.say(line,mood);
+  clearTimeout(profHide);
+  profHide=setTimeout(()=>profGame.hide(),Math.max(2300,line.length*42));
 }
 const duoSeen=()=>{try{return localStorage.getItem('mist-duo-used')==='1';}catch{return false;}};
-function profSay(kind,force=false){
-  if(!game||muted||shownResult||game.status==='result')return;
-  const line=eventLine(kind,game.lvl?.id==='5-3');if(!line)return;
-  const now=performance.now();
-  if(profBriefing||profQuiet||(!force&&now<profNext))return;
-  if(!['boss','reactor','drone','last10','duoNear','duoReady'].includes(kind))return; // in battle he only speaks at the big moments
-  profNext=now+6500;
-  profGame.say(line[0],line[1],9e9);
-  clearTimeout(profHide);profHide=setTimeout(()=>profGame.hide(),line[0].length*30+2600);
+function profSay(kind,urgent=false){
+  const line=eventLine(kind,game?.lvl?.id==='5-3');
+  if(line)profLine(line[0],line[1],urgent);
 }
 
 by('name-chip').onclick=editName;
@@ -670,7 +665,7 @@ function finishLevel(r){
   sfx(r.won?'win':'lose');
   clearTimeout(profHide);profGame.stop();by('prof-game').hidden=true;
   const [rl,rm]=L.id==='5-3'?finaleLine(r.won):resultLine({won:r.won,stars:r.stars,drill:false,tip:TIPS[Math.floor(Math.random()*TIPS.length)]});
-  if(!profQuiet)profResultTimer=setTimeout(()=>profResult.say(rl,rm,9e9),900);
+  if(!profQuiet)profResultTimer=setTimeout(()=>profResult.say(rl,rm),900);
   showNewBadges(awardBadges({...r,mode:'level'},{level:L.id,stars:totalStars(loadProgress())}));
   show('result');sound();
 }
@@ -708,7 +703,7 @@ function finish(){
   sfx(r.won?'win':'lose');
   clearTimeout(profHide);profGame.stop();by('prof-game').hidden=true;
   const [rl,rm]=resultLine({won:r.won,stars,drill,streak:progress?.days||0,tip:TIPS[Math.floor(Math.random()*TIPS.length)]});
-  if(!profQuiet)profResultTimer=setTimeout(()=>profResult.say(rl,rm,9e9),900);
+  if(!profQuiet)profResultTimer=setTimeout(()=>profResult.say(rl,rm),900);
   mission.textContent=!r.won&&drill&&r.reason?r.reason:progress?`${progress.cleared?'Objective cleared':'Objective still open'} · ${progress.objective.title}${progress.days?` · ${progress.days}-day streak`:''}`:'';
 
   showNewBadges(awardBadges({...r,mode:game.mode},{streak:progress?.days||0}));
@@ -808,17 +803,12 @@ function smoke(x,y,n,size=26,life=1.4,color='60,58,66'){
 }
 function floatText(x,y,text,color,size=26){parts.push({kind:'text',x,y,vx:0,vy:-70,g:0,life:.9,max:.9,size,color,text});}
 function ring(x,y,color,r=90){parts.push({kind:'ring',x,y,vx:0,vy:0,g:0,life:.45,max:.45,size:r,color});}
-let muted=false;
 function handleEvents(){
   if(!game?.events?.length)return;
   for(const e of game.events){
-    if(!muted){
-      sfx(e.kind,e);
-      const react={wave:'warn',warn:'reactor',boss:'boss',lightning:'lightning',meteor:'meteor',gold:'gold',drone:'drone',heroLost:'heroLost'}[e.kind];
-      if(react)profSay(react,['boss','wave','warn'].includes(e.kind));
-      if(e.kind==='deploy'&&game.deployments===1&&!said.firstDeploy){said.firstDeploy=1;profSay('firstDeploy',true);}
-      if(e.kind==='kill'&&e.combo===5)profSay('combo');
-    }
+    sfx(e.kind,e);
+    const react={warn:'reactor',boss:'boss',drone:'drone'}[e.kind];
+    if(react)profSay(react,e.kind!=='drone');
     switch(e.kind){
       case 'kill':{
         const big=e.type>=4, y=e.y-ENEMY[e.type].height*.45;
@@ -840,7 +830,7 @@ function handleEvents(){
       case 'power': ring(e.x,e.y,HERO[e.type].color,130); ring(e.x,e.y,'#ffffff',80); burst(e.x,e.y,14,[HERO[e.type].color,'#ffffff'],380,4,.5,200); break;
       case 'duo': callOut(e.name.toUpperCase()+'!',`${HERO[e.a].name} + ${HERO[e.b].name} · Friend Combo`,e.color,2.4);
         ring(e.x,e.y,e.color,220);ring(e.x,e.y,'#ffffff',140);burst(e.x,e.y,30,[e.color,'#ffffff',HERO[e.a].color,HERO[e.b].color],520,5,.7,120);
-        shake=Math.max(shake,12);flash=.18;flashColor=e.color;sfx('stageClear');
+        shake=Math.max(shake,12);flash=.18;flashColor=e.color;
         try{localStorage.setItem('mist-duo-used','1');}catch{} break;
       case 'fly': burst(e.x,e.y-10,18,['#bfefff','#ffffff'],300,4,.6,-200); smoke(e.x,e.y-6,4,22,.7,'170,170,180'); break;
       case 'drone': shake=Math.max(shake,5); flash=.25; flashColor='#5fd6ff'; break;
@@ -855,8 +845,8 @@ function handleEvents(){
         break;
       case 'twist': callOut('TWIST!',e.name.toUpperCase()+' · '+e.text,'#ff8cff',3.4);  break;
       case 'finalWave': callOut('LAST ASSAULT','A Mega Maul is leading them. Stop every robot to save MIST!','#ff5a4a',3.2); shake=Math.max(shake,4); break;
-      case 'campusEvent': callOut(e.name.toUpperCase(),e.text,e.good?'#7dffd0':'#ff9a6a',3.2); if(e.good){flash=.3;flashColor='#9fffe0';}else shake=Math.max(shake,10); if(!muted)sfx(e.good?'lucky':'warn'); break;
-      case 'mega': shake=Math.max(shake,16); if(!muted)sfx('boss'); break;
+      case 'campusEvent': callOut(e.name.toUpperCase(),e.text,e.good?'#7dffd0':'#ff9a6a',3.2); if(e.good){flash=.3;flashColor='#9fffe0';}else shake=Math.max(shake,10); sfx(e.good?'lucky':'warn'); break;
+      case 'mega': shake=Math.max(shake,16); sfx('boss'); break;
       case 'cleared': if(game.lvl)callOut('LEVEL CLEAR!',`${ZONES[game.lvl.zone].name} is safe again.`,'#7dffa8',2.6); if(game.mode==='drill'){callOut('MIST IS SAFE!','You stopped every robot · time bonus!','#7dffa8',3);flash=.6;flashColor='#b8ffcf';} break;
       case 'lose': shake=Math.max(shake,10); flash=.4; flashColor='#ff3b3b'; break;
       case 'stone': ring(e.x,e.y,'#ffffff',120); break;
@@ -1458,11 +1448,10 @@ function frameLoop(now){
       if(game.endAt===null&&left<=5&&left>0&&said.timer!==left){said.timer=left;sfx('timer',{second:left});}
     }
     if(game.mode==='drill'&&!said.last10&&game.t>=game.duration-10){said.last10=1;profSay('last10',true);}
-    if(!said.power&&game.heroes.some(h=>h.charge>=1&&game.t-(h.readyAt??(h.readyAt=game.t))>7)){said.power=1;profSay('power');}
-    const pairs=game.duoPairs(); // Friend Combo: Prof. Rafi points it out the first time two friends stand together
-    if(pairs.length&&!said.duoNear){said.duoNear=1;const p=pairs[0];profLine(`${HERO[p.a.type].name} and ${HERO[p.b.type].name} are friends! When both glow, tap 🤝 above them.`,'happy');}
-    if(pairs.some(p=>p.ready)&&!said.duoReady&&!duoSeen()){said.duoReady=1;profLine('Both are glowing! Tap 🤝 for a Friend Combo!','shock');}
-    for(const h of game.heroes)if(h.charge<1)h.readyAt=undefined;
+    if(!said.duoReady&&!duoSeen()&&game.duoPairs().some(pair=>pair.ready)){
+      said.duoReady=1;
+      profLine('Both are ready. Tap 🤝 for a combo!', 'happy');
+    }
   }
   const scapeArena=(game||demo)?.arenaId??arenaIndex(date);
   setAmbience(audio&&!document.hidden&&(!game||game.status==='play')?(scapeArena===0?seasonOf(date):['gate','night','storm','heat','fog','autumn','heat'][scapeArena]):null);

@@ -240,14 +240,14 @@ h1,h2,p{margin:0 0 .6em}h1{font-size:clamp(1.75rem,6.5vw,5rem);line-height:1.04;
   .frame:has(#menu:not([hidden])) canvas{position:absolute;inset:0;height:100%;aspect-ratio:auto;object-fit:cover}
 }
 
-/* the professor's pre-round briefing: the game waits for OK / GO */
+/* the professor's pre-round briefing: the game waits for Next or Start */
 .prof-actions{display:none}
 .prof-game.dialog{left:0;right:0;top:0;bottom:0;display:flex;align-items:center;justify-content:center;gap:14px;background:radial-gradient(ellipse at 50% 55%,rgba(5,10,20,.45),rgba(5,10,20,.78));pointer-events:auto;z-index:6;padding:12px}
 .prof-game.dialog .prof-avatar{width:clamp(90px,15vw,170px)}
 .prof-game.dialog .prof-bubble{font-size:clamp(.9rem,1.6vw,1.12rem);max-width:min(560px,70vw);padding:10px 16px 12px;margin-bottom:clamp(20px,5vw,60px)}
 .prof-game.dialog .prof-text{min-height:3.9em}
 .prof-game.dialog .prof-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
-.prof-actions button{font-size:.9rem;padding:6px 14px;border-radius:10px}
+.prof-actions button{min-height:44px;font-size:.9rem;padding:6px 14px;border-radius:10px}
 #prof-skip{background:transparent;border-color:#b9c4d4;color:#4a5568}
 #prof-ok{min-width:96px}#prof-ok.go{background:linear-gradient(180deg,#ffd98a,#f2a93b);color:#2a1606;font-family:'Russo One',system-ui,sans-serif;letter-spacing:.06em;animation:ctaPulse 1.8s ease-in-out infinite}
 .prof-step{float:right;color:#8a94a6;font-family:system-ui,sans-serif;font-weight:600;letter-spacing:0}

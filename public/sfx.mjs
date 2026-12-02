@@ -139,6 +139,13 @@ function power(type) {
   }
 }
 
+const DUO_SOUND = {
+  'Thunder Beam': [2, 392, 587],
+  'Net Wall': [1, 440, 659],
+  'Hex Gate': [4, 294, 466],
+  'Sky Strike': [7, 523, 784],
+};
+
 export function sfx(kind, o = {}) {
   if (!enabled || !ensure()) return;
   const now = performance.now();
@@ -178,11 +185,14 @@ export function sfx(kind, o = {}) {
       noise({ type: 'bandpass', f0: 3700, f1: 300, dur: .25, vol: .12 });
       tone({ type: 'triangle', f0: 860, f1: 125, dur: .23, vol: .1 });
       break;
-    case 'deploy':
-      noise({ dur: 0.25, vol: 0.12, type: 'bandpass', f0: 500, f1: 2500, q: 1.5 });
-      tone({ type: 'square', f0: 330, f1: 660, dur: 0.12, vol: 0.06, filter: 2500 });
-      tone({ type: 'square', f0: 660, dur: 0.1, vol: 0.05, delay: 0.1, filter: 2500 });
+    case 'deploy': { // Landing first, then a short confirmation ping.
+      const heavy = [3, 6, 7].includes(o.type);
+      const base = heavy ? 110 : 160;
+      tone({ f0: base, f1: base / 2, dur: .13, vol: .23 });
+      noise({ type: 'bandpass', f0: 1900, f1: 450, dur: .11, vol: .13 });
+      tone({ type: 'triangle', f0: heavy ? 523 : 659, dur: .12, vol: .12, delay: .055 });
       break;
+    }
     case 'shot': attack(o.type || 0); break;
     case 'hit':
       noise({ dur: o.boss ? 0.12 : 0.06, vol: o.boss ? 0.1 : 0.05, type: 'highpass', f0: 1800 });
@@ -209,7 +219,18 @@ export function sfx(kind, o = {}) {
       noise({ dur: 0.35, vol: 0.12, type: 'lowpass', f0: 1200, f1: 200 });
       break;
     case 'sell': tone({ type: 'triangle', f0: 900, f1: 500, dur: 0.15, vol: 0.06 }); break;
-    case 'power': power(o.type || 0); break;
+    case 'power':
+      tone({ type: 'triangle', f0: 330, f1: 165, dur: .13, vol: .16 });
+      power(o.type ?? 0);
+      break;
+    case 'duo': {
+      const [type, low, high] = DUO_SOUND[o.name] ?? DUO_SOUND['Thunder Beam'];
+      tone({ type: 'triangle', f0: low, dur: .16, vol: .13 });
+      tone({ type: 'triangle', f0: high, dur: .22, vol: .14, delay: .065 });
+      tone({ f0: 150, f1: 50, dur: .26, vol: .2, delay: .11 });
+      power(type);
+      break;
+    }
     case 'fly':
       noise({ dur: 0.6, vol: 0.12, type: 'bandpass', f0: 300, f1: 3000, q: 0.9 });
       tone({ type: 'triangle', f0: 200, f1: 700, dur: 0.5, vol: 0.06 });
@@ -223,11 +244,9 @@ export function sfx(kind, o = {}) {
         tone({ type: 'square', f0: 830, dur: 0.14, vol: 0.07, delay: i * 0.32 + 0.16, filter: 2000 });
       }
       break;
-    case 'blip': { // Prof. Rafi's electronic chirp voice
-      const f = 560 + ((o.c || 0) % 9) * 38;
-      tone({ type: 'triangle', f0: f, f1: f * 1.18, dur: 0.045, vol: 0.03 });
+    case 'blip':
+      tone({ type: 'triangle', f0: 380, f1: 475, dur: .07, vol: .05 });
       break;
-    }
     case 'meteorWarn':
       tone({ type: 'sine', f0: 1400, f1: 300, dur: 1.2, vol: 0.05 });
       break;

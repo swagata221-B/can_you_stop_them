@@ -5,7 +5,7 @@ A daily defense game set on the real **MIST campus** (Military Institute of Scie
 Every day the robots hit **a different place on campus** in different weather, with a new twist. Everyone in the subreddit gets the same attack, then compares scores on the daily leaderboard.
 
 ## How to play
-Prof. Rafi explains it in a short chat (one line at a time, OK, then GO):
+Prof. Rafi explains it in a short chat (Next, then Start):
 
 - **Energy:** tap the purple **energy cores**. They pop up out of the campus floor, and broken robots drop them too.
 - **Place students:** tap a student card, then tap a square. Each student fights the robots in their lane.
@@ -25,7 +25,7 @@ Prof. Rafi explains it in a short chat (one line at a time, OK, then GO):
 | Endless | Fresh random waves every run (inside the campaign screen). |
 
 ## Campus missions (in the Campaign)
-Prof. Rafi explains each one in a few short lines before GO.
+Prof. Rafi explains each one in two short lines before Start.
 
 - **Monpura Rescue:** Bring 4 survey drones across the lake. Take a slow outer lane, or use Tether’s Net to clear the Diver from the fast channel.
 - **Rooftop Blackout:** Link each of 3 lights to a nearby battery and keep them all on for 20 seconds. Time Mushi’s Shield against the Jet Drones.
@@ -59,7 +59,7 @@ The final Daily Drill assault alternates between a Maul with an escort in one la
 **Twists (14):** Rush Hour · Energy Storm · Armored Robots · Supercharged · Combo Frenzy · Supply Drop · Glass Cannon · Swarm · Golden Robots · Giant Robots · Mini Swarm · Lucky Cores · Overclock · Meteor Shower
 
 ## Prof. Rafi
-The MIST professor who built the robots for the science fair (and says they escaped). He talks in short, simple English lines that wait for the player (OK for the next line, GO to start, or Skip), reacts during battles and comments on your result. He is an original character drawn in SVG.
+The MIST professor who built the robots for the science fair (and says they escaped). He talks in short, simple English lines that wait for the player (Next for the next line, Start to play, or Skip), reacts during battles and comments on your result. He is an original character drawn in SVG.
 
 ## Badges
 14 badges give players new goals every day: First Day, Clean Sweep, Twist Tamer, MIST Is Safe, Mega Crusher, Drones Grounded, Chain Reaction, Gold Hunter, Best Friends (use a Friend Combo), Campus Operative (finish a campus mission), Three in a Row, Plaza Guard, Campus Legend and Star Student. Open them from the 🏅 chip on the cover.
