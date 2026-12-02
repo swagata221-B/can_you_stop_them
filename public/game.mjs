@@ -998,12 +998,12 @@ function drawBolts(){
     ctx.beginPath();b.pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();ctx.restore();}
 }
 // Draw at the screen's real pixel density (up to 2x) so the game stays sharp on big and high-DPI screens.
-const minScale=1920/W;
-let scale=minScale, maxScale=2, slowFrames=0;
+const minScale=.75;
+let scale=1, maxScale=2, slowTime=0;
 function fitCanvas(){
   const cw=canvas.clientWidth;
   if(!cw)return;
-  const want=Math.min(maxScale,Math.max(minScale,Math.ceil(cw*(window.devicePixelRatio||1)/W*4)/4));
+  const want=Math.min(maxScale,Math.max(1,Math.ceil(cw*(window.devicePixelRatio||1)/W*4)/4));
   if(want!==scale||canvas.width!==Math.round(W*want)){scale=want;canvas.width=Math.round(W*want);canvas.height=Math.round(H*want);}
 }
 if(window.ResizeObserver)new ResizeObserver(fitCanvas).observe(canvas);
@@ -1416,8 +1416,11 @@ function frameLoop(now){
     if(!shownResult)tickDispatch(real);
     return;
   }
-  // if a slow device can't keep up at high resolution, drop back to the normal 1600x900 canvas
-  if(scale>minScale&&game?.status==='play'){slowFrames=real>.04?slowFrames+1:Math.max(0,slowFrames-1);if(slowFrames>90){maxScale=minScale;slowFrames=0;fitCanvas();}}
+  // Keep high-DPI detail when it is sustainable. Step down when rendering is consistently slow.
+  if(scale>minScale&&game?.status==='play'){
+    slowTime=Math.max(0,slowTime+(real>.052?real:-real*2));
+    if(slowTime>1.6){maxScale=Math.max(minScale,scale-.25);slowTime=0;fitCanvas();}
+  }
   if(slow>0){slow-=real;elapsed*=.3;}
   if(game){
     if(game.status==='play'){
@@ -1464,7 +1467,7 @@ function frameLoop(now){
   const scapeArena=(game||demo)?.arenaId??arenaIndex(date);
   setAmbience(audio&&!document.hidden&&(!game||game.status==='play')?(scapeArena===0?seasonOf(date):['gate','night','storm','heat','fog','autumn','heat'][scapeArena]):null);
   setAmbienceLevel(activeTrack&&!activeTrack.paused?(game?.35:.25):.6); // weather sits under the music
-  render();
+  if(game||by('menu').hidden)render();
 }
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden&&dispatch?.status==='play')missionPanel.setPaused(true);
