@@ -9,11 +9,21 @@ export const PLACES = [
   {id: 'roof', name: 'Twin Towers Rooftop', icon: '🏢', art: 'zone3', lanes: ['Helipad', 'Skybridge', 'Roof Deck', 'Water Tank', 'Antenna']},
   // the whole reading room stays visible; the lanes are drawn lightly over it
   {id: 'library', name: 'Central Library', icon: '📚', art: 'central-library', lanes: ['Front Desk', 'Stacks', 'Reading Room', 'Archive', 'Stairs']},
+  {id: 'faculty', name: 'Faculty Towers', icon: '🏢', art: 'faculty-towers', lanes: ['West Steps', 'Tower Walk', 'Lower Court', 'Planters', 'East Steps']},
+  {id: 'admin', name: 'Admin Courtyard', icon: '🏛️', art: 'admin-court', lanes: ['Veranda', 'Office Walk', 'Main Court', 'Planters', 'East Court']},
+  {id: 'cafe', name: 'Old Cafe Yard', icon: '☕', art: 'old-cafe', lanes: ['Cafe Front', 'Patio', 'Brick Walk', 'Rain Tree', 'Yard']},
+  {id: 'stage', name: 'Muktomoncho', icon: '🎭', art: 'muktomoncho', lanes: ['Stage Front', 'Apron', 'Event Court', 'Side Walk', 'Tree Line']},
+  {id: 'hall-road', name: 'Osmany Hall Road', icon: '🌧️', art: 'hall-road', lanes: ['Verge', 'Upper Road', 'Middle Road', 'Lower Road', 'Walkway']},
+  {id: 'ndc-walk', name: 'NDC Walk', icon: '🌳', art: 'ndc-walk', lanes: ['Tree Line', 'Upper Walk', 'Central Walk', 'Lower Walk', 'Verge']},
 ];
+// Keep the earlier Daily Siege posts on the original five-place schedule.
+const EXPANSION_DAY = '2026-12-03';
+const ROTATION = [5, 6, 7, 0, 8, 1, 9, 2, 10, 3, 4];
 const dayNumber = date => Math.floor(Date.parse(date + 'T00:00:00Z') / DAY_MS);
-// shifted every 5 days so the place never locks to the same weather (there are 5 weathers)
 export const placeIndex = date => {
-  const day = dayNumber(date) + Math.floor(dayNumber(date) / 5);
-  return ((day % PLACES.length) + PLACES.length) % PLACES.length;
+  const day = dayNumber(date);
+  if (date >= EXPANSION_DAY) return ROTATION[(day - dayNumber(EXPANSION_DAY)) % ROTATION.length];
+  const shifted = day + Math.floor(day / 5);
+  return ((shifted % 5) + 5) % 5;
 };
 export const placeFor = date => PLACES[placeIndex(date)];

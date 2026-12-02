@@ -5,7 +5,7 @@ import {createMissionPanel} from './mission-ui.mjs';
 import {ZONES, LEVELS, loadProgress, saveStars, isUnlocked, totalStars} from './campaign.mjs';
 import {back as sceneBack, front as sceneFront, seasonOf, SEASONS} from './scene.mjs';
 import {PROF_SVG, roundBriefing, eventLine, resultLine, finaleLine, speaker, drillDialog} from './prof.mjs';
-import {PLACES, placeFor} from './places.mjs';
+import {placeFor} from './places.mjs';
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const ARENA_ICONS={gate:'🏫',night:'🌙',storm:'⛈️',heat:'🔥',fog:'🌫️'};
 const TWIST_ICONS=['🏃','🔮','🛡️','⚡','🔗','📦','🗡️','🐝','🪙','🦾','🐜','🍀','⚙️','☄️'];
@@ -388,11 +388,11 @@ let profBriefing=false, briefLines=[], briefStep=0;
 let profQuiet=false;
 function startRoundBriefing(){
   profQuiet=false;
-  // The Drill always opens with a short chat with Prof. Rafi (the full how-to the first two times), then GO.
+  // Daily players get one short briefing with a second screen for first-run controls.
   if(game.mode==='drill'){
     let runs=0;try{runs=Number(localStorage.getItem('mist-drill-runs'))||0;localStorage.setItem('mist-drill-runs',String(runs+1));localStorage.setItem('mist-prof-met','1');}catch{}
     const duo=DUOS.filter(d=>game.roster.includes(d.a)&&game.roster.includes(d.b)).map(d=>`${HERO[d.a].name} + ${HERO[d.b].name}`).join(', ');
-    briefLines=drillDialog({twist:game.drillTwist?.name,star:HERO[game.star].name,full:runs<2,place:placeFor(game.date).name,duo});
+    briefLines=drillDialog({twist:game.drillTwist?.name,full:runs===0,place:placeFor(game.date).name,duo});
     briefStep=0;profBriefing=true;clearTimeout(profHide);game.status='brief';
     const root=by('prof-game');root.classList.add('dialog');root.hidden=false;showBriefLine();return;
   }
@@ -711,7 +711,9 @@ function finish(){
   mission.textContent=!r.won&&drill&&r.reason?r.reason:progress?`${progress.cleared?'Objective cleared':'Objective still open'} · ${progress.objective.title}${progress.days?` · ${progress.days}-day streak`:''}`:'';
 
   showNewBadges(awardBadges({...r,mode:game.mode},{streak:progress?.days||0}));
-  by('share-text').value=`Can You Stop Them? · ${modeTitle} · ${r.date} UTC · ${'⭐'.repeat(stars)}${'☆'.repeat(3-stars)}\n${outcome} · ${stats}${progress?.cleared?' · Daily objective cleared':''}\nArena: ${game.arena.name} · Twist: ${game.twist.name}${game.twist2?' + '+game.twist2.name:''}${playerName&&!reddit?'\nDefender: '+playerName:''}`;
+  const opener=HERO[game.firstDeployment]?.name;
+  const tactic=[opener&&`Opened with ${opener}`,game.lastDuo&&`Last Friend Combo: ${game.lastDuo}`].filter(Boolean).join(' · ');
+  by('share-text').value=`Can You Stop Them? · ${modeTitle} · ${r.date} UTC · ${'⭐'.repeat(stars)}${'☆'.repeat(3-stars)}\n${outcome} · ${stats}${progress?.cleared?' · Daily objective cleared':''}\n${placeName(game)} · ${game.arena.name} · Twist: ${game.twist.name}${game.twist2?' + '+game.twist2.name:''}${tactic?'\n'+tactic:''}${playerName&&!reddit?'\nDefender: '+playerName:''}`;
   show('result');sound();
 }
 function showNewBadges(list){
@@ -922,8 +924,7 @@ function drawBubbles(){
   }
 }
 let callout=null;
-const ARENA_PLACES=['MIST Plaza','Osmany Hall','the Central Field','the Twin Towers roof','MIST Plaza','the Twin Towers roof','the Secret Lab'];
-function placeName(g){return g.lvl?ZONES[g.lvl.zone].name:ARENA_PLACES[g.arenaId]??'MIST';}
+function placeName(g){return g.lvl?ZONES[g.lvl.zone].name:placeFor(g.date??date).name;}
 function callOut(title,sub,color,dur=2.6){callout={title,sub,color,start:performance.now()/1000,dur};}
 function drawCallout(){
   if(!callout)return;const age=performance.now()/1000-callout.start;if(age>callout.dur){callout=null;return;}
@@ -986,7 +987,14 @@ function fitCanvas(){
 if(window.ResizeObserver)new ResizeObserver(fitCanvas).observe(canvas);
 addEventListener('resize',fitCanvas);fitCanvas();
 const hiRes={}, zoneArt={};
-for(const name of new Set(['zone1','zone4','zone5','zone1burn',...ZONES.map(z=>z.art),...PLACES.map(p=>p.art)])){const img=new Image();img.src=url(name+'.webp');zoneArt[name]=img;}
+function zoneImage(name){
+  if(!zoneArt[name]){
+    const img=new Image();
+    img.src=url(name+'.webp');
+    zoneArt[name]=img;
+  }
+  return zoneArt[name];
+}
 // the daily place on campus (places.mjs) picks the painted scene; the weather only changes the rules and the sky
 function artFor(view){
   if(view?.lvl)return ZONES[view.lvl.zone].art;
@@ -1000,7 +1008,8 @@ function render(){
   const view=game||demo;
   const key=view?.level===2?'bg2':'bg1';
   const arenaArt=artFor(view);
-  const painted=zoneArt[arenaArt]?.naturalWidth?zoneArt[arenaArt]:null;
+  const backdrop=zoneImage(arenaArt);
+  const painted=backdrop.naturalWidth?backdrop:null;
   const map=painted||(scale>1.2&&hiRes[key].naturalWidth?hiRes[key]:art[key]);
   const place=view?.lvl?null:placeFor(view?.date??date);
   if(painted&&place?.strip){

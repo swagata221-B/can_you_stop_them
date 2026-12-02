@@ -29,7 +29,15 @@ export const PLACE_NAMES = [
   'Sports Field',
   'Twin Towers Rooftop',
   'Central Library',
+  'Faculty Towers',
+  'Admin Courtyard',
+  'Old Cafe Yard',
+  'Muktomoncho',
+  'Osmany Hall Road',
+  'NDC Walk',
 ] as const
+const PLACE_EXPANSION_DAY = '2026-12-03'
+const PLACE_ROTATION = [5, 6, 7, 0, 8, 1, 9, 2, 10, 3, 4] as const
 export const STARTERS = ['Fahim', 'Tether', 'Zub', 'Mushi'] as const
 export const FIRST_DAY = '2026-11-11'
 /** The subreddit's shared daily goal (robots stopped) and the bonus energy it unlocks for the next day. */
@@ -49,11 +57,15 @@ const pick = <T>(list: readonly T[], date: string): T =>
   list[((dayIndex(date) % list.length) + list.length) % list.length] as T
 export const twistName = (date: string): string => pick(TWIST_NAMES, date)
 export const arenaName = (date: string): string => pick(ARENA_NAMES, date)
-/** Shifted every 5 days so a place never locks to one weather; must match placeIndex() in public/places.mjs. */
+/** Keep the Daily Siege title in step with placeIndex() in public/places.mjs. */
 export const placeName = (date: string): string => {
-  const day = dayIndex(date) + Math.floor(dayIndex(date) / 5)
-  const n = PLACE_NAMES.length
-  return PLACE_NAMES[((day % n) + n) % n] as string
+  const day = dayIndex(date)
+  if (date >= PLACE_EXPANSION_DAY) {
+    const offset = day - dayIndex(PLACE_EXPANSION_DAY)
+    return PLACE_NAMES[PLACE_ROTATION[offset % PLACE_ROTATION.length] ?? 0]
+  }
+  const shifted = day + Math.floor(day / 5)
+  return PLACE_NAMES[((shifted % 5) + 5) % 5] as string
 }
 /** Weekends (UTC) stack a second twist; must match twistsFor() in public/engine.mjs. */
 export const isWeekend = (date: string): boolean =>

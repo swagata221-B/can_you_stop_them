@@ -94,21 +94,12 @@ export function roundBriefing({ arena, twists, firstVisit = false, weekend = fal
 }
 
 /** How to play, told as a short chat: one simple line at a time, OK after each, GO at the end. */
-export function drillDialog({ twist = '', star = '', full = true, stages = true, place = '', duo = '' }) {
-  const lines = [];
-  if (full) {
-    lines.push(['Hi! I am Prof. Rafi. Robots are attacking MIST!', 'worried']);
-    lines.push([place ? `Today they are at ${place}. They come from the right!` : 'They come from the right. Do not let them get in.', 'shock']);
-    lines.push(['Tap a student card at the top. Then tap a square to place them.', 'happy']);
-    lines.push(['Tap the purple cores. They give you energy.', 'happy']);
-    if (stages) lines.push(['Stop all the robots to go to the next stage. There are 3 stages.', 'happy']);
-  } else lines.push([place ? `Welcome back! Robots are at ${place} today.` : 'Welcome back! Ready to save MIST again?', 'happy']);
-  if (twist) lines.push([`Today’s twist in stage 2: ${twist}!`, 'shock']);
-  if (star) lines.push([`Star student today: ${star}. Hits 30% harder!`, 'smug']);
-  if (duo) lines.push([`Friends on duty: ${duo}. Put them side by side for a 🤝 Friend Combo!`, 'happy']);
-  lines.push(['You have 60 seconds. Good luck!', 'happy']);
-  if (!stages) lines.pop();
-  return lines;
+export function drillDialog({ twist = '', place = '', duo = '', full = true }) {
+  const position = place || 'campus';
+  const challenge = [twist && `Today's twist is ${twist}.`, duo && `Pair ${duo} side by side for a Friend Combo.`].filter(Boolean).join(' ');
+  const briefing = [`Hold ${position} for 60 seconds. ${challenge}`.trim(), 'worried'];
+  if (!full) return [briefing];
+  return [briefing, ['Tap a student card, then a square. Collect purple cores to deploy more students. Robots enter from the right.', 'happy']];
 }
 
 /** Lines for things that happen in a battle. Return null to stay quiet. */

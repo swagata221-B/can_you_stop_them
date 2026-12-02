@@ -223,6 +223,7 @@ export class Defense {
     const maxHp=this.tw(6)?spec.hp/2:spec.hp;
     this.heroes.push({type,lane,col,x:center(col),y:foot(lane),hp:maxHp,maxHp,charge:0,fireT:.5,
       poseUntil:0,attackUntil:0,flyT:0,flyCd:4,lift:0,launch:0,airShotT:0,stun:0});
+    this.firstDeployment ??= type;
     this.deployments++;this.selected=null;this.ev('deploy',{type,x:center(col),y:foot(lane)});return true;
   }
   sellHero(h) {
@@ -347,6 +348,7 @@ export class Defense {
     if(!p.ready||this.status!=='play')return false;
     const {duo,a,b}=p;a.charge=b.charge=0;a.poseUntil=b.poseUntil=this.t+.9;
     this.duoUses=(this.duoUses||0)+1;
+    this.lastDuo = duo.name;
     const spot=this.duoSpot(p), y=a.y-70, foes=this.enemies.filter(alive);
     this.ev('duo',{name:duo.name,color:duo.color,a:a.type,b:b.type,x:spot.x,y:spot.y+40,lane:a.lane});
     this.notice('Friend Combo · '+duo.name);

@@ -200,18 +200,24 @@ test('weekend titles show a double twist and match the game', async () => {
 })
 
 test('the post title names the same campus place as the game', async () => {
-  const {placeName, arenaName} = await import('../shared/rules.ts')
+  const {placeName, arenaName, postTitle} = await import('../shared/rules.ts')
   const placesPath: string = '../../public/places.mjs'
   const enginePath: string = '../../public/engine.mjs'
   const places = await import(placesPath)
   const game = await import(enginePath)
+  const expandedPlaces = new Set<string>()
+  assert.equal(placeName('2026-12-02'), 'Osmany Hall')
+  assert.equal(placeName('2026-12-03'), 'Faculty Towers')
   for (let day = 0; day < 40; day++) {
     const date = new Date(Date.UTC(2026, 11, 1 + day))
       .toISOString()
       .slice(0, 10)
     assert.equal(placeName(date), places.placeFor(date).name)
+    assert.ok(postTitle(date).includes(` · ${placeName(date)} · `))
+    if (date >= '2026-12-03') expandedPlaces.add(placeName(date))
     assert.equal(arenaName(date), game.ARENAS[game.arenaIndex(date)].name)
   }
+  assert.equal(expandedPlaces.size, 11)
 })
 
 test('comment once per day', async () => {
