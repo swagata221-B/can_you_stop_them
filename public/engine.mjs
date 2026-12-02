@@ -24,15 +24,45 @@ const TYPES = [
 export const SHADE=7, JET=8, DIVER=9, SHIELD=10;
 export const ENEMY = TYPES.map(([name,hp,speed,dps,height,score])=>({name,hp,speed,dps,height,score}));
 const SWAG = 5, HEX_SECONDS = 5;
+// Friend Combos: two friends standing side by side in one lane, both charged, can team up for one big move.
+export const DUOS = [
+  {a:0, b:2, name:'Thunder Beam', text:'Fahim + Zub: a beam down the lane that chains lightning into the lanes next to it.', color:'#9dffea'},
+  {a:1, b:3, name:'Net Wall', text:'Tether + Mushi: freeze every robot in three lanes and shove them back.', color:'#ffe2a0'},
+  {a:4, b:5, name:'Hex Gate', text:'Portal + Swag: send the whole lane back and hex it.', color:'#ff9be0'},
+  {a:6, b:7, name:'Sky Strike', text:'Aj + Raks: hit every robot on campus at once.', color:'#ffe98a'},
+];
+export const duoOf = (t1, t2) => DUOS.find(d => (d.a === t1 && d.b === t2) || (d.a === t2 && d.b === t1));
 // The 60-second Drill is three stages. Clear a stage and the next one starts at once with a twist;
 // stall and it starts anyway when its clock runs out. Clear the final wave to save the campus early.
 const DRILL = {speed:1.52, stage2At:21, stage3At:39, breather:1.8};
+const FINAL_ATTACK_START = .8;
+const THREAT_NOTICE = 4;
+const FORMATION_START_DAY = '2026-12-03';
 // [enemy type, seconds after the previous robot]
 const DRILL_STAGES = [
   [[0,.4],[0,1.2],[2,1.5],[0,1.1],[4,1.5],[0,1]],
   [[0,.3],[2,.9],[4,1.1],[0,.9],[5,1.5],[0,.9],[4,1.1],[2,1]],
   [[0,.3],[2,.5],[0,.6],[4,.7],[2,.6],[5,.8],[0,.7],[4,.7],[2,.7],[0,.6],[4,.8],[2,.7]],
 ];
+function drillLanes(date, stage) {
+  const random=rng(seedFrom(date+'-drill-lanes-'+stage));
+  const lanes=Array.from({length:LANES},(_,i)=>i);
+  for(let i=lanes.length-1;i>0;i--){
+    const j=Math.floor(random()*(i+1));
+    [lanes[i],lanes[j]]=[lanes[j],lanes[i]];
+  }
+  return lanes;
+}
+function finalFormation(date) {
+  if(date<FORMATION_START_DAY)return [];
+  const lanes=drillLanes(date,3);
+  const split=Math.floor(Date.parse(date+'T00:00:00Z')/86_400_000)%2===0;
+  // A three-lane power cannot cover both fronts of the split push.
+  const front=split?lanes.find(lane=>lane!==2):lanes[0];
+  const other=lanes.find(lane=>Math.abs(lane-front)>=3);
+  const first={lane:front,label:split?'Split push':'Maul incoming'};
+  return split?[first,{lane:other,label:first.label}]:[first];
+}
 export const DRILL_TWISTS = [
   {id:'shade',name:'Stealth Shades',text:'Invisible robots join the attack. Only a student close by can see them.'},
   {id:'jet',name:'Jet Strike',text:'Flying drones cross the lanes. Ground hits only do half damage to them.'},
@@ -90,11 +120,11 @@ export function twistsFor(date) {
 }
 // One arena per day too. Arena and twist cycle separately, so the same pair returns only every 45 days.
 export const ARENAS = [
-  {id:'gate', name:'Main Gate', text:'A clear day at the gate. Classic siege rules.'},
+  {id:'gate', name:'Clear Day', text:'Clear sky, classic siege rules.'},
   {id:'night', name:'Night Raid', text:'The campus is dark. Energy cores give 35 energy instead of 25.'},
   {id:'storm', name:'Monsoon Storm', text:'Lightning hits the first robot every 8 s, but energy cores wash away fast.'},
   {id:'heat', name:'Heatwave', text:'Robots overheat and slowly lose health, but cards recharge 25% slower.'},
-  {id:'fog', name:'Winter Fog', text:'Thick fog hides the far half of the road. Watch for glowing red eyes!'},
+  {id:'fog', name:'Winter Fog', text:'The field starts clear. Fog gradually hides the right entrance.'},
 ];
 const dayIndex = date => Math.floor(Date.parse(date + 'T00:00:00Z') / 86_400_000);
 export const twistIndex = date => ((dayIndex(date) % TWISTS.length) + TWISTS.length) % TWISTS.length;
@@ -159,12 +189,13 @@ export class Defense {
     this.energy=[(L?L.energy:mode==='drill'?425:25)+(this.tw(5)?100:0)+this.bonus,0]; this.cool=Array(8).fill(0);
     this.heroes=[]; this.enemies=[]; this.pending=[]; this.orbs=[]; this.shots=[];
     this.enemyShots=[]; this.stones=[]; this.fx=[]; this.queue=[];
-    this.drones=Array.from({length:5},()=>({available:true,x:-1,lane:-1,target:null})); // the MIST drone bay: 5 drones for the whole gate
+    this.drones=Array.from({length:LANES},(_,lane)=>({available:true,x:GATE-60,lane,target:null}));
     this.cadence=(L?L.spawns:mode==='drill'?[]:[[0,9,8.5,3.2],[2,22,10,5],[4,36,12,7],[5,78,12,7]]).slice();
     if(this.tw(7)&&mode!=='drill')this.cadence.push([1,12,6,3.5]);
     // the Drill's stages
     this.stage=0;this.stageQueue=[];this.stageTotal=0;this.stageKilled=0;this.stageClears=0;this.clearedStages=new Set();this.nextStageAt=0;
     this.drillTwist=mode==='drill'?drillTwistFor(date):null;
+    this.finalFormation=mode==='drill'?finalFormation(date):[];
     this.star=starFor(date,this.roster);
     this.surgeUntil=0;this.overdriveUntil=0;this.empUntil=0;
     const er=rng(seedFrom(date+'-event-'+mode+(L?L.id:'')));
@@ -185,7 +216,9 @@ export class Defense {
   // Energy cores rise out of the campus power grid under the floor (or drop from destroyed robots).
   orb(type,x,start=null,landing=null) {
     const lucky=this.tw(11)&&this.orbRandom()<.2, land=landing??(ROAD+30+this.orbRandom()*(ROW*5-60));
-    this.orbs.push({type,x,y:start??land,land,born:this.t,life:this.arenaId===2?6:9,collect:0,lucky});
+    const rise=start===null;
+    const origin=rise?land+45:start??land;
+    this.orbs.push({type,x,y:origin,origin,land,rise,born:this.t,life:this.arenaId===2?6:9,collect:0,lucky});
   }
   cardBlock(type) {
     const spec=HERO[type];
@@ -215,6 +248,7 @@ export class Defense {
     const maxHp=this.tw(6)?spec.hp/2:spec.hp;
     this.heroes.push({type,lane,col,x:center(col),y:foot(lane),hp:maxHp,maxHp,charge:0,fireT:.5,
       poseUntil:0,attackUntil:0,flyT:0,flyCd:4,lift:0,launch:0,airShotT:0,stun:0});
+    this.firstDeployment ??= type;
     this.deployments++;this.selected=null;this.ev('deploy',{type,x:center(col),y:foot(lane)});return true;
   }
   sellHero(h) {
@@ -324,6 +358,59 @@ export class Defense {
     this.effect(h.x+26,y,target.x-10,foot(target.lane)-ENEMY[target.type].height*.55,spec.color,special?1:.28,special?30:9);
     this.damage(target,special?(h.type===7?8:6):spec.dmg,h.type);
   }
+  selectedFriend() {
+    if(this.selected===null)return null;
+    const combo=DUOS.find(({a,b})=>this.selected===a||this.selected===b);
+    if(!combo)return null;
+    const type=this.selected===combo.a?combo.b:combo.a;
+    const block=this.cardBlock(type);
+    return block==='squad'||block==='locked'?null:{type,combo};
+  }
+  friendTiles(type) {
+    const tiles=new Set();
+    for(const hero of this.heroes){
+      if(hero.type!==type)continue;
+      for(const col of [hero.col-1,hero.col+1]){
+        if(col<0||col>=COLS||!this.canBuild(hero.lane,col))continue;
+        if(this.heroes.some(h=>h.lane===hero.lane&&h.col===col))continue;
+        tiles.add(hero.lane*COLS+col);
+      }
+    }
+    return tiles;
+  }
+  /** Friend pairs standing side by side in a lane. ready: both are charged and on the ground. */
+  duoPairs() {
+    const pairs=[];
+    for(const h of this.heroes)for(const k of this.heroes){
+      if(h.lane!==k.lane||k.col!==h.col+1)continue;
+      const duo=duoOf(h.type,k.type);
+      if(duo)pairs.push({duo,a:h,b:k,ready:h.charge>=1&&k.charge>=1&&!airborne(h)&&!airborne(k)&&h.stun<=0&&k.stun<=0});
+    }
+    return pairs;
+  }
+  duoSpot(p) {return {x:(p.a.x+p.b.x)/2,y:p.a.y-Math.max(HERO[p.a.type].height,HERO[p.b.type].height)-82};}
+  duoPower(p) {
+    if(!p.ready||this.status!=='play')return false;
+    const {duo,a,b}=p;a.charge=b.charge=0;a.poseUntil=b.poseUntil=this.t+.9;
+    this.duoUses=(this.duoUses||0)+1;
+    this.lastDuo = duo.name;
+    const spot=this.duoSpot(p), y=a.y-70, foes=this.enemies.filter(alive);
+    this.ev('duo',{name:duo.name,color:duo.color,a:a.type,b:b.type,x:spot.x,y:spot.y+40,lane:a.lane});
+    this.notice('Friend Combo · '+duo.name);
+    const zap=(v,dmg,color=duo.color)=>{this.effect(spot.x,y,v.x,foot(v.lane)-ENEMY[v.type].height*.5,color,.7,18);this.damage(v,dmg,a.type);};
+    if(duo.name==='Thunder Beam'){
+      this.effect(b.x+24,y,W+60,y,duo.color,1.1,40);
+      foes.filter(v=>v.lane===a.lane&&v.x>a.x-20).forEach(v=>this.damage(v,10,a.type));
+      foes.filter(v=>Math.abs(v.lane-a.lane)===1&&v.x<W-10).forEach(v=>zap(v,5,'#b0ff54'));
+    }else if(duo.name==='Net Wall'){
+      foes.filter(v=>near(v.lane,a.lane)&&v.x<W).forEach(v=>{zap(v,2);if(alive(v)){v.freeze=v.type===BREAKER?2:5;if(v.type!==BREAKER)v.knock=260;}});
+    }else if(duo.name==='Hex Gate'){
+      foes.filter(v=>v.lane===a.lane&&v.x<W).forEach(v=>{zap(v,4);if(alive(v)){v.hexUntil=this.t+HEX_SECONDS;if(v.type!==BREAKER)v.x=Math.min(SPAWN-10,v.x+600);}});
+    }else{
+      foes.filter(v=>v.x<W-10).forEach(v=>zap(v,v.type===BREAKER?4:7));
+    }
+    return true;
+  }
   canFly(h) {return ready(h);}
   fly(h) {
     if(!ready(h))return false;
@@ -378,10 +465,12 @@ export class Defense {
   collect(o) {if(!o.collect){o.collect=.0001;o.fromX=o.x;o.fromY=o.y;}}
   click(x,y,orbRadius=36) {
     if(this.status!=='play'||this.t<0)return;
-    const o=this.orbs.find(o=>!o.collect&&Math.hypot(o.x-x,o.y-y)<orbRadius);
+    const o=this.orbs.find(o=>!o.collect&&(!o.rise||this.t-o.born>=.18)&&Math.hypot(o.x-x,o.y-y)<orbRadius);
     if(o){this.collect(o);return;}
     const s=this.stones.find(s=>s.life>0&&Math.hypot(s.x-x,s.y-y)<35);
     if(s){this.useStone(s);return;}
+    const duo=this.duoPairs().find(p=>p.ready&&Math.hypot(x-this.duoSpot(p).x,y-this.duoSpot(p).y)<40);
+    if(duo&&!this.sell){this.duoPower(duo);return;}
     const wing=this.heroes.find(h=>ready(h)&&Math.hypot(x-h.x-40,y-h.y+HERO[h.type].height+44)<34);
     if(wing){this.fly(wing);return;}
     const lane=Math.floor((y-ROAD)/ROW), col=Math.floor((x-GRID)/COL);
@@ -431,28 +520,41 @@ export class Defense {
   }
   startStage(n) {
     this.stage=n;this.nextStageAt=0;
-    const random=rng(seedFrom(this.date+'-drill-lanes-'+n));
-    const lanes=Array.from({length:LANES},(_,i)=>i);
-    for(let i=lanes.length-1;i>0;i--){
-      const j=Math.floor(random()*(i+1));
-      [lanes[i],lanes[j]]=[lanes[j],lanes[i]];
-    }
+    const lanes=drillLanes(this.date,n);
     let list=DRILL_STAGES[n-1].map(([type,gap])=>({type,gap}));
     if(n===2){
       const id=this.drillTwist.id, extra={shade:[SHADE,SHADE,SHADE],jet:[JET,JET,JET],shield:[SHIELD,SHIELD],swarm:[1,1,1,1,1,1]}[id]||[];
       extra.forEach((type,i)=>list.splice(2+i*2,0,{type,gap:id==='swarm'?.35:1}));
       this.ev('twist',{name:this.drillTwist.name,text:this.drillTwist.text});
     }
-    if(n===3){list.push({type:5,gap:1.2,mega:true});this.ev('finalWave');}
+    const formation=n===3?this.finalFormation:[];
+    if(n===3){
+      if(formation.length===1){
+        const maul=list.find(item=>item.type===5);
+        maul.type=list[0].type;
+        list[0].type=5;
+      }
+      list.push({type:5,gap:1.2,mega:true});this.ev('finalWave');
+    }
     if(n===1)this.ev('stage',{n:1});
-    let at=this.t+(n===1?1.15:.8);
+    let at=this.t+(n===1?1.15:FINAL_ATTACK_START);
     const laneCount=n===1?2:LANES;
+    const firstArrival=at+list[0].gap;
     this.stageQueue=list.map((item,i)=>{
       at+=item.gap;
-      return {...item,at,lane:lanes[i%laneCount]};
+      const threat=formation[i];
+      const lane=threat?.lane??(formation.length===1&&i===1?formation[0].lane:lanes[i%laneCount]);
+      const arrival=formation.length===2&&i===1?firstArrival:at;
+      return {...item,at:arrival,lane,label:threat?.label};
     });
     this.stageTotal=list.length;
     this.stageKilled=0;
+  }
+  drillThreats() {
+    if(this.status!=='play'||this.endAt!==null||!this.finalFormation.length)return [];
+    const threats=this.stage===3?this.stageQueue.filter(item=>item.label):
+      this.stage===2?this.finalFormation.map(threat=>({...threat,at:(this.nextStageAt||DRILL.stage3At)+FINAL_ATTACK_START+DRILL_STAGES[2][0][1]})):[];
+    return threats.filter(({at})=>at>this.t&&at-this.t<=THREAT_NOTICE);
   }
   stageDeadline(){return this.nextStageAt?Infinity:this.stage===1?DRILL.stage2At:this.stage===2?DRILL.stage3At:Infinity;}
   drillStages() {
@@ -657,11 +759,13 @@ export class Defense {
         if(this.endAt===null||this.won)v.x-=spec.speed*rage*(v.slow>0?.5:1)*(this.tw(0)?(this.mode==='drill'?1.1:1.2):1)*(this.mode==='drill'?DRILL.speed:1)*(v.pace??1)*(this.lvl?this.lvl.speed:1)*(this.water.has(v.lane)&&v.type!==DIVER?.8:1)*(this.t<this.overdriveUntil?1.4:1)*(this.t<this.empUntil?.35:1)*dt;
       }
       if(v.x<GATE+24&&this.endAt===null){
-        if(v.type===BREAKER){this.lose('Breaker broke into MIST');continue;}
-        if(this.drones.some(d=>d.target===v))continue;
-        const d=this.drones.find(d=>d.available);
-        if(d){d.available=false;d.x=GATE-60;d.lane=v.lane;d.target=v;this.notice(`Drone launched · ${this.drones.filter(d=>d.available).length} left`);this.ev('drone',{lane:v.lane});}
-        else this.lose(spec.name+' broke into the MIST campus');
+        const d=this.drones[v.lane];
+        if(d.target)continue;
+        if(d.available){
+          d.available=false;d.target=v;
+          this.notice(`Lane ${v.lane+1} drone launched`);
+          this.ev('drone',{lane:v.lane});
+        }else this.lose(`Lane ${v.lane+1} was overrun. Its drone had already launched.`);
       }
     }
     this.enemies.push(...this.pending);this.pending=[];
@@ -672,8 +776,13 @@ export class Defense {
       if(d.x<0||!d.target)continue;
       d.x+=700*dt;
       if(d.x>=d.target.x-10){
-        for(const v of this.enemies)if(alive(v)&&v.lane===d.lane&&Math.abs(v.x-d.target.x)<90&&v.type!==BREAKER)this.destroy(v);
-        this.ev('droneHit',{x:d.target.x,lane:d.lane});d.x=-1;d.target=null;
+        const hitX=d.target.x;
+        for(const v of this.enemies){
+          if(!alive(v)||v.lane!==d.lane||Math.abs(v.x-hitX)>=90)continue;
+          if(v.type===BREAKER){v.x=Math.max(v.x,GATE+155);v.freeze=Math.max(v.freeze,1);}
+          else this.destroy(v);
+        }
+        this.ev('droneHit',{x:hitX,lane:d.lane});d.x=-1;d.target=null;
       }
     }
   }
@@ -699,9 +808,15 @@ export class Defense {
       if(o.collect){
         o.collect+=dt/.5;
         const p=Math.min(1,o.collect**2);
-        o.x=o.fromX+((o.type?194:56)-o.fromX)*p;o.y=o.fromY+(52-o.fromY)*p;
+        o.x=o.fromX+((o.type?132:58)-o.fromX)*p;o.y=o.fromY*(1-p);
         if(o.collect>=1){o.life=0;this.energy[o.type]+=this.orbValue*(o.lucky?3:1);this.ev(o.lucky?'lucky':'orb',{type:o.type,x:o.x,y:o.y});}
-      }else if(o.y<o.land)o.y=Math.min(o.land,o.y+120*dt);else o.life-=dt;
+      }else if(o.rise&&this.t-o.born<.76){
+        const rise=Math.max(0,(this.t-o.born-.18)/.58);
+        o.y=o.land+(o.origin-o.land)*(1-rise)**3;
+      }else{
+        o.y=o.y<o.land?Math.min(o.land,o.y+120*dt):o.land;
+        if(o.y===o.land)o.life-=dt;
+      }
     }
     this.orbs=this.orbs.filter(o=>o.life>0);
     this.stones.forEach(s=>s.life-=dt);this.stones=this.stones.filter(s=>s.life>0);
@@ -712,13 +827,13 @@ export class Defense {
     const drones=this.drones.filter(d=>d.available).length;
     if(this.lvl){
       const stars=this.won?1+(drones>=4?1:0)+(drones===5&&this.lostHeroes===0?1:0):0;
-      return {date:this.date,level:this.lvl.id,won:this.won,score:this.score,kills:this.kills,drones,defenderKills:this.defenderKills,stars,lost:this.lostHeroes,time:Math.round(this.finishTime??this.t),reason:this.reason};
+      return {date:this.date,level:this.lvl.id,won:this.won,score:this.score,kills:this.kills,duoUses:this.duoUses||0,drones,defenderKills:this.defenderKills,stars,lost:this.lostHeroes,time:Math.round(this.finishTime??this.t),reason:this.reason};
     }
     // Drill: 100 per student KO, 100 per drone saved, +500 for holding the full 60 seconds
     const left=this.clearedStages.has(3)?Math.max(0,Math.floor(this.duration-this.finishTime)):0;
     const score=this.mode==='drill'?100*this.defenderKills+200*this.goldKills+100*drones+(this.won?500:0)+150*(this.stageClears-Number(this.clearedStages.has(3)))+(this.clearedStages.has(3)?300+20*left:0):this.score;
     return {date:this.date,won:this.won,score,kills:this.kills,drones,defenderKills:this.defenderKills,
-      deployments:this.deployments,stages:this.stageClears,clearedStages:[...this.clearedStages],cleared:this.clearedStages.has(3),bestCombo:this.bestCombo||0,megaKills:this.megaKills||0,goldKills:this.goldKills||0,reason:this.reason,time:Math.min(this.duration,Math.max(0,Math.floor(this.finishTime??this.t)))};
+      deployments:this.deployments,stages:this.stageClears,clearedStages:[...this.clearedStages],cleared:this.clearedStages.has(3),bestCombo:this.bestCombo||0,megaKills:this.megaKills||0,goldKills:this.goldKills||0,duoUses:this.duoUses||0,reason:this.reason,time:Math.min(this.duration,Math.max(0,Math.floor(this.finishTime??this.t)))};
   }
 }
 export {stoneColor, STONES};

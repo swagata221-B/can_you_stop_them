@@ -6,46 +6,62 @@ export const missionSeconds = 60;
 
 export const missions = {
   rescue: {
-    name: 'Monpura Rescue', arena: 'Monpura Lake', art: 'zone4', track: 'lake', target: 3,
-    goal: 'Bring three survey drones back to the jetty.',
+    name: 'Monpura Rescue', arena: 'Monpura Lake', art: 'zone4', track: 'lake', target: 4, hero: 1,
+    goal: 'Bring 4 survey drones back to the jetty.',
     guide: 'Dispatch through the fast channel or take an outer route. Use Tether’s Net just before a drone reaches a surfacing Diver.',
-    action: 'Tether · Cast Net', unit: 'drones recovered', intro: 'Three survey drones are stranded on the lake. Get them back before the storm cuts us off.',
+    action: 'Net', unit: 'drones home', intro: 'Three survey drones are stranded on the lake. Get them back before the storm cuts us off.',
   },
   restore: {
-    name: 'Rooftop Blackout', arena: 'Twin Towers Rooftop', art: 'zone3', track: 'rooftop', target: 8,
-    goal: 'Keep all three rooftop beacons powered together for eight seconds.',
+    name: 'Rooftop Blackout', arena: 'Twin Towers Rooftop', art: 'zone3', track: 'rooftop', target: 20, hero: 3,
+    goal: 'Keep all 3 rooftop lights on for 20 seconds.',
     guide: 'Match each beacon with a spare feeder in its lane or one lane away. Select a feeder, then a beacon. Use Mushi’s Shield before the Jet Drone strikes.',
-    action: 'Mushi · Shield Network', unit: 'seconds at full power', intro: 'The towers have gone dark. Get the emergency beacons back online before the evacuation.',
+    action: 'Shield', unit: 'seconds lit', intro: 'The towers have gone dark. Get the emergency beacons back online before the evacuation.',
   },
   hall: {
-    name: 'Osmany Hall Night Watch', arena: 'Osmany Hall · Indoor Courtyard', art: 'osmany-hall-inside', track: 'night', target: 5,
-    goal: 'Carry the backup power cell to the common room before the lights go out.',
+    name: 'Osmany Hall Night Watch', arena: 'Osmany Hall · Indoor Courtyard', art: 'osmany-hall-inside', track: 'night', target: 5, hero: 4,
+    goal: 'Carry the power cell to the common room unseen.',
     guide: 'Move one checkpoint at a time. Reach the same lane or an adjacent one. Avoid the patrolled lanes unless Portal’s decoy is active.',
-    action: 'Portal · Send decoy', unit: 'checkpoints reached', intro: 'A Shade patrol is sweeping the residence hall. Portal can slip past it with the power cell.',
+    action: 'Decoy', unit: 'rooms reached', intro: 'A Shade patrol is sweeping the residence hall. Portal can slip past it with the power cell.',
   },
   archive: {
-    name: 'Library Signal Lock', arena: 'MIST Central Library', art: 'central-library', track: 'night', target: 3,
-    goal: 'Restore three archive terminals before the Indexer robot locks the backups.',
+    name: 'Library Signal Lock', arena: 'MIST Central Library', art: 'central-library', track: 'night', target: 3, hero: 2,
+    goal: 'Fix 3 library terminals before the Indexer locks them.',
     guide: 'Tap a relay to turn it. Join the left socket to the right socket. Use Zub’s Jam when the Indexer is about to rotate a relay.',
-    action: 'Zub · Jam Indexer', unit: 'terminals restored', intro: 'The Indexer has scrambled the library backup. Reconnect the signal before it does another sweep.',
+    action: 'Jam', unit: 'terminals fixed', intro: 'The Indexer has scrambled the library backup. Reconnect the signal before it does another sweep.',
   },
   sprint: {
-    name: 'Monsoon Supply Run', arena: 'MIST Sports Field', art: 'mist-field', track: 'lake', target: 4,
-    goal: 'Collect four emergency supply crates on the rain-soaked pitch.',
+    name: 'Monsoon Supply Run', arena: 'MIST Sports Field', art: 'mist-field', track: 'lake', target: 7, hero: 6,
+    goal: 'Catch 7 of the 8 supply crates on the rainy field.',
     guide: 'Tap any lane or steer with the arrow keys. Be in the crate’s lane when it crosses the marked pickup line. Press Space or tap Lift Off to fly over the Sweeper.',
-    action: 'Aj · Lift Off', unit: 'crates secured', intro: 'The field is our emergency drop zone. Get the supplies before the Sweeper cuts them off.',
+    action: 'Lift Off', unit: 'crates caught', intro: 'The field is our emergency drop zone. Get the supplies before the Sweeper cuts them off.',
   },
   contain: {
-    name: 'Breaker Containment', arena: 'The Secret Lab', art: 'zone5', track: 'final', target: 1,
-    goal: 'Guide Breaker into the containment bay and seal it.',
+    name: 'Breaker Containment', arena: 'The Secret Lab', art: 'zone5', track: 'final', target: 1, hero: 5,
+    goal: 'Steer Breaker into the yellow bay and seal it.',
     guide: 'Switch the belt points into a route to the bay. Use Swag’s Hex when Breaker is over the bay, then seal the gate.',
-    action: 'Swag · Cast Hex', unit: 'Breaker contained', intro: 'Breaker is inside the lab. Route him into the blast bay before he reaches the campus.',
+    action: 'Hex', unit: 'Breaker trapped', intro: 'Breaker is inside the lab. Route him into the blast bay before he reaches the campus.',
   },
 };
 
-const rhythm = ['rescue', 'hold', 'restore', 'sprint', 'contain', 'archive', 'hold', 'hall'];
+// Campus missions live in the campaign (and practice); the daily game is Hold the Gate.
+const rhythm = ['archive', 'rescue', 'hall', 'restore', 'sprint', 'contain'];
 const dayNumber = date => Math.floor(Date.parse(date + 'T00:00:00Z') / DAY_MS);
-export const dailyMissionFor = date => rhythm[((dayNumber(date) % rhythm.length) + rhythm.length) % rhythm.length];
+export const opKinds = {sprint: 'Arcade', rescue: 'Rescue', restore: 'Power grid', hall: 'Stealth', archive: 'Puzzle', contain: 'Boss trap'};
+// Two short screens cover the goal and the mission power.
+export const missionBriefs = {
+  rescue: [['Bring four drones home. Tap a lane to send one.', 'worried'],
+    ['The fast lane has a Diver. Use Tether’s Net to clear the way.', 'happy']],
+  restore: [['Tap a battery, then a nearby light. Keep all three on for 20 seconds.', 'worried'],
+    ['When a Jet Drone comes, use Mushi’s Shield to protect the lights.', 'happy']],
+  hall: [['Take the power cell to the common room. Move to a lane next to you.', 'worried'],
+    ['Avoid watched lanes. Use Portal’s Decoy to slip past.', 'happy']],
+  archive: [['Turn the tiles to connect both sides. Fix three terminals.', 'worried'],
+    ['Use Zub’s Jam to stop the Indexer from turning tiles.', 'happy']],
+  sprint: [['Move Aj into the right lane to catch seven crates.', 'happy'],
+    ['Use Lift Off to fly over the Sweeper.', 'shock']],
+  contain: [['Turn the belts to guide Breaker into the yellow bay.', 'shock'],
+    ['Once he’s there, tap Hex, then Seal.', 'smug']],
+};
 export const campaignMissions = {'2-3': 'hall', '3-3': 'restore', '4-3': 'rescue', '5-2': 'contain'};
 export const lanes = [0, 1, 2, 3, 4];
 export const hallCheckpoints = ['Hall Entrance', 'Stair Landing', 'Dining Hall', 'Reading Room', 'Common Room'];
@@ -95,7 +111,7 @@ export class CampusMission {
   start() {
     if (this.status !== 'ready') return;
     this.status = 'play';
-    this.message = this.info.guide;
+    this.message = 'Go!';
     this.events.push('go');
   }
 
@@ -112,7 +128,7 @@ export class CampusMission {
   }
 
   get attackLane() {
-    return this.beacons[wrap(this.variant + Math.round((this.attackAt - 7 - this.variant % 3) / 11), 3)];
+    return this.beacons[wrap(this.variant + Math.round((this.attackAt - 7 - this.variant % 3) / 10), 3)];
   }
 
   route(lane) {
@@ -304,7 +320,7 @@ export class CampusMission {
     if (drone.x > 5) return;
     this.drone = null;
     this.progress++;
-    this.message = this.progress + ' of 3 recovered. Choose a route for the next drone.';
+    this.message = this.progress + ' of ' + this.info.target + ' home. Send the next drone.';
     this.events.push('cleared');
     if (this.progress === this.info.target) this.finish(true);
   }
@@ -315,7 +331,7 @@ export class CampusMission {
         this.message = 'A Jet Drone knocked a beacon offline. Reconnect it.';
         this.events.push('shield');
       }
-      this.attackAt += 11;
+      this.attackAt += 10;
     }
     this.fullPower = this.connections.size === 3 ? this.fullPower + dt : 0;
     this.progress = Math.max(this.progress, this.fullPower);

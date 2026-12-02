@@ -26,7 +26,7 @@ On reddit.com, create a new community, for example `r/CanYouStopThemGame`. It mu
 
 ## 5. Upload and playtest
 ```
-npx devvit upload
+npm run upload
 npx devvit playtest r/CanYouStopThemGame
 ```
 - `upload` registers the app. If the name `can-you-stop-them` is taken, it will ask you for another name; pick something like `can-you-stop-them-siege`.
@@ -38,7 +38,7 @@ If you want another post: on your subreddit, open the **⋯ mod menu → "Can Yo
 ## 6. What to check
 - The post shows the menu, today's twist and "Who would you deploy first?" poll.
 - "Play 60-second Daily Drill" opens the game full screen.
-- After a run you see your rank and the top 5, and **Post result as a comment** adds a comment to the thread.
+- After a run you see your rank and the top 5, and **Share in score thread** previews a reply to the pinned score comment before posting from your account.
 - Ask a friend to play so the leaderboard shows two names.
 
 ## 7. For the Devpost form
@@ -47,11 +47,9 @@ If you want another post: on your subreddit, open the **⋯ mod menu → "Can Yo
 - **Test subreddit:** r/CanYouStopThemGame
 - **Video:** your YouTube link for CanYouStopThem_demo.mp4.
 
-## 8. When you are happy
-```
-npx devvit publish
-```
-This sends the app for Reddit's review, which you need before other subreddits can install it. (Check the hackathon rules for whether they want it published or just uploaded.)
+## 8. Submit on Devpost
+
+Use the URL of the playable Reddit post plus the test subreddit and app listing links. Check that a player outside your team can open the post. For Game of the Day, keep the app in playtest and wait until the hackathon concludes before requesting App Review.
 
 ## Changing the game later
-Edit the files in `public\`, then run `npx devvit upload` again.
+Edit the files in `public\`, then run `npm run upload` again.

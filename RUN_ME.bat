@@ -36,7 +36,7 @@ set /p SUB= [3/4] Your test subreddit name, without r/ (for example CanYouStopTh
 if "%SUB%"=="" goto fail
 echo.
 echo  Uploading the app. If it asks for an app name, press Enter or type a new one.
-call npx devvit upload
+call npm run upload
 if errorlevel 1 goto fail
 echo.
 echo  [4/4] Installing on r/%SUB% and starting the playtest...

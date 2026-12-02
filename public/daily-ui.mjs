@@ -1,6 +1,5 @@
 import { dayOffset, drillObjectiveFor, objectiveFor, recordRun, STARTERS, streak } from './daily.mjs';
 
-import { dailyMissionFor, missions } from './missions.mjs';
 
 const storageKey = 'mist-defense-daily-v2';
 const by = id => document.getElementById(id);
@@ -102,7 +101,7 @@ async function loadLeaders() {
 }
 
 export function refreshBriefing(date, now) {
-  by('drill-objective').textContent = '60 seconds · ' + (missions[dailyMissionFor(date)]?.goal ?? drillObjectiveFor(date).title);
+  by('drill-objective').textContent = '🎯 Today: ' + drillObjectiveFor(date).title;
   by('menu-objective').textContent = '🎯 Full Defense objective: ' + objectiveFor(date).title;
   const current = history[date];
   by('drill-progress').textContent = current?.drillBest === undefined
@@ -130,6 +129,6 @@ export function refreshBriefing(date, now) {
 
 export function saveDailyResult(run, drill) {
   saveHistory(recordRun(history, run, drill));
-  const objective = run.mission ? {title: missions[run.mission].goal, test: r => r.won} : drill ? drillObjectiveFor(run.date) : objectiveFor(run.date);
+  const objective = drill ? drillObjectiveFor(run.date) : objectiveFor(run.date);
   return { objective, cleared: (!drill || run.won) && objective.test(run), days: drill ? 0 : streak(history, run.date) };
 }

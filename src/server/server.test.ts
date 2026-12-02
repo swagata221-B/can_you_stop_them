@@ -11,14 +11,17 @@ const kv = new Map<string, string>()
 const hashes = new Map<string, Map<string, string>>()
 const zsets = new Map<string, Map<string, number>>()
 const posts: string[] = []
-const comments: string[] = []
+const comments: {id: string; text: string; runAs?: string}[] = []
+const pinned: string[] = []
 const r = redis as unknown as Record<string, unknown>
 r.get = async (k: string) => kv.get(k)
-r.set = async (k: string, v: string) => {
+r.set = async (k: string, v: string, options?: {nx?: boolean}) => {
+  if (options?.nx && kv.has(k)) return ''
   kv.set(k, v)
   return 'OK'
 }
 r.expire = async () => undefined
+r.del = async (k: string) => Number(kv.delete(k))
 r.incrBy = async (k: string, n: number) => {
   const v = Number(kv.get(k) ?? 0) + n
   kv.set(k, String(v))
@@ -66,9 +69,14 @@ rd.submitCustomPost = async (o: {title: string}) => {
   posts.push(o.title)
   return {id: 't3_new', url: 'https://reddit.com/x'}
 }
-rd.submitComment = async (o: {text: string}) => {
-  comments.push(o.text)
-  return {id: 't1_c'}
+rd.submitComment = async (o: {id: string; text: string; runAs?: string}) => {
+  const id = `t1_comment${comments.push(o)}`
+  return {
+    id,
+    distinguish: async (sticky: boolean) => {
+      if (sticky) pinned.push(id)
+    },
+  }
 }
 
 let server: Server, url: string
@@ -199,11 +207,75 @@ test('weekend titles show a double twist and match the game', async () => {
   }
 })
 
-test('comment once per day', async () => {
+test('the post title names the same campus place as the game', async () => {
+  const {placeName, arenaName, postTitle} = await import('../shared/rules.ts')
+  const placesPath: string = '../../public/places.mjs'
+  const enginePath: string = '../../public/engine.mjs'
+  const places = await import(placesPath)
+  const game = await import(enginePath)
+  const expandedPlaces = new Set<string>()
+  assert.equal(placeName('2026-12-02'), 'Osmany Hall')
+  assert.equal(placeName('2026-12-03'), 'Faculty Towers')
+  for (let day = 0; day < 40; day++) {
+    const date = new Date(Date.UTC(2026, 11, 1 + day))
+      .toISOString()
+      .slice(0, 10)
+    assert.equal(placeName(date), places.placeFor(date).name)
+    assert.ok(postTitle(date).includes(` · ${placeName(date)} · `))
+    if (date >= '2026-12-03') expandedPlaces.add(placeName(date))
+    assert.equal(arenaName(date), game.ARENAS[game.arenaIndex(date)].name)
+  }
+  assert.equal(expandedPlaces.size, 11)
+})
+
+test('confirmed scores reply to a single pinned comment once per user', async () => {
   const text = 'Can You Stop Them? · Daily Drill · test'
+  const results = await Promise.all([
+    post('/api/comment', {text}),
+    post('/api/comment', {text}),
+  ])
+  assert.deepEqual(results.map(response => response.status).sort(), [200, 429])
+  who = {userId: 't2_other', username: 'other'}
   assert.equal((await post('/api/comment', {text})).status, 200)
-  assert.equal((await post('/api/comment', {text})).status, 429)
-  assert.equal(comments.length, 1)
+  assert.deepEqual(pinned, ['t1_comment1'])
+  assert.equal(comments[0]?.id, 't3_post')
+  assert.deepEqual(comments.slice(1), [
+    {id: 't1_comment1', text, runAs: 'USER'},
+    {id: 't1_comment1', text, runAs: 'USER'},
+  ])
+})
+
+test('each lane gets one drone and cannot borrow from another lane', async () => {
+  const enginePath: string = '../../public/engine.mjs'
+  const {Defense, GATE} = await import(enginePath)
+  const run = new Defense('2026-12-02', 'drill')
+  run.t = 2
+  assert.deepEqual(
+    run.drones.map(({lane, available}: {lane: number; available: boolean}) => [
+      lane,
+      available,
+    ]),
+    [
+      [0, true],
+      [1, true],
+      [2, true],
+      [3, true],
+      [4, true],
+    ],
+  )
+  const robot = run.spawn(0, 2, GATE + 10)
+  run.advanceEnemies(1 / 60)
+  assert.equal(run.drones[2].target, robot)
+  run.advanceDrones(1)
+  assert.equal(run.endAt, null)
+  run.spawn(0, 2, GATE + 10)
+  run.advanceEnemies(1 / 60)
+  assert.match(run.reason, /Lane 3 was overrun/)
+  assert.equal(run.won, false)
+  assert.equal(
+    run.drones.filter((d: {available: boolean}) => d.available).length,
+    4,
+  )
 })
 
 test('daily post is created once per day', async () => {
@@ -212,6 +284,100 @@ test('daily post is created once per day', async () => {
   assert.equal(posts.length, 1)
   assert.match(
     posts[0] ?? '',
-    /^Can You Stop Them\? · Daily Siege #\d+ · (Main Gate|Night Raid|Monsoon Storm|Heatwave|Winter Fog) · (Twist|Double twist): /,
+    /^Can You Stop Them\? · Daily Siege #\d+ · [A-Za-z ]+ · (Clear Day|Night Raid|Monsoon Storm|Heatwave|Winter Fog) · (Twist|Double twist): /,
   )
+})
+
+test('final Drill formations warn the exact lanes before the robots spawn', async () => {
+  const enginePath: string = '../../public/engine.mjs'
+  const {Defense} = await import(enginePath)
+  for (const day of ['2026-12-03', '2026-12-04']) {
+    const expectedCount = day === '2026-12-03' ? 2 : 1
+    for (const startTime of [32, 39]) {
+      const run = new Defense(day, 'drill')
+      run.t = startTime - 2
+      run.startStage(2)
+      run.nextStageAt = startTime === 39 ? 0 : startTime
+      const forecast = run.drillThreats()
+      assert.equal(forecast.length, expectedCount)
+      run.t = startTime
+      run.startStage(3)
+      assert.deepEqual(
+        run
+          .drillThreats()
+          .map(({lane, at, label}: Record<string, unknown>) => ({
+            lane,
+            at,
+            label,
+          })),
+        forecast,
+      )
+      if (expectedCount === 2) {
+        assert.ok(Math.abs(forecast[0].lane - forecast[1].lane) >= 3)
+        assert.equal(forecast[0].at, forecast[1].at)
+      } else {
+        assert.equal(run.stageQueue[0].type, 5)
+        assert.equal(run.stageQueue[1].lane, forecast[0].lane)
+      }
+      run.t = forecast[0].at
+      run.drillStages()
+      assert.deepEqual(run.drillThreats(), [])
+      assert.deepEqual(
+        run.enemies.map(({lane}: {lane: number}) => lane),
+        forecast.map(({lane}: {lane: number}) => lane),
+      )
+    }
+  }
+})
+
+test('friend hints show only open, buildable neighbours of the deployed friend', async () => {
+  const enginePath: string = '../../public/engine.mjs'
+  const {Defense, DUOS, COLS} = await import(enginePath)
+  const run = new Defense('2026-12-04', 'drill')
+  const {a, b} = DUOS.find(
+    ({a, b}: {a: number; b: number}) =>
+      run.roster.includes(a) && run.roster.includes(b),
+  )
+  run.t = 0
+  assert.ok(run.select(a))
+  assert.equal(run.selectedFriend().type, b)
+  assert.equal(run.friendTiles(b).size, 0)
+  assert.ok(run.place(1, 0))
+  assert.ok(run.select(b))
+  assert.equal(run.selectedFriend().type, a)
+  assert.deepEqual([...run.friendTiles(a)], [COLS + 1])
+  run.blocked.add(9 + 1)
+  assert.equal(run.friendTiles(a).size, 0)
+  run.blocked.clear()
+  assert.ok(run.place(1, 1))
+  assert.equal(run.friendTiles(a).size, 0)
+})
+
+test('a rising energy core becomes collectible on its visible path', async () => {
+  const enginePath: string = '../../public/engine.mjs'
+  const {Defense} = await import(enginePath)
+  const round = new Defense('2026-12-02', 'drill')
+  round.t = 0
+  round.orb(0, 500, null, 600)
+  const core = round.orbs[0]
+  assert.equal(core.y, 645)
+  round.click(500, 645)
+  assert.equal(core.collect, 0)
+  round.tick(0.35)
+  assert.ok(core.y > 600 && core.y < 645)
+  const initialEnergy = round.energy[0]
+  round.click(core.x, core.y)
+  round.tick(0.51)
+  assert.ok(round.energy[0] > initialEnergy)
+})
+
+test('winter fog starts clear and hides robots only near the entry side', async () => {
+  const scenePath: string = '../../public/scene.mjs'
+  const {fogStrength, fogEnemyOpacity} = await import(scenePath)
+  assert.equal(fogStrength(10), 0)
+  assert.equal(fogEnemyOpacity(10, 1570), 1)
+  assert.ok(fogEnemyOpacity(23, 1570) < 1)
+  assert.equal(fogStrength(34), 1)
+  assert.equal(fogEnemyOpacity(34, 1570), 0)
+  assert.equal(fogEnemyOpacity(34, 1000), 1)
 })

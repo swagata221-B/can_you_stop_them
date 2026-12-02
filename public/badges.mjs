@@ -9,6 +9,8 @@ export const BADGES = [
   { id: 'nodrone', icon: '🛸', name: 'Drones Grounded', text: 'Win a Drill without using a drone.' },
   { id: 'combo', icon: '⚡', name: 'Chain Reaction', text: 'Get a ×5 combo.' },
   { id: 'gold', icon: '🪙', name: 'Gold Hunter', text: 'Destroy 3 gold robots in one run.' },
+  { id: 'duo', icon: '🤝', name: 'Best Friends', text: 'Use a Friend Combo.' },
+  { id: 'op', icon: '🎯', name: 'Campus Operative', text: 'Finish a campus mission.' },
   { id: 'streak3', icon: '🔥', name: 'Three in a Row', text: 'Play on 3 days in a row.' },
   { id: 'zone1', icon: '🗺️', name: 'Plaza Guard', text: 'Finish Zone 1 of the campaign.' },
   { id: 'campaign', icon: '👑', name: 'Campus Legend', text: 'Beat Breaker in level 5-3.' },
@@ -27,6 +29,8 @@ export function awardBadges(run, extra = {}) {
     if (run.cleared) give('safe');
     if (run.won && run.drones >= 5) give('nodrone');
   }
+  if (run.mode === 'op' && run.won) give('op');
+  if (run.duoUses > 0) give('duo');
   if (run.megaKills > 0) give('mega');
   if (run.bestCombo >= 5) give('combo');
   if (run.goldKills >= 3) give('gold');
