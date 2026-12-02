@@ -874,3 +874,17 @@ body.battle-active { overflow: hidden; }
   .battle-active .touch-cards button { min-height: 36px; }
   .battle-active .touch-cards img { width: 20px; height: 22px; }
 }
+
+.battle-active .radio-caption {
+  min-height: 1.2em;
+  margin: 4px 0 0;
+  color: #b8dbe9;
+  font-size: .78rem;
+  line-height: 1.2;
+}
+@media (orientation: portrait) and (max-height: 540px) {
+  .battle-active:not(.sideways-on) main { grid-template-rows: auto minmax(0, 1fr) auto; }
+  .battle-active:not(.sideways-on) .battlefield { container-type: size; }
+  .battle-active:not(.sideways-on) #field { width: min(100cqw, 177.778cqh); }
+  .battle-active #touch { max-height: 54dvh; overflow: auto; }
+}

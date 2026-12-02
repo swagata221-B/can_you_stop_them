@@ -101,11 +101,11 @@ Project layout:
 - `src/shared/rules.ts`: the twist and siege-number rules, shared with the game.
 
 ## Credits
-- Game design, code and art: the "Can You Stop Them?" team. The game started as a university project inspired by tower-defense classics like Plants vs. Zombies, and was built with help from AI tools.
+- Game design, code and art: the "Can You Stop Them?" team. The game started as a university project inspired by lane-defense games, including Plants vs. Zombies, and was built with help from AI tools.
 - Title font: Russo One by Jovanny Lemonad (SIL Open Font License, see public/assets/RussoOne-OFL.txt).
 - Background art upscaled 2× with the EDSR super-resolution model.
 - Battle music: "Battle Theme A" by cynicmusic (CC0, OpenGameArt.org).
-- Zone and stage themes (`track-*.mp3`: plaza, night, rooftop, lake, lab, final wave): original, synthesized for this game. Daily combat uses an original drum-and-bass pulse that adds a lead melody at the twist and heavier drums at the final assault. Campaign and other arena themes have their own tracks.
+- Zone and stage themes (`track-*.mp3`: plaza, night, rooftop, lake, lab, final wave): original, synthesized for this game. Each Daily location uses a different battle theme. The squad’s short radio calls are synthesized and captioned in the controls. Campaign and other arena themes have their own tracks.
 - The menu and each Drill stage use an original synthesized score with a shared melody and more percussion as the waves escalate. Campaign and Full Daily Defense keep their arena themes.
 
 The six expanded Daily backdrops are AI-assisted illustrations. Faculty Towers draws on the visible forms in [Wikimedia Commons’ MIST campus photographs](https://commons.wikimedia.org/wiki/Category:Military_Institute_of_Science_and_Technology). Other scenes are artistic interpretations of campus surroundings in Mirpur.

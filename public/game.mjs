@@ -72,7 +72,7 @@ function revealTwist(){
   };
   card.classList.remove('landed');by('twist-text').textContent='Rolling today’s twist…';spin();
 }
-import { sfx, setSfx, unlockSfx, setAmbience, setAmbienceLevel } from './sfx.mjs';
+import { sfx, setSfx, unlockSfx, setAmbience, setAmbienceLevel, loadRadio, playRadio, stopRadio } from './sfx.mjs';
 import { refreshBriefing, saveDailyResult } from './daily-ui.mjs';
 const by=id=>document.getElementById(id), canvas=by('field'), ctx=canvas.getContext('2d');
 let dispatch=null, dispatchGuidePause=false, dispatchTimer=60;
@@ -269,11 +269,15 @@ by('sideways').onclick=()=>setSideways(!sideways);by('sideways-hint').onclick=()
 portraitPhone.addEventListener?.('change',syncSideways);syncSideways();
 // Music changes with the battle: each arena and campus zone has its own theme, the Drill's twist stage
 // and a daily Level 2 switch to a second theme, and final waves and bosses get the fast track.
-const TRACK_FILES={menu:'siege-menu.mp3',scouts:'drill-scouts.mp3',twist:'drill-twist.mp3',assault:'drill-assault.mp3',battle:'mist-battle.mp3',plaza:'track-plaza.mp3',night:'track-night.mp3',rooftop:'track-rooftop.mp3',lake:'track-lake.mp3',lab:'track-lab.mp3',final:'track-final.mp3'};
+const TRACK_FILES={menu:'siege-menu.mp3',scouts:'drill-scouts.mp3',twist:'drill-twist.mp3',assault:'drill-assault.mp3',street:'drill-street.mp3',battle:'mist-battle.mp3',plaza:'track-plaza.mp3',night:'track-night.mp3',rooftop:'track-rooftop.mp3',lake:'track-lake.mp3',lab:'track-lab.mp3',final:'track-final.mp3'};
 const ARENA_MUSIC=['battle','night','lake','rooftop','lab','rooftop','lab'];
 const NEXT_MUSIC={battle:'plaza',plaza:'rooftop',night:'lab',lake:'plaza',rooftop:'battle',lab:'night'};
 const ZONE_MUSIC={gate:'plaza',library:'night',roof:'rooftop',field:'lake',reactor:'lab'};
-const MUSIC_LEVEL=.29, CROSSFADE=460;
+const PLACE_MUSIC={
+  plaza:'plaza',hall:'night',field:'assault',roof:'rooftop',library:'lab',
+  faculty:'scouts',admin:'twist',cafe:'battle',stage:'final','hall-road':'street','ndc-walk':'lake',
+};
+const MUSIC_LEVEL=.25, CROSSFADE=460;
 const trackCache={};
 function track(name){
   if(!trackCache[name]){
@@ -285,14 +289,12 @@ function track(name){
   return trackCache[name];
 }
 function battleTrack(g){
-  if(g.mode==='drill')return g.stage>=3?'assault':g.stage===2?'twist':'scouts';
+  if(g.mode==='drill'||g.mode==='daily')return PLACE_MUSIC[placeFor(g.date).id]??'scouts';
   if(g.lvl){if(g.enemies.some(v=>v.type===6&&v.dead===undefined)||g.lvl.boss&&g.t>=g.lvl.boss)return 'final';return ZONE_MUSIC[ZONES[g.lvl.zone].id]??'plaza';}
-  if(g.mode==='daily')return g.bossShown?'assault':g.level===2?'twist':'scouts';
   if(g.bossShown)return 'final';
   const base=ARENA_MUSIC[g.arenaId]??'battle';return g.level===2?NEXT_MUSIC[base]:base;
 }
 let fadeFrame=0, musicKey=null, previousKey=null;
-const drillTracks=new Set(['scouts','twist','assault']);
 const attempts=new Set();
 function playTrack(player){
   if(!player.paused||attempts.has(player))return;
@@ -304,7 +306,7 @@ function sound(){
     ?dispatch?dispatch.info.track:game?battleTrack(game):'menu'
     :null;
   if(key===musicKey)return;
-  const old=activeTrack, oldKey=musicKey;
+  const oldKey=musicKey;
   musicKey=key;activeTrack=key?track(key):null;
   cancelAnimationFrame(fadeFrame);
   if(!audio||document.hidden){
@@ -313,8 +315,7 @@ function sound(){
     return;
   }
   if(activeTrack){
-    if(old&&drillTracks.has(oldKey)&&drillTracks.has(key))activeTrack.currentTime=old.currentTime;
-    else if(key!==previousKey&&key!==oldKey)activeTrack.currentTime=0;
+    if(key!==previousKey&&key!==oldKey)activeTrack.currentTime=0;
     playTrack(activeTrack);
   }
   const players=Object.values(trackCache).filter(player=>!player.paused||player===activeTrack);
@@ -333,7 +334,7 @@ function sound(){
   previousKey=key??oldKey;
 }
 function startMusic(){
-  unlockSfx();
+  unlockSfx();loadRadio();
   sound();
   if(audio&&activeTrack)playTrack(activeTrack);
   if(!audio)by('music-hint').hidden=true;
@@ -346,6 +347,7 @@ let coached = false;
 try { coached = localStorage.getItem('mist-defense-coached') === '1'; } catch {}
 const panels=['menu','notice','result','campaign'];
 function show(id){
+  if(id)stopRadio();
   for(const panel of panels)by(panel).hidden=panel!==id;
   by('briefing').hidden=id!=='menu';
   if(id==='result')by('prof-result').hidden=true;
@@ -562,7 +564,7 @@ function tickDispatch(elapsed){
   sound();
 }
 function launch(mode,levelIdx=null){
-  displayDate();unlockSfx();
+  displayDate();unlockSfx();stopRadio();loadRadio();radioUntil=-Infinity;
   clearTimeout(profResultTimer);clearTimeout(profHide);profResult.stop();
   said={};profNext=0;
   dispatch=null;missionPanel.close();
@@ -572,9 +574,10 @@ function launch(mode,levelIdx=null){
   const options=L?{level:L,arena:ZONES[L.zone].arena}:{bonus:reddit&&community?.date===date&&community.shield&&mode!=='classic'?community.bonus:0};
   demo=null;parts=[];decals=[];bolts=[];meteorMarks=[];game=new Defense(date,mode,options);game.levelIndex=levelIdx;
   try{if(localStorage.getItem('mist-fly-hint')==='1')game.flyHint=true;}catch{} // the flying tip shows only once ever
-  parts=[];decals=[];bubbles=[];shake=0;slow=0;flash=0;callout=null;
+  parts=[];decals=[];shake=0;slow=0;flash=0;callout=null;
   accumulator=0;shownResult=false;show('');canvas.focus();sound();
   previousCombos='';touchCombos.replaceChildren();touchCombos.hidden=true;
+  radioCaption.textContent=openingRadio(game)[1];
   startRoundBriefing();
 }
 for(const [button,mode,entry] of [['drill','drill','drill'],['daily','daily','daily']]){
@@ -797,10 +800,21 @@ function glow(x,y,color,radius){
 }
 
 // ---------------------------------------------------------------- battle feel: particles, shake, sound, quips
-let meteorMarks=[], bolts=[], parts=[], decals=[], bubbles=[], shake=0, slow=0, flash=0, flashColor='#fff';
+let meteorMarks=[], bolts=[], parts=[], decals=[], shake=0, slow=0, flash=0, flashColor='#fff';
 const ROLE=['BEAM','FREEZE','AREA','TANK','PUSH','HEX','FLYER','FLYER'];
-const QUIPS=[['Locked on!','Pulse ready!'],['Freeze right there!','Webbed!'],['Storm incoming!','Feel the zap!'],
-  ['Shields up!','Not past me!'],['Back you go!','Portal open!'],['Chaos time!','Hexed!'],['Core online!','Taking off soon!'],['Photon charged!','Sky is mine!']];
+const POWER_RADIO=['pulse','net','storm','shield','portal','hex','core','photon'];
+let radioUntil=-Infinity;
+function squadRadio(clip,message,force=false){
+  if(!game||game.status!=='play'||(!force&&game.t<radioUntil))return;
+  radioUntil=game.t+4.5;
+  radioCaption.textContent=message;
+  if(audio)playRadio(clip);
+}
+function openingRadio(g){
+  const place=placeName(g);
+  const clip=/library/i.test(place)?'library':/hall/i.test(place)?'hall':'campus';
+  return [clip,`Students ready. Defend ${place}!`];
+}
 const FIRES=[[1528,300],[1572,430],[1540,560],[1585,690],[1520,800],[1460,250]];
 function burst(x,y,n,colors,speed=420,size=5,life=.7,gravity=900){
   for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=speed*(.35+Math.random()*.65);
@@ -831,14 +845,16 @@ function handleEvents(){
       case 'hit': if(Math.random()<.6)burst(e.x,e.y,3,['#fff2c4','#ffb36b'],260,3,.3,600);
         if(e.boss||e.amount>=3)floatText(e.x+(Math.random()-.5)*30,e.y-20,'-'+e.amount,e.boss?'#e2b8ff':'#ffd1c4',e.boss?26:20); break;
       case 'deploy': ring(e.x,e.y-8,HERO[e.type].color,70); smoke(e.x,e.y-6,3,18,.6,'170,160,140');
-        if(Math.random()<.65)bubbles.push({x:e.x,y:e.y-HERO[e.type].height-30,text:QUIPS[e.type][Math.floor(Math.random()*2)],until:game.t+1.7,color:HERO[e.type].color});
+        squadRadio('deploy',`${HERO[e.type].name}: I’m in position.`);
         break;
       case 'heroLost': burst(e.x,e.y-60,16,['#8fd8ff','#ffffff','#ff8f8f'],380,5); smoke(e.x,e.y-40,4,30); shake=Math.max(shake,6); break;
       case 'sell': ring(e.x,e.y-40,'#ffd36b',60); break;
-      case 'power': ring(e.x,e.y,HERO[e.type].color,130); ring(e.x,e.y,'#ffffff',80); burst(e.x,e.y,14,[HERO[e.type].color,'#ffffff'],380,4,.5,200); break;
+      case 'power': ring(e.x,e.y,HERO[e.type].color,130); ring(e.x,e.y,'#ffffff',80); burst(e.x,e.y,14,[HERO[e.type].color,'#ffffff'],380,4,.5,200);
+        squadRadio(POWER_RADIO[e.type],`${HERO[e.type].name}: ${HERO[e.type].power}!`); break;
       case 'duo': callOut(e.name.toUpperCase()+'!',`${HERO[e.a].name} + ${HERO[e.b].name} · Friend Combo`,e.color,2.4);
         ring(e.x,e.y,e.color,220);ring(e.x,e.y,'#ffffff',140);burst(e.x,e.y,30,[e.color,'#ffffff',HERO[e.a].color,HERO[e.b].color],520,5,.7,120);
         shake=Math.max(shake,12);flash=.18;flashColor=e.color;
+        squadRadio('combo',`${HERO[e.a].name} + ${HERO[e.b].name}: Together!`);
         try{localStorage.setItem('mist-duo-used','1');}catch{} break;
       case 'fly': burst(e.x,e.y-10,18,['#bfefff','#ffffff'],300,4,.6,-200); smoke(e.x,e.y-6,4,22,.7,'170,170,180'); break;
       case 'drone': shake=Math.max(shake,5); flash=.25; flashColor='#5fd6ff'; break;
@@ -911,16 +927,6 @@ function drawParts(){
     else if(p.kind==='text'){ctx.globalAlpha=Math.min(1,a*1.6);ctx.lineWidth=5;ctx.strokeStyle='#0a0f1a';ctx.font=`900 ${p.size}px system-ui`;ctx.textAlign='center';ctx.strokeText(p.text,p.x,p.y);ctx.fillStyle=p.color;ctx.fillText(p.text,p.x,p.y);}
   }
   ctx.globalAlpha=1;
-}
-function drawBubbles(){
-  bubbles=bubbles.filter(b=>b.until>game.t);
-  for(const b of bubbles){
-    ctx.font='750 17px system-ui';const w=ctx.measureText(b.text).width+22;
-    ctx.save();ctx.globalAlpha=Math.min(1,(b.until-game.t)*3);
-    box(b.x-w/2,b.y-18,w,32,'#f6f2e8','#1a2233');
-    ctx.fillStyle='#f6f2e8';ctx.beginPath();ctx.moveTo(b.x-6,b.y+13);ctx.lineTo(b.x+6,b.y+13);ctx.lineTo(b.x,b.y+24);ctx.fill();
-    text(b.text,b.x,b.y-1,17,'#1a2233','center',800);ctx.restore();
-  }
 }
 let callout=null;
 function placeName(g){return g.lvl?ZONES[g.lvl.zone].name:placeFor(g.date??date).name;}
@@ -1062,7 +1068,7 @@ function drawLaneLines(view){
     const spans=hall&&lane<2?[[GRID-16,GRID+104],[W-144,W-24]]:[[GRID-16,W-24]];
     for(const [left,right] of spans){
       line(left,y,right,y,'#08131bd9',8);
-      line(left,y,right,y,'#d4e9efad',4);
+      line(left,y,right,y,'#e0f1f1ce',5);
     }
   }
   ctx.setLineDash([]);
@@ -1230,7 +1236,7 @@ function drawField(attract,season){
     line(effect.x,effect.y,effect.targetX,effect.targetY,effect.color,effect.width);
     ctx.restore();
   }
-  drawParts();sceneFront(ctx,game.arenaId,ms,season,game);drawBolts();drawBubbles();
+  drawParts();sceneFront(ctx,game.arenaId,ms,season,game);drawBolts();
   ctx.restore();
   if(flash>0&&!reducedMotion.matches){ctx.save();ctx.globalAlpha=Math.min(.6,flash);ctx.fillStyle=flashColor;ctx.fillRect(0,0,W,H);ctx.restore();}
   if(attract)return;
@@ -1254,6 +1260,10 @@ function drawField(attract,season){
   else if(game.bannerUntil>ms&&game.banner&&!callout&&!currentWarning(ms)){const off=by('prof-game').hidden?0:230;box(300+off,134,1000-off*1.2,47,'#102033da','#607596');text(game.banner,W/2+off*.4,157,off?20:24,'#fff1ba','center',750);}
 }
 const compact=matchMedia('(max-width: 650px)');
+const radioCaption=document.createElement('p');
+radioCaption.className='radio-caption';
+radioCaption.setAttribute('role','status');
+by('touch-cards').after(radioCaption);
 const touchHints=document.createElement('div'), touchAlert=document.createElement('p'), touchCombos=document.createElement('div');
 touchAlert.className='touch-tactic';
 touchAlert.setAttribute('role','status');
@@ -1376,10 +1386,23 @@ function frameLoop(now){
   if(game){handleEvents();updateFx(real*(slow>0?.4:1));}
   else {demo=null;if(!by('menu').hidden){laneTick(real);menuFx(real);}} // the menu: today's arena, plus the little battle at the bottom
   if(game?.status==='play'){
+    if(game.t>=0&&!said.opening){
+      said.opening=true;
+      const [clip,message]=openingRadio(game);
+      sfx('go');
+      squadRadio(clip,message,true);
+    }
+    if(game.heroes.length&&game.t>=14&&!said.hold&&game.t>=radioUntil){
+      said.hold=true;
+      squadRadio('hold','Squad: We can hold them!');
+    }
+    if(game.heroes.length&&game.t>=27&&!said.powerUp&&game.t>=radioUntil){
+      said.powerUp=true;
+      squadRadio('powerUp','Squad: Everyone, power up!');
+    }
     if(game.mode==='drill'){
       const second=Math.ceil(-game.t);
       if(game.t<0&&said.countdown!==second){said.countdown=second;sfx('countdown',{second});}
-      if(game.t>=0&&!said.go){said.go=true;sfx('go');}
       const left=Math.ceil(game.duration-game.t);
       if(game.endAt===null&&left<=5&&left>0&&said.timer!==left){said.timer=left;sfx('timer',{second:left});}
     }
