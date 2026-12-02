@@ -101,3 +101,11 @@ Project layout:
 - Battle music: "Battle Theme A" by cynicmusic (CC0, OpenGameArt.org).
 - Zone and stage themes (`track-*.mp3`: plaza, night, rooftop, lake, lab, final wave): original, synthesized for this game. The music changes with the arena or campus zone, with the Drill's twist stage and daily Level 2, and switches to the final-wave theme for final waves and bosses.
 - The menu and each Drill stage use an original synthesized score with a shared melody and more percussion as the waves escalate. Campaign and Full Daily Defense keep their arena themes.
+
+### Playtest the submission flow
+
+Open the Reddit demo post on desktop and in the mobile app. Start the Daily Drill from the cover and check that the result lands on the daily leaderboard. Open Campus Missions to try Monpura Rescue and Library Signal Lock. Practice runs can be replayed and store a personal best for the same layout on the device. In a second Reddit account, verify that the same UTC challenge appears, the tactical vote is shared, and the result comment points to the demo thread.
+
+### Standalone browser build
+
+Run `npm run build:web` and serve `dist/web` over HTTP. For an itch.io HTML upload, zip the contents of `dist/web` with `index.html` at the archive root. The standalone build keeps campaign and practice records on the device. Shared scores, votes, and result comments are available in the Reddit build.

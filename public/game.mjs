@@ -1,3 +1,4 @@
+import {practiceBest, recordPractice} from './practice.mjs';
 import {BADGES, loadBadges, awardBadges} from './badges.mjs';
 import {Defense, HERO, ENEMY, STONES, stoneColor, W, H, ROAD, ROW, GRID, COL, foot, center, COLS, utcDay, TWISTS, twistIndex, twistsFor, squadFor, ARENAS, arenaIndex, SHADE, JET, DIVER, SHIELD, DRILL_STAGE_NAMES} from './engine.mjs';
 import {CampusMission, campaignMissions, dailyMissionFor, missions} from './missions.mjs';
@@ -247,7 +248,8 @@ function displayDate(){
   renderCommunity();
   refreshBriefing(date,now);
   const drill=missions[dailyMissionFor(date)];
-  by('drill').lastChild.textContent=drill?' Play '+drill.name:' Play the 60-second Drill';
+  by('drill').lastChild.textContent=' Play '+(drill?.name??'Hold the Gate');
+  by('drill').setAttribute('aria-describedby','drill-objective');
   by('drill').setAttribute('aria-label',`60-second Daily Drill · ${drill?.name??'Hold the Gate'}`);
   by('arena-card').querySelector('.cond-label').textContent='Full Defense arena';
   by('twist-label').textContent=tw2?'Full Defense · double twist':'Full Defense twist';
@@ -352,6 +354,7 @@ function show(id){
   by('briefing').hidden=id!=='menu';
   by('touch').hidden=Boolean(id);
   by('coach').hidden=Boolean(id || !game || coached);
+  nextOperation.hidden=!(id==='result'&&dispatch?.practice&&dispatch.result?.won&&nextPracticeId(dispatch.id));
 }
 // ---------------------------------------------------------------- how to play + student powers
 const POWERS=[
@@ -523,7 +526,10 @@ function finishDispatch(run){
   by('replay').textContent=result.won?'Replay':'Try again';
   by('home').textContent=level||run.practice?'Campaign map':'Main menu';
   by('copy-status').textContent='';
-  by('result-next').textContent='';
+  const practice=run.practice?recordPractice({id:run.id,variant:run.variant,duration:60},result):null;
+  by('result-next').textContent=practice?.best!=null
+    ?`${practice.personalBest?'New personal best':'Personal best for this layout'} · ${practice.best}s`
+    :'';
   by('share').hidden=!daily;
   by('comment').hidden=!daily||!reddit;by('comment').disabled=false;
   by('discuss').hidden=!daily||!redditPost||!window.mistReddit;
@@ -587,26 +593,52 @@ function renderCampaign(){
       <p class="zone-unlock">${open?'Unlocks':'Locked'} · ${esc2(z.unlock)}</p></div>`;
   }).join('');
   by('zones').querySelectorAll('.lvl').forEach(b=>b.onclick=()=>launch('level',+b.dataset.level));
-  const st=totalStars(p);by('practice-info').textContent=`${LEVELS.length} levels · ★ ${st}/${LEVELS.length*3}`;
+  const st=totalStars(p);by('practice-info').textContent=`Practice missions · ★ ${st}/${LEVELS.length*3}`;
 }
 const rehearsal=document.createElement('div');
 rehearsal.className='rehearsal';
 rehearsal.setAttribute('aria-label','Practice campus missions');
+const practiceOrder=['rescue','sprint','hall','archive','restore','contain'];
+const nextPracticeId=id=>practiceOrder[practiceOrder.indexOf(id)+1];
+const nextOperation=document.createElement('button');
+nextOperation.type='button';nextOperation.textContent='Next mission';nextOperation.hidden=true;
+nextOperation.onclick=()=>{
+  const id=dispatch?.practice&&nextPracticeId(dispatch.id);
+  if(id)openDispatch(id,dispatch.date,null,true);
+};
+by('next-level').after(nextOperation);
 const operationCategories={sprint:'Arcade',rescue:'Rescue',restore:'Grid repair',hall:'Stealth',archive:'Puzzle',contain:'Boss control'};
-for(const [id,info] of Object.entries(missions)){
+for(const id of practiceOrder){
+  const info=missions[id];
   const button=document.createElement('button');
   button.type='button';button.className='operation-card';
   button.setAttribute('aria-label',info.name);
   button.innerHTML=`<span class="operation-scene" aria-hidden="true"><img src="./assets/${info.art}.webp" alt="" loading="lazy" decoding="async"></span>
-    <span class="operation-copy"><small>${operationCategories[id]} · ${esc2(info.arena)}</small><strong>${esc2(info.name)}</strong><span>${esc2(info.goal)}</span></span>`;
+    <span class="operation-copy"><small>${operationCategories[id]} · ${esc2(info.arena)}</small><strong>${esc2(info.name)}</strong><span>${esc2(info.goal)}</span><span class="operation-best" hidden></span></span>`;
+  button.dataset.practice=id;
   button.onclick=()=>openDispatch(id,date,null,true);
   rehearsal.append(button);
 }
 const rehearsalTitle=document.createElement('h3');
 rehearsalTitle.className='operation-title';
 rehearsalTitle.textContent='Practice a mission';
-by('endless').before(rehearsalTitle,rehearsal);
-function openCampaign(){profGame.stop();by('prof-game').hidden=true;game=null;renderCampaign();show('campaign');sound();}
+const levelsTitle=document.createElement('h3');
+levelsTitle.className='operation-title';
+levelsTitle.textContent='Campaign levels';
+by('zones').before(rehearsalTitle,rehearsal,levelsTitle);
+function openCampaign(){
+  profGame.stop();by('prof-game').hidden=true;game=null;renderCampaign();
+  for(const card of rehearsal.children){
+    const {id,variant}=new CampusMission(card.dataset.practice,date);
+    const best=practiceBest({id,variant,duration:60}), badge=card.querySelector('.operation-best');
+    badge.hidden=best===null;
+    badge.textContent=best===null?'':`Best for this layout · ${best}s`;
+  }
+  show('campaign');
+  by('campaign').scrollTop=0;
+  by('campaign-back').focus({preventScroll:true});
+  sound();
+}
 by('practice').onclick=event=>window.mistReddit&&!launchMode?window.mistReddit.expand(event,'campaign'):openCampaign();
 by('campaign-back').onclick=()=>{show('menu');displayDate();sound();};
 by('endless').onclick=()=>launch('classic');

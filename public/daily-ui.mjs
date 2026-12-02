@@ -102,7 +102,7 @@ async function loadLeaders() {
 }
 
 export function refreshBriefing(date, now) {
-  by('drill-objective').textContent = '🎯 ' + (missions[dailyMissionFor(date)]?.goal ?? 'Hold the Gate · ' + drillObjectiveFor(date).title);
+  by('drill-objective').textContent = '60 seconds · ' + (missions[dailyMissionFor(date)]?.goal ?? drillObjectiveFor(date).title);
   by('menu-objective').textContent = '🎯 Full Defense objective: ' + objectiveFor(date).title;
   const current = history[date];
   by('drill-progress').textContent = current?.drillBest === undefined

@@ -434,7 +434,7 @@ h1,h2,p{margin:0 0 .6em}h1{font-size:clamp(1.75rem,6.5vw,5rem);line-height:1.04;
 @media (prefers-reduced-motion:reduce){.frame:has(#menu:not([hidden])) canvas{animation:none}}
 
 /* ==== COVER v6: quiet, dark, intriguing. One message, one button, a horde waiting in the dark. ==== */
-.ticker,.menu-orbs,.menu-prof,.menu-stage,#drill-objective{display:none!important}
+.ticker,.menu-orbs,.menu-prof,.menu-stage{display:none!important}
 .frame:has(#menu:not([hidden])) .music-hint{top:10px}
 .frame:has(#menu:not([hidden])) canvas{filter:saturate(1.05) brightness(.8) contrast(1.08)}
 #menu{justify-content:flex-start;padding-top:clamp(14px,4vw,56px);
@@ -707,3 +707,7 @@ h1,h2,p{margin:0 0 .6em}h1{font-size:clamp(1.75rem,6.5vw,5rem);line-height:1.04;
 .operation-copy { display:grid; gap:4px; padding:8px 10px 10px; color:#eff5ff; }
 .operation-copy small { font-size:.67rem; color:#abe4e6; }
 .operation-copy > span { font-size:.77rem; line-height:1.35; color:#c6d4e7; }
+
+#menu #drill-objective { margin:0; max-width:min(90%, 490px); color:#fff1c3; font-size:clamp(.79rem, 1.35vw, .96rem); line-height:1.28; background:#091527dc; border:1px solid #e3b86d5c; border-radius:10px; padding:6px 10px }
+.operation-copy .operation-best:not([hidden]) { color:#d3f1aa; font-weight:800; }
+#result-next:not(:empty) { display:block; }
