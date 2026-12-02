@@ -250,8 +250,7 @@ export function back(ctx, arena, t, season, game, map, painted = false) {
     light(ctx, W / 2, 90, 420, `rgba(60,220,255,${.22 + .08 * Math.sin(t * 2.2)})`);
     ctx.restore();
   } else if (arena === 4) { // Winter Fog
-    grade(ctx, 'multiply', '#c4cfdc');
-    grade(ctx, 'screen', 'rgba(170,186,206,.3)');
+    grade(ctx, 'multiply', '#e9edf3');
     sun(ctx, 1260, 70, 24, 'rgba(250,250,245,.7)', 'rgba(220,226,235,.2)');
   }
 }
@@ -319,7 +318,7 @@ export function front(ctx, arena, t, season, game, calm = false) {
     ctx.restore();
     vignette(ctx, .5, '0,10,18');
   } else if (arena === 4) {
-    const top = ROAD - 70, height = H - top, fw = W / 2, fh = Math.round(height / 2); // fog drawn at half size, then scaled up
+    const top = ROAD + 30, height = H - top, fw = W / 2, fh = Math.round(height / 2); // fog drawn at half size, then scaled up
     fogLayer ??= document.createElement('canvas');
     if (fogLayer.width !== fw) { fogLayer.width = fw; fogLayer.height = fh; }
     const g = fogLayer.getContext('2d');
@@ -332,10 +331,10 @@ export function front(ctx, arena, t, season, game, calm = false) {
     g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(196,208,224,.55)'; g.fillRect(0, 0, fw, fh); // cool grey tint
     g.globalCompositeOperation = 'destination-in'; // thick on the far half of the road, clear near the gate
     const mask = g.createLinearGradient(0, 0, fw, 0);
-    mask.addColorStop(0, 'rgba(0,0,0,.05)'); mask.addColorStop(.45, 'rgba(0,0,0,.14)'); mask.addColorStop(.6, 'rgba(0,0,0,.62)'); mask.addColorStop(1, 'rgba(0,0,0,.88)');
+    mask.addColorStop(0, 'rgba(0,0,0,.05)'); mask.addColorStop(.45, 'rgba(0,0,0,.14)'); mask.addColorStop(.6, 'rgba(0,0,0,.21)'); mask.addColorStop(1, 'rgba(0,0,0,.39)');
     g.fillStyle = mask; g.fillRect(0, 0, fw, fh);
     ctx.drawImage(fogLayer, 0, top, W, height);
     if (game) eyes(ctx, game, .85);
-    vignette(ctx, .28, '200,210,225');
+
   }
 }

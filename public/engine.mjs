@@ -216,7 +216,9 @@ export class Defense {
   // Energy cores rise out of the campus power grid under the floor (or drop from destroyed robots).
   orb(type,x,start=null,landing=null) {
     const lucky=this.tw(11)&&this.orbRandom()<.2, land=landing??(ROAD+30+this.orbRandom()*(ROW*5-60));
-    this.orbs.push({type,x,y:start??land,land,born:this.t,life:this.arenaId===2?6:9,collect:0,lucky});
+    const rise=start===null;
+    const origin=rise?land+45:start??land;
+    this.orbs.push({type,x,y:origin,origin,land,rise,born:this.t,life:this.arenaId===2?6:9,collect:0,lucky});
   }
   cardBlock(type) {
     const spec=HERO[type];
@@ -463,7 +465,7 @@ export class Defense {
   collect(o) {if(!o.collect){o.collect=.0001;o.fromX=o.x;o.fromY=o.y;}}
   click(x,y,orbRadius=36) {
     if(this.status!=='play'||this.t<0)return;
-    const o=this.orbs.find(o=>!o.collect&&Math.hypot(o.x-x,o.y-y)<orbRadius);
+    const o=this.orbs.find(o=>!o.collect&&(!o.rise||this.t-o.born>=.18)&&Math.hypot(o.x-x,o.y-y)<orbRadius);
     if(o){this.collect(o);return;}
     const s=this.stones.find(s=>s.life>0&&Math.hypot(s.x-x,s.y-y)<35);
     if(s){this.useStone(s);return;}
@@ -799,9 +801,15 @@ export class Defense {
       if(o.collect){
         o.collect+=dt/.5;
         const p=Math.min(1,o.collect**2);
-        o.x=o.fromX+((o.type?194:56)-o.fromX)*p;o.y=o.fromY+(52-o.fromY)*p;
+        o.x=o.fromX+((o.type?310:220)-o.fromX)*p;o.y=o.fromY+(H+20-o.fromY)*p;
         if(o.collect>=1){o.life=0;this.energy[o.type]+=this.orbValue*(o.lucky?3:1);this.ev(o.lucky?'lucky':'orb',{type:o.type,x:o.x,y:o.y});}
-      }else if(o.y<o.land)o.y=Math.min(o.land,o.y+120*dt);else o.life-=dt;
+      }else if(o.rise&&this.t-o.born<.76){
+        const rise=Math.max(0,(this.t-o.born-.18)/.58);
+        o.y=o.land+(o.origin-o.land)*(1-rise)**3;
+      }else{
+        o.y=o.y<o.land?Math.min(o.land,o.y+120*dt):o.land;
+        if(o.y===o.land)o.life-=dt;
+      }
     }
     this.orbs=this.orbs.filter(o=>o.life>0);
     this.stones.forEach(s=>s.life-=dt);this.stones=this.stones.filter(s=>s.life>0);

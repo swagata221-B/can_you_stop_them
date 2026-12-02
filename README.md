@@ -105,7 +105,7 @@ Project layout:
 - Title font: Russo One by Jovanny Lemonad (SIL Open Font License, see public/assets/RussoOne-OFL.txt).
 - Background art upscaled 2× with the EDSR super-resolution model.
 - Battle music: "Battle Theme A" by cynicmusic (CC0, OpenGameArt.org).
-- Zone and stage themes (`track-*.mp3`: plaza, night, rooftop, lake, lab, final wave): original, synthesized for this game. The music changes with the arena or campus zone, with the Drill's twist stage and daily Level 2, and switches to the final-wave theme for final waves and bosses.
+- Zone and stage themes (`track-*.mp3`: plaza, night, rooftop, lake, lab, final wave): original, synthesized for this game. Daily combat uses an original drum-and-bass pulse that adds a lead melody at the twist and heavier drums at the final assault. Campaign and other arena themes have their own tracks.
 - The menu and each Drill stage use an original synthesized score with a shared melody and more percussion as the waves escalate. Campaign and Full Daily Defense keep their arena themes.
 
 The six expanded Daily backdrops are AI-assisted illustrations. Faculty Towers draws on the visible forms in [Wikimedia Commons’ MIST campus photographs](https://commons.wikimedia.org/wiki/Category:Military_Institute_of_Science_and_Technology). Other scenes are artistic interpretations of campus surroundings in Mirpur.

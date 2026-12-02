@@ -807,3 +807,60 @@ body.sideways-on{overflow:hidden}
 .dispatch-message{background:#050b18a0}
 .dispatch-lane.watched{background:linear-gradient(90deg,#ff3a2a00,#ff3a2a26)!important}
 .sprint-field .lane-tap[aria-pressed="true"]{background:linear-gradient(90deg,#4fe08a26,#4fe08a00)!important}
+
+/* Keep the board and its controls in the same viewport while a round is active. */
+body.battle-active { overflow: hidden; }
+.battle-active main {
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 6px;
+  padding: 6px;
+}
+.battle-active .toolbar { margin: 0; min-height: 36px; }
+.battle-active main > details { display: none; }
+.battle-active .frame { min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr); }
+.battle-active .battlefield { container-type: size; min-width: 0; min-height: 0; display: grid; place-items: center; }
+.battle-active #field { width: min(100cqw, 177.778cqh); height: auto; }
+.battle-active #touch {
+  display: block;
+  margin: 0;
+  padding: 6px;
+  min-width: 0;
+  border: 1px solid #3d526e;
+  border-radius: 8px;
+  background: #101c2c;
+}
+.battle-active .rotate-hint { display: none; }
+.battle-active .touch-status { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin-bottom: 5px; }
+.battle-active #touch-stats { flex: 1 1 180px; min-width: 0; font-size: .83rem; color: var(--amber); }
+.battle-active .touch-status button { min-height: 32px; padding: 2px 7px; font-size: .76rem; }
+.battle-active .touch-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(95px, 30%), 1fr)); gap: 5px; }
+.battle-active .touch-cards button {
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 3px;
+  font-size: .81rem;
+  line-height: 1.1;
+  border-top: 2px solid var(--student-color);
+}
+.battle-active .touch-cards img { width: 26px; height: 28px; object-fit: contain; }
+.battle-active .touch-tactic { margin: 4px 0 0; font-size: .78rem; color: #ffe0b7; }
+.battle-active .touch-combos { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
+.battle-active .touch-combos button { padding: 4px 8px; min-height: 34px; font-size: .76rem; border-color: #8fecca; }
+.battle-active #touch .friend-card { border-color: #8fecca; }
+.battle-active #touch [aria-pressed="true"] { border-color: var(--amber); background: #624820; color: #fff3d4; }
+.battle-active .frame.sideways { grid-template-rows: minmax(0, 1fr) auto; }
+.battle-active .frame.sideways .battlefield { width: 100%; height: 100%; }
+.battle-active .frame.sideways #touch { max-width: calc(100% - 48px); width: 100%; overflow: auto; max-height: 33dvw; }
+@media (orientation: portrait) {
+  .battle-active:not(.sideways-on) main { grid-template-rows: auto auto auto; align-content: center; }
+  .battle-active:not(.sideways-on) .battlefield { container-type: normal; }
+  .battle-active:not(.sideways-on) #field { width: 100%; }
+}
+@media (max-height: 460px) and (orientation: landscape) {
+  .battle-active #touch { max-height: 34dvh; overflow: auto; }
+}

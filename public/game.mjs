@@ -1,5 +1,5 @@
 import {BADGES, loadBadges, awardBadges} from './badges.mjs';
-import {Defense, HERO, ENEMY, STONES, stoneColor, W, H, ROAD, ROW, GRID, COL, foot, center, COLS, utcDay, TWISTS, twistIndex, twistsFor, squadFor, ARENAS, arenaIndex, SHADE, JET, DIVER, SHIELD, DRILL_STAGE_NAMES} from './engine.mjs';
+import {Defense, HERO, ENEMY, STONES, stoneColor, W, H, ROAD, ROW, GRID, COL, foot, center, COLS, utcDay, TWISTS, twistIndex, twistsFor, squadFor, ARENAS, arenaIndex, SHADE, JET, DIVER, SHIELD} from './engine.mjs';
 import {CampusMission, campaignMissions, missionBriefs, missions, opKinds} from './missions.mjs';
 import {createMissionPanel} from './mission-ui.mjs';
 import {ZONES, LEVELS, loadProgress, saveStars, isUnlocked, totalStars} from './campaign.mjs';
@@ -252,13 +252,18 @@ displayDate();
 setInterval(displayDate,30_000);
 
 const frame=canvas.parentElement;
+const battlefield=document.createElement('div');
+battlefield.className='battlefield';
+canvas.before(battlefield);battlefield.append(canvas);
+const dock=by('touch'),dockHome=document.createComment('battle controls');
+dock.before(dockHome);dock.append(by('coach'));
 by('expand').hidden=reddit||!frame.requestFullscreen;
 by('expand').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen?.();else frame.requestFullscreen?.().catch(()=>{});};
 // Big board: on a phone held upright the 16:9 field is tiny, so the whole game frame can turn sideways to fill the screen
 // (works even where the app locks the screen to portrait). Turn the phone to play.
 const portraitPhone=matchMedia('(pointer:coarse) and (orientation:portrait) and (max-width:700px)');
 let sideways=false;
-function setSideways(on){sideways=on;frame.classList.toggle('sideways',on);document.body.classList.toggle('sideways-on',on);by('sideways').setAttribute('aria-pressed',String(on));fitCanvas();}
+function setSideways(on){sideways=on;frame.classList.toggle('sideways',on);document.body.classList.toggle('sideways-on',on);by('sideways').setAttribute('aria-pressed',String(on));if(on)frame.append(dock);else dockHome.after(dock);fitCanvas();}
 function syncSideways(){by('sideways').hidden=!portraitPhone.matches;if(sideways&&!portraitPhone.matches)setSideways(false);}
 by('sideways').onclick=()=>setSideways(!sideways);by('sideways-hint').onclick=()=>setSideways(true);by('sideways-exit').onclick=()=>setSideways(false);
 portraitPhone.addEventListener?.('change',syncSideways);syncSideways();
@@ -282,6 +287,7 @@ function track(name){
 function battleTrack(g){
   if(g.mode==='drill')return g.stage>=3?'assault':g.stage===2?'twist':'scouts';
   if(g.lvl){if(g.enemies.some(v=>v.type===6&&v.dead===undefined)||g.lvl.boss&&g.t>=g.lvl.boss)return 'final';return ZONE_MUSIC[ZONES[g.lvl.zone].id]??'plaza';}
+  if(g.mode==='daily')return g.bossShown?'assault':g.level===2?'twist':'scouts';
   if(g.bossShown)return 'final';
   const base=ARENA_MUSIC[g.arenaId]??'battle';return g.level===2?NEXT_MUSIC[base]:base;
 }
@@ -343,7 +349,8 @@ function show(id){
   for(const panel of panels)by(panel).hidden=panel!==id;
   by('briefing').hidden=id!=='menu';
   if(id==='result')by('prof-result').hidden=true;
-  by('touch').hidden=Boolean(id);
+  document.body.classList.toggle('battle-active',!id&&Boolean(game));
+  by('touch').hidden=Boolean(id)||!game;
   by('coach').hidden=Boolean(id || !game || coached);
 }
 // ---------------------------------------------------------------- how to play + student powers
@@ -977,7 +984,7 @@ let scale=1, maxScale=2, slowFrames=0;
 function fitCanvas(){
   const cw=canvas.clientWidth;
   if(!cw)return;
-  const want=Math.min(maxScale,Math.max(1,Math.round(cw*(window.devicePixelRatio||1)/W*4)/4));
+  const want=Math.min(maxScale,Math.max(1,Math.ceil(cw*(window.devicePixelRatio||1)/W*4)/4));
   if(want!==scale||canvas.width!==Math.round(W*want)){scale=want;canvas.width=Math.round(W*want);canvas.height=Math.round(H*want);}
 }
 if(window.ResizeObserver)new ResizeObserver(fitCanvas).observe(canvas);
@@ -1019,9 +1026,9 @@ function render(){
     ctx.drawImage(map,0,0,w,curb,0,0,W,ROAD);
     ctx.drawImage(map,0,curb,w,h-curb,0,ROAD,W,H-ROAD);
   }else if(map.naturalWidth)drawCover(map);
-  drawLaneLines(view);
   const arena=view?view.arenaId:arenaIndex(date), season=seasonOf(date), clock=view?view.t:performance.now()/1000;
   sceneBack(ctx,arena,clock,season,view,map,Boolean(painted));
+  if(game)drawLaneLines(game);
   if(!view){sceneFront(ctx,arena,clock,season,null,true);return;} // calm: lighter weather behind the menu
   const real=game;game=view; // the demo battle is drawn with the same code as a real game
   try{drawField(!real,season);}finally{game=real;}
@@ -1046,62 +1053,29 @@ function drawCover(img){
   const k=Math.max(W/img.naturalWidth,H/img.naturalHeight),w=img.naturalWidth*k,h=img.naturalHeight*k;
   ctx.drawImage(img,(W-w)/2,(H-h)/2,w,h);
 }
-// campaign tiles: skylights you can't build on, water lanes with rafts, conveyor belts
-// the painted backgrounds have no lane markings, so the game draws them
-// Lane markings drawn to suit each painted background: a lawn on the football field, road paint on the plaza,
-// flagstones in the library, safety paint on the rooftop, a glowing grid in the lab, rope lines on the lake.
-const LANE_STYLE={
-  'central-library':{a:'rgba(255,200,120,.05)',mark:'rgba(255,214,140,.5)',line:'rgba(255,220,170,.35)',lw:3,dash:null},
-  'mist-field':{a:'rgba(255,255,255,.04)',mark:'rgba(255,255,255,.5)',line:'rgba(255,255,255,.55)',lw:3,dash:null},
-  zone1:{a:'rgba(0,0,0,.1)',mark:'rgba(255,214,90,.55)',line:'rgba(245,245,235,.7)',lw:5,dash:[44,30]},
-  zone1burn:{a:'rgba(0,0,0,.12)',mark:'rgba(255,170,110,.55)',line:'rgba(255,220,180,.6)',lw:5,dash:[44,30]},
-  'osmany-hall':{a:'rgba(255,220,160,.05)',mark:'rgba(255,214,140,.45)',line:'rgba(0,0,0,.5)',lw:4,dash:null},
-  zone3:{a:'rgba(0,0,0,.05)',mark:'rgba(60,70,90,.45)',line:'rgba(240,190,40,.75)',lw:5,dash:null},
-  zone5:{a:'rgba(60,200,255,.05)',mark:'rgba(90,220,255,.6)',line:'rgba(90,220,255,.55)',lw:2,dash:null,glow:true},
-  zone4:{a:null,line:'rgba(230,210,160,.55)',lw:3,dash:[6,8]},
-};
 function drawLaneLines(view){
-  const st=LANE_STYLE[artFor(view)]||{a:'rgba(255,255,255,.04)',mark:'rgba(255,255,255,.3)',line:'rgba(255,255,255,.2)',lw:2,dash:null};
-  const top=ROAD;
-  // The MIST pictures stay clean: the squares only show while you are placing a student (or selling).
-  const placing=view&&view===game&&(game.selected!==null||game.sell);
-  if(!placing){drawSignposts(view);return;}
   ctx.save();
-  // MIST deployment markers: corner brackets on every build square (no checkerboard)
-  if(st.a){ctx.strokeStyle=st.mark||'rgba(255,255,255,.28)';ctx.lineWidth=3;ctx.lineCap='round';
+  ctx.setLineDash([24,16]);ctx.lineCap='round';
+  for(let lane=0;lane<=5;lane++){
+    const y=ROAD+lane*ROW;
+    line(GRID-16,y,W-24,y,'#08131bd9',8);
+    line(GRID-16,y,W-24,y,'#d4e9efad',4);
+  }
+  ctx.setLineDash([]);
+  if(view.selected!==null){
     for(let lane=0;lane<5;lane++)for(let col=0;col<COLS;col++){
-      const x0=GRID+col*COL+12,y0=top+lane*ROW+12,x1=x0+COL-24,y1=y0+ROW-24,k=16;
-      ctx.fillStyle=st.a;ctx.beginPath();ctx.roundRect(x0,y0,x1-x0,y1-y0,12);ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(x0,y0+k);ctx.lineTo(x0,y0);ctx.lineTo(x0+k,y0);ctx.moveTo(x1-k,y0);ctx.lineTo(x1,y0);ctx.lineTo(x1,y0+k);
-      ctx.moveTo(x1,y1-k);ctx.lineTo(x1,y1);ctx.lineTo(x1-k,y1);ctx.moveTo(x0+k,y1);ctx.lineTo(x0,y1);ctx.lineTo(x0,y1-k);ctx.stroke();
-    }}
-  const friend=view.selectedFriend();
-  if(friend){
-    for(const tile of view.friendTiles(friend.type)){
-      const lane=Math.floor(tile/COLS),col=tile%COLS;
-      box(GRID+col*COL+9,ROAD+lane*ROW+9,COL-18,ROW-18,friend.combo.color+'35',friend.combo.color);
-      text('🤝',center(col),ROAD+lane*ROW+63,33,'#fff','center');
+      if(!view.canBuild(lane,col)||view.heroes.some(h=>h.lane===lane&&h.col===col))continue;
+      box(GRID+col*COL+8,ROAD+lane*ROW+8,COL-16,ROW-16,'#10233134','#a8d5e29c');
     }
   }
-  ctx.restore();drawSignposts(view);
-}
-function drawSignposts(view){
-  const top=ROAD;ctx.save();
-  const names=view?.lvl?LANE_NAMES[artFor(view)]||LANE_NAMES.zone1:placeFor(view?.date??date).lanes; // signposts: which part of campus each lane is
-  ctx.font='800 13px system-ui';ctx.textBaseline='middle';
-  names.forEach((name,l)=>{const y=top+l*ROW+16,w=ctx.measureText(name).width+30;
-    ctx.fillStyle='rgba(10,18,32,.82)';ctx.beginPath();ctx.roundRect(8,y-11,w,22,6);ctx.fill();
-    ctx.strokeStyle='rgba(255,214,90,.6)';ctx.lineWidth=1.5;ctx.stroke();
-    ctx.fillStyle='#ffd65a';ctx.textAlign='left';ctx.fillText(String(l+1),15,y+1);ctx.fillStyle='#e8f0ff';ctx.fillText(name,28,y+1);});
+  const friend=view.selectedFriend();
+  if(friend)for(const tile of view.friendTiles(friend.type)){
+    const lane=Math.floor(tile/COLS),col=tile%COLS;
+    box(GRID+col*COL+8,ROAD+lane*ROW+8,COL-16,ROW-16,friend.combo.color+'55',friend.combo.color);
+    text('🤝',center(col),ROAD+lane*ROW+63,33,'#fff','center');
+  }
   ctx.restore();
 }
-const LANE_NAMES={
-  zone1:['Tower A','Plaza Steps','Main Walk','Flag Court','Tower B'],zone1burn:['Tower A','Plaza Steps','Main Walk','Flag Court','Tower B'],
-  'osmany-hall':['Hall Entrance','Stair Landing','Dining Hall','Reading Room','Common Room'],zone3:['Helipad','Skybridge','Roof Deck','Water Tank','Antenna'],
-  zone4:['North Bank','Jetty','Lake Path','Boat Dock','South Bank'],zone5:['Bay 1','Bay 2','Core Line','Bay 4','Bay 5'],
-  'mist-field':['North Goal','Left Wing','Centre Field','Right Wing','South Goal'],
-};
 function drawZoneTiles(ms){
   if(!game.lvl)return;
   const lake=ZONES[game.lvl.zone].id==='field'&&zoneArt.zone4?.naturalWidth;
@@ -1213,13 +1187,27 @@ function drawField(attract,season){
   }
   for(const s of game.shots)image('shot'+s.type,s.x,s.y+12,s.type===2?36:30);
   for(const s of game.enemyShots){glow(s.x,s.y,s.color+'93',20);line(s.x,s.y,s.x+18,s.y,s.color,5);}
-  for(const o of game.orbs){const age=Math.max(0,game.t-(o.born??-9)),rise=Math.min(1,age*4),size=(o.collect?36:43+Math.sin(ms*5+o.x)*2)*(.3+.7*rise);
-    if(age<.5&&!o.collect){ctx.save();ctx.globalAlpha=1-age*2;ctx.strokeStyle=o.type?'#7fe8ff':'#d48bff';ctx.lineWidth=3; // pops up out of the campus power grid
-      ctx.beginPath();ctx.ellipse(o.x,o.land+18,20+age*90,6+age*22,0,0,Math.PI*2);ctx.stroke();
-      const g=ctx.createLinearGradient(0,o.land+18,0,o.land-90);g.addColorStop(0,o.type?'rgba(120,230,255,.5)':'rgba(210,140,255,.5)');g.addColorStop(1,'rgba(255,255,255,0)');
-      ctx.fillStyle=g;ctx.fillRect(o.x-10,o.land-90,20,108);ctx.restore();}
-    if(o.lucky){glow(o.x,o.y,'#ffd54aa8',size*1.5);ctx.save();ctx.filter='sepia(1) saturate(5) hue-rotate(-15deg) brightness(1.2)';image(o.type?'cyan':'purple',o.x,o.y+size/2,size*1.12);ctx.restore();if(!o.collect)text('×3',o.x+24,o.y-22,18,'#ffe066','center',900);}
-    else{glow(o.x,o.y,o.type?'#4ecfff85':'#bd58ff81',size);image(o.type?'cyan':'purple',o.x,o.y+size/2,size);}}
+  for(const o of game.orbs){
+    const age=ms-o.born, gather=Math.max(0,Math.min(1,(age-.18)/.58));
+    const color=o.lucky?'#ffdc83':o.type?'#7fe8ff':'#d48bff';
+    if(o.rise&&!o.collect&&age<.8){
+      const t=Math.min(1,age/.8);
+      ctx.save();ctx.globalAlpha=1-t;ctx.strokeStyle=color;ctx.lineWidth=4;
+      ctx.beginPath();ctx.ellipse(o.x,o.origin,14+54*t,5+16*t,0,0,Math.PI*2);ctx.stroke();
+      if(!reducedMotion.matches)for(let i=0;i<7;i++){
+        const angle=i*Math.PI*2/7+t*1.4;
+        ctx.fillStyle=color;ctx.beginPath();
+        ctx.arc(o.x+Math.cos(angle)*(12+35*t),o.origin-86*t+Math.sin(angle)*14,5*(1-t)+1,0,Math.PI*2);ctx.fill();
+      }
+      ctx.restore();
+    }
+    if(o.rise&&age<.18&&!o.collect)continue;
+    const size=o.collect?36:46*(o.rise?.45+.55*gather:1);
+    glow(o.x,o.y,color+'94',size*1.2);
+    if(o.lucky){ctx.save();ctx.filter='sepia(1) saturate(5) hue-rotate(-15deg) brightness(1.2)';}
+    image(o.type?'cyan':'purple',o.x,o.y+size/2,size);
+    if(o.lucky){ctx.restore();if(!o.collect)text('×3',o.x+24,o.y-22,18,'#ffe066','center',900);}
+  }
   for(const m of meteorMarks){ // meteor target on the ground, then the falling fireball
     const k=1-m.life/1.4;ctx.save();ctx.globalAlpha=.5+.4*Math.sin(ms*18);ctx.strokeStyle='#ff7b3a';ctx.lineWidth=3;ctx.setLineDash([10,8]);
     ctx.beginPath();ctx.ellipse(m.x,m.y-6,120*(1.15-k*.15),30,0,0,Math.PI*2);ctx.stroke();ctx.restore();
@@ -1243,7 +1231,6 @@ function drawField(attract,season){
   if(flash>0&&!reducedMotion.matches){ctx.save();ctx.globalAlpha=Math.min(.6,flash);ctx.fillStyle=flashColor;ctx.fillRect(0,0,W,H);ctx.restore();}
   if(attract)return;
   drawWarnings(ms);
-  hud();
   if(ms<0&&game.status!=='brief'&&game.mode==='drill'){
     text(Math.ceil(-ms),W/2,410,102,'#fff0bb','center',850);
     box(W/2-355,486,710,119,'#0c162bee','#75c6ed');
@@ -1262,62 +1249,6 @@ function drawField(attract,season){
   }
   else if(game.bannerUntil>ms&&game.banner&&!callout&&!currentWarning(ms)){const off=by('prof-game').hidden?0:230;box(300+off,134,1000-off*1.2,47,'#102033da','#607596');text(game.banner,W/2+off*.4,157,off?20:24,'#fff1ba','center',750);}
 }
-function hud(){
-  ctx.fillStyle='#0c1425f2';ctx.fillRect(0,0,W,113);
-  for(let i=0;i<2;i++){
-    const x=12+137*i,key=i?'cyan':'purple';
-    box(x,10,129,89,'#172238',i?'#238ab5':'#8057b5');
-    image(key,x+35,75,46);
-    text(i&&game.level===1?'–':String(game.energy[i]),x+65,52,27,'#f9fbff');
-    text(i?'CYAN':'PURPLE',x+65,80,15,i?'#7be4ff':'#c4a1ff');
-  }
-  const friend=game.selectedFriend();
-  for(let i=0;i<8;i++){
-    const x=282+i*98,spec=HERO[i], block=game.cardBlock(i);
-    const dimmed=Boolean(block)||game.t<0;
-    const selected=game.selected===i&&!dimmed;
-    box(x,10,91,89,dimmed?'#111827':selected?'#365575':'#213652',dimmed?'#405067':selected?'#c8eeff':spec.level===1?'#ab86f3':'#56c7e7');
-    ctx.save();
-    if(dimmed)ctx.globalAlpha=.38;
-    if(block==='squad')ctx.globalAlpha=.15;
-    image('hero'+i,x+48,69,50);
-    ctx.restore();
-    text(String(i+1),x+8,25,14,dimmed?'#8292a9':'#c5ddf3');
-    text(ROLE[i],x+84,22,11,dimmed?'#6f7f95':spec.color,'right',800);
-    if(!dimmed&&!selected){ctx.save();ctx.globalAlpha=.35+.25*Math.sin(game.t*5+i);ctx.strokeStyle=spec.color;ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(x-2,8,95,93,9);ctx.stroke();ctx.restore();}
-    text(spec.name,x+45,72,14,dimmed?'#a3afc1':'#f0f7ff','center');
-    if(i===game.star&&block!=='squad'&&block!=='locked'){glow(x+12,42,'#ffd54a88',22);text('★',x+12,47,20,'#ffd54a','center');}
-    const label=block==='squad'?(game.lvl?'Locked':'Off duty'):block==='locked'?`Lv 2 · ${game.cost(i)}`:block==='cooldown'?`${Math.ceil(game.cool[i])}s left`:String(game.cost(i));
-    text(label,x+45,89,15,dimmed?'#94a5bd':game.single||spec.level===1?'#e5c7ff':'#a1ecff','center');
-    if(friend?.type===i){
-      ctx.save();ctx.strokeStyle=friend.combo.color;ctx.lineWidth=3;
-      ctx.beginPath();ctx.roundRect(x,10,91,89,9);ctx.stroke();ctx.restore();
-      box(x+4,30,26,24,'#111b29',friend.combo.color);
-      text('🤝',x+17,42,15,'#fff','center');
-    }
-  }
-  box(1067,10,60,89,game.sell?'#633d35':'#192637');
-  text('SELL',1097,58,16,'#dee9f8','center');text('R',1097,81,14,'#89acc6','center');
-  if(game.mode==='drill'){
-    const st=Math.max(1,game.stage),name=st===2?game.drillTwist.name.toUpperCase():DRILL_STAGE_NAMES[st-1].toUpperCase();
-    text(`STAGE ${st}/3 · ${name}`,1140,24,16,st===3?'#ff9a8a':st===2?'#ffb3ff':'#ffe29c');
-    const p=((st-1)+(game.stageTotal?Math.min(1,game.stageKilled/game.stageTotal):0))/3;
-    bar(1140,38,212,10,game.stageClears>=3?1:p,st===3?'#ff6a5a':'#7dffa8');
-    for(let i=1;i<=3;i++)text(game.clearedStages.has(i)?'★':'☆',1140+212*i/3-(i===3?6:0),35,17,game.clearedStages.has(i)?'#ffd54a':'#ffbb78','center');
-  }else{
-  text(game.lvl?`LEVEL ${game.lvl.id} · ${game.lvl.name.toUpperCase()}`:game.level===1?'LEVEL 1 · DEFEND THE CAMPUS':'LEVEL 2 · BREAKER ARRIVES',1140,24,16,'#ffe29c');
-  bar(1140,41,212,6,game.duration===Infinity?0:Math.min(1,Math.max(0,game.t)/game.duration),'#9bebfc');
-  for(const wave of [56,102,120].filter(time=>time<game.duration))text('◆',1140+212*wave/game.duration,36,13,'#ffbb78','center');
-  }
-  box(1140,57,210,24,game.rally>=1?'#ad7542':'#26384b');
-  text('RALLY '+Math.floor(game.rally*100)+'%  ·  A',1245,69,15,'#ffdf9b','center');
-  text(game.mode==='drill'?'ROBOT KOs '+game.defenderKills:'SCORE '+game.score,1140,96,16);
-  text('🛸',1262,96,15,'#8edaff','center');game.drones.forEach((d,i)=>text(d.available?'●':'○',1280+i*16,96,14,'#8edaff','center'));
-  box(1420,15,96,83,'#17233a');
-  if(game.lvl&&(game.duration===Infinity||game.t>=game.duration)){text(game.duration===Infinity?'BOSS':'CLEAR',1468,40,16,'#ffd58e','center');text(game.duration===Infinity?'FIGHT':'ROAD',1468,70,22,'#fff','center',850);}
-  else{text('TIME',1468,40,16,'#bed4ef','center');text(format(Math.max(0,Math.ceil(game.duration-Math.max(0,game.t)))),1468,70,27,'#fff','center',850);}
-  box(1532,16,54,36,'#17233a');ctx.fillStyle='#dce9ff';ctx.fillRect(1553,27,4,14);ctx.fillRect(1561,27,4,14);
-}
 const compact=matchMedia('(max-width: 650px)');
 const touchHints=document.createElement('div'), touchAlert=document.createElement('p'), touchCombos=document.createElement('div');
 touchAlert.className='touch-tactic';
@@ -1327,10 +1258,14 @@ touchCombos.className='touch-combos';
 touchCombos.hidden=true;
 touchHints.append(touchAlert,touchCombos);
 by('touch-cards').after(touchHints);
-const touchCards=HERO.map(({name,cost},i)=>{
+const touchCards=HERO.map(({name},i)=>{
   const button=document.createElement('button');
   button.type='button';
-  button.textContent=name+' · '+cost;
+  button.style.setProperty('--student-color',HERO[i].color);
+  button.title=`${name} · ${HERO[i].power} · key ${i+1}`;
+  const portrait=document.createElement('img'),label=document.createElement('span');
+  portrait.src=url('hero'+i+'.webp');portrait.alt='';portrait.decoding='async';
+  button.append(portrait,label);
   button.onclick=()=>game?.select(i);
   by('touch-cards').append(button);
   return button;
@@ -1340,7 +1275,7 @@ by('touch-rally').onclick=()=>game?.useRally();
 by('touch-sell').onclick=()=>{game.sell=!game.sell;game.selected=null;};
 let previousTouch='', previousCombos='';
 function updateTouch(){
-  if(!compact.matches||game.status!=='play')return;
+  if(dock.hidden||!['play','brief'].includes(game.status))return;
   const block=HERO.map((_,i)=>game.cardBlock(i));
   const cooldowns=game.cool.map(Math.ceil);
   const friend=game.selectedFriend();
@@ -1368,19 +1303,22 @@ function updateTouch(){
   if(touchAlert.textContent!==hint)touchAlert.textContent=hint;
   touchAlert.hidden=!hint;
   const time=Number.isFinite(game.duration)?format(Math.max(0,Math.ceil(game.duration-Math.max(0,game.t)))):'boss';
-  const key=JSON.stringify([game.mode,game.twists,game.level,game.t<0,game.energy,game.sell,game.rally>=1,game.selected,friend?.type,block,cooldowns,time]);
+  const stage=game.mode==='drill'?Math.max(1,game.stage):game.level;
+  const drones=game.drones.filter(d=>d.available).length;
+  const points=game.mode==='drill'?game.defenderKills:game.score;
+  const key=JSON.stringify([game.mode,stage,drones,points,game.t<0,game.energy,game.sell,game.rally>=1,game.selected,friend?.type,block,cooldowns,time]);
   if(key===previousTouch)return;
   previousTouch=key;
-  by('touch-stats').textContent=`${time} · ${game.single?'Energy':'Purple'} ${game.energy[0]}${!game.single&&game.level===2?' · Cyan '+game.energy[1]:''}`;
+  by('touch-stats').textContent=`${time} · ${game.single?'Energy':'Purple'} ${game.energy[0]}${!game.single&&game.level===2?' · Cyan '+game.energy[1]:''} · ${game.mode==='drill'?'Wave':'Level'} ${stage}${game.mode==='drill'?'/3':''} · Drones ${drones}/5 · ${points} ${game.mode==='drill'?'KOs':'pts'}`;
   by('touch-rally').disabled=game.rally<1;
   by('touch-sell').setAttribute('aria-pressed',String(game.sell));
   touchCards.forEach((button,i)=>{
     const {name}=HERO[i];
     button.disabled=Boolean(block[i])||game.t<0;
     button.setAttribute('aria-pressed',String(game.selected===i&&!button.disabled));
-    button.hidden=game.mode==='drill'&&block[i]==='squad';
+    button.hidden=block[i]==='squad';
     button.classList.toggle('friend-card',friend?.type===i);
-    button.textContent=`${friend?.type===i?'🤝 ':''}${name} · ${block[i]==='locked'?'Lv 2':block[i]==='cooldown'?cooldowns[i]+'s':block[i]==='squad'?'Off duty':game.cost(i)}`;
+    button.lastElementChild.textContent=`${friend?.type===i?'🤝 ':''}${name} · ${block[i]==='locked'?'Lv 2':block[i]==='cooldown'?cooldowns[i]+'s':block[i]==='squad'?'Off duty':game.cost(i)}`;
   });
 }
 
@@ -1394,13 +1332,6 @@ canvas.addEventListener('pointerleave',()=>{mx=-1;my=-1;});
 canvas.addEventListener('pointerdown',e=>{
   if(!game||game.status!=='play')return;
   canvas.focus();[mx,my]=point(e);
-  if(my<110){
-    if(mx>=282&&mx<1066){const i=Math.floor((mx-282)/98);if(i<8)game.select(i);}
-    else if(mx>=1067&&mx<=1127){game.sell=!game.sell;game.selected=null;}
-    else if(mx>=1140&&mx<=1350&&my>=57&&my<=82)game.useRally();
-    else if(mx>=1532){game.status='pause';halt('pause');sound();}
-    return;
-  }
   game.click(mx,my,e.pointerType==='touch'&&compact.matches?65:36);
 });
 canvas.addEventListener('keydown',e=>{
