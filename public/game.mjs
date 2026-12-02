@@ -348,6 +348,8 @@ try { coached = localStorage.getItem('mist-defense-coached') === '1'; } catch {}
 const panels=['menu','notice','result','campaign'];
 function show(id){
   if(id)stopRadio();
+  if(sideways&&['menu','result','campaign'].includes(id))setSideways(false);
+  window.scrollTo(0,0);
   for(const panel of panels)by(panel).hidden=panel!==id;
   by('briefing').hidden=id!=='menu';
   if(id==='result')by('prof-result').hidden=true;
@@ -429,7 +431,7 @@ function endBriefing(){
   if(!profBriefing)return;
   profBriefing=false;profGame.stop();by('prof-step').textContent='';
   const root=by('prof-game');root.classList.remove('dialog');root.hidden=true;
-  if(game?.status==='brief'){game.status='play';canvas.focus();sound();}
+  if(game?.status==='brief'){game.status='play';canvas.focus({preventScroll:true});sound();}
   if(dispatch?.status==='ready'){dispatch.start();missionPanel.update();sound();}
   if(game?.lvl)callOut(`LEVEL ${game.lvl.id}`,`📍 ${ZONES[game.lvl.zone].name} · ${game.lvl.goal}`,'#9fdcff',3);
   profNext=performance.now()+5000;
@@ -575,7 +577,7 @@ function launch(mode,levelIdx=null){
   demo=null;parts=[];decals=[];bolts=[];meteorMarks=[];game=new Defense(date,mode,options);game.levelIndex=levelIdx;
   try{if(localStorage.getItem('mist-fly-hint')==='1')game.flyHint=true;}catch{} // the flying tip shows only once ever
   parts=[];decals=[];shake=0;slow=0;flash=0;callout=null;
-  accumulator=0;shownResult=false;show('');canvas.focus();sound();
+  accumulator=0;shownResult=false;show('');canvas.focus({preventScroll:true});sound();
   previousCombos='';touchCombos.replaceChildren();touchCombos.hidden=true;
   radioCaption.textContent=openingRadio(game)[1];
   startRoundBriefing();
@@ -633,7 +635,7 @@ by('home').onclick=by('back').onclick=()=>{
   if(wasLevel){openCampaign();return;} // from a campaign level, back to the map
   show('menu');displayDate();sound();
 };
-by('continue').onclick=()=>{game.status='play';show('');canvas.focus();sound();};
+by('continue').onclick=()=>{game.status='play';show('');canvas.focus({preventScroll:true});sound();};
 by('discuss').onclick=()=>window.mistReddit?.openThread(redditPost);
 function coach(){
   if(coached||game.status!=='play')return;
@@ -1349,7 +1351,7 @@ canvas.addEventListener('pointermove',e=>{[mx,my]=point(e);});
 canvas.addEventListener('pointerleave',()=>{mx=-1;my=-1;});
 canvas.addEventListener('pointerdown',e=>{
   if(!game||game.status!=='play')return;
-  canvas.focus();[mx,my]=point(e);
+  canvas.focus({preventScroll:true});[mx,my]=point(e);
   game.click(mx,my,e.pointerType==='touch'&&compact.matches?65:36);
 });
 canvas.addEventListener('keydown',e=>{

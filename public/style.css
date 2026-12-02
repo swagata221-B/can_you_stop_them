@@ -882,3 +882,93 @@ body.battle-active { overflow: hidden; }
   .battle-active:not(.sideways-on) #field { width: min(100cqw, 177.778cqh); }
   .battle-active #touch { max-height: 54dvh; overflow: auto; }
 }
+
+/* Fit the primary menu and end-of-round actions into the Reddit webview. */
+main:has(.frame > #menu:not([hidden], [aria-hidden="true"])),
+main:has(.frame > #result:not([hidden], [aria-hidden="true"])) {
+  display: grid;
+  grid-template-rows: auto minmax(0, calc(100dvh - 68px));
+  min-height: 100dvh;
+  padding: 6px;
+  gap: 6px;
+}
+main:has(.frame > #menu:not([hidden])) > .toolbar,
+main:has(.frame > #result:not([hidden])) > .toolbar { margin: 0; }
+main:has(.frame > #menu:not([hidden])) > .frame,
+main:has(.frame > #result:not([hidden])) > .frame { min-height: 0; }
+main:has(.frame > #menu:not([hidden])) > #briefing,
+main:has(.frame > #menu:not([hidden])) > details {
+  grid-column: 1;
+}
+main:has(.frame > #result:not([hidden])) > details { display: none; }
+.frame:has(#result:not([hidden])) .battlefield {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+.frame:has(#result:not([hidden])) #field { width: min(100cqw, 177.778cqh); }
+
+#result { min-height: 0; }
+#result > .box {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  max-height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+#result > .box > :not(#board, #new-badges, #share-text) { flex-shrink: 0; }
+#result #board, #result #new-badges, #result #share-text {
+  min-height: 0;
+  overflow: auto;
+}
+#result #new-badges { max-height: 3.5em; }
+#result #share-text { min-height: 2em; }
+
+@media (max-height: 760px) {
+  #menu { padding: 6px 10px; }
+  #menu .menu-box { margin: 0; width: min(100%, 650px); }
+  #menu .menu-prof, #menu .menu-stage { visibility: hidden; }
+  #menu .cond-text { display: none; }
+  #menu .title { font-size: clamp(1.6rem, 6.5vw, 3.9rem); }
+  #menu .cta { min-height: 42px; padding: 8px 16px !important; }
+  #menu .mode-actions {
+    flex-direction: row !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #menu .mode-actions button { min-height: 40px; padding: 6px 24px 6px 12px !important; }
+  #menu .mode-actions button .mode-ico { display: none !important; }
+}
+@media (max-height: 520px) {
+  #menu .menu-box { gap: 3px; }
+  #menu .kicker, #menu .tagline, #menu .mode-actions button span { display: none !important; }
+  #menu .conditions { margin: 2px 0; }
+  #menu #drill-objective { margin: 2px 0; }
+  #menu .title { margin: 2px 0; font-size: clamp(1.25rem, 5vw, 2.3rem); }
+  #menu .cta { margin-top: 3px !important; }
+  #menu .mode-actions { margin-top: 4px !important; gap: 5px; }
+  #result { padding: 6px; }
+  #result .box > p, #result .box > h2, #result .box > .numbers { margin-bottom: .22em; }
+  #result .actions { gap: 4px; }
+  #result .actions button { min-height: 34px; font-size: .79rem; padding: 3px 7px; }
+  #result .prof-result, #result #result-next { display: none; }
+  #result #board { max-height: 28dvh; }
+}
+
+@media (max-height: 520px) {
+  .frame:has(#menu:not([hidden])) .music-hint { display: none; }
+  .battle-active main:has(.prof-game.dialog:not([hidden])) {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .battle-active main:has(.prof-game.dialog:not([hidden])) #touch { display: none; }
+  .battle-active .frame.sideways:has(.prof-game.dialog:not([hidden])) {
+    grid-template-rows: minmax(0, 1fr);
+  }
+}
+@media (max-height: 400px) {
+  #menu .conditions .cond { padding-block: 4px; }
+  #menu .conditions { gap: 4px; }
+  #menu .chips { margin-bottom: 2px; }
+}
