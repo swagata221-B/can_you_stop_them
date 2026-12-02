@@ -301,3 +301,32 @@ test('friend hints show only open, buildable neighbours of the deployed friend',
   assert.ok(run.place(1, 1))
   assert.equal(run.friendTiles(a).size, 0)
 })
+
+test('a rising energy core becomes collectible on its visible path', async () => {
+  const enginePath: string = '../../public/engine.mjs'
+  const {Defense} = await import(enginePath)
+  const round = new Defense('2026-12-02', 'drill')
+  round.t = 0
+  round.orb(0, 500, null, 600)
+  const core = round.orbs[0]
+  assert.equal(core.y, 645)
+  round.click(500, 645)
+  assert.equal(core.collect, 0)
+  round.tick(0.35)
+  assert.ok(core.y > 600 && core.y < 645)
+  const initialEnergy = round.energy[0]
+  round.click(core.x, core.y)
+  round.tick(0.51)
+  assert.ok(round.energy[0] > initialEnergy)
+})
+
+test('winter fog starts clear and hides robots only near the entry side', async () => {
+  const scenePath: string = '../../public/scene.mjs'
+  const {fogStrength, fogEnemyOpacity} = await import(scenePath)
+  assert.equal(fogStrength(10), 0)
+  assert.equal(fogEnemyOpacity(10, 1570), 1)
+  assert.ok(fogEnemyOpacity(23, 1570) < 1)
+  assert.equal(fogStrength(34), 1)
+  assert.equal(fogEnemyOpacity(34, 1570), 0)
+  assert.equal(fogEnemyOpacity(34, 1000), 1)
+})

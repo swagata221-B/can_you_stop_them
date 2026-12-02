@@ -1,5 +1,8 @@
+import { RADIO_LINES } from './radio-lines.mjs';
+
 // Sound effects for MIST Defense, synthesised live with the Web Audio API (no sound files needed).
 let ac = null, master = null, noiseBuf = null, enabled = true;
+let radioBuffer, radioLoad, radioSource;
 const last = {};
 
 function ensure() {
@@ -23,10 +26,45 @@ function ensure() {
 export function setSfx(on) {
   enabled = on;
   if (on) ensure();
-  else setAmbience(null);
+  else { setAmbience(null); stopRadio(); }
   if (master) master.gain.setTargetAtTime(on ? .55 : 0, ac.currentTime, .012);
 }
 export function unlockSfx() { if (enabled) ensure(); }
+
+// One short local audio file keeps radio calls available inside the Reddit webview.
+export function loadRadio() {
+  if (!enabled || radioLoad || radioBuffer || !ensure()) return;
+  radioLoad = fetch(new URL('./assets/squad-radio.mp3', import.meta.url))
+    .then(response => {
+      if (!response.ok) throw new Error('Squad radio unavailable');
+      return response.arrayBuffer();
+    })
+    .then(bytes => ac.decodeAudioData(bytes))
+    .then(buffer => { radioBuffer = buffer; })
+    .catch(() => {})
+    .finally(() => { radioLoad = null; });
+}
+export function playRadio(key) {
+  if (!enabled || !radioBuffer || radioSource || ac.state !== 'running') return;
+  const [offset, duration] = RADIO_LINES[key] ?? [];
+  if (offset === undefined) return;
+  const source = ac.createBufferSource(), gain = ac.createGain();
+  source.buffer = radioBuffer;
+  gain.gain.value = .83;
+  source.connect(gain);
+  gain.connect(master);
+  source.onended = () => {
+    source.disconnect();
+    gain.disconnect();
+    if (radioSource === source) radioSource = null;
+  };
+  radioSource = source;
+  source.start(0, offset, duration);
+}
+export function stopRadio() {
+  radioSource?.stop();
+  radioSource = null;
+}
 
 function env(g, t, a, peak, d) {
   g.gain.setValueAtTime(0.0001, t);

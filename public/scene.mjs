@@ -39,7 +39,7 @@ function blobs(g, w, h, count, color, rMin, rMax, alpha, seed) {
     }
   }
 }
-let fogTex, cloudTex, fogLayer;
+let fogTex, cloudTex;
 const fog = () => fogTex ??= texture(1024, 420, (g, w, h) => blobs(g, w, h, 110, '236,242,250', 50, 170, .22, 1));
 const clouds = () => cloudTex ??= texture(1024, 260, (g, w, h) => {
   blobs(g, w, h, 70, '28,36,52', 60, 150, .75, 9);
@@ -145,7 +145,7 @@ function distantBolt(ctx, k, alpha) {
   for (let i = 1; i <= 6; i++) ctx.lineTo(x + (hash(k * 5 + i) - .5) * 70, i * 30);
   ctx.stroke(); ctx.restore();
 }
-function eyes(ctx, game, alpha) { // glowing robot eyes in the dark or the fog
+function eyes(ctx, game, alpha) { // glowing robot eyes during Night Raid
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   for (const v of game.enemies) {
     if (v.dead !== undefined || v.x > W + 20) continue;
@@ -177,8 +177,6 @@ function paintedBack(ctx, arena, t, season, game, map) {
   } else if (arena === 3) {
     if (map?.naturalWidth) { const k = map.naturalWidth / W; for (let y = 60; y < 250; y += 6) ctx.drawImage(map, 0, y * k, map.naturalWidth, 6 * k, Math.sin(y * .11 + t * 7) * 2.2, y, W, 6); }
     grade(ctx, 'screen', 'rgba(255,120,40,.1)');
-  } else if (arena === 4) {
-    grade(ctx, 'screen', 'rgba(170,186,206,.22)');
   } else if (arena === 6) {
     ctx.save(); ctx.globalCompositeOperation = 'screen'; light(ctx, W / 2, 90, 380, `rgba(60,220,255,${.12 + .08 * Math.sin(t * 2.2)})`); ctx.restore();
   }
@@ -250,10 +248,22 @@ export function back(ctx, arena, t, season, game, map, painted = false) {
     light(ctx, W / 2, 90, 420, `rgba(60,220,255,${.22 + .08 * Math.sin(t * 2.2)})`);
     ctx.restore();
   } else if (arena === 4) { // Winter Fog
-    grade(ctx, 'multiply', '#c4cfdc');
-    grade(ctx, 'screen', 'rgba(170,186,206,.3)');
-    sun(ctx, 1260, 70, 24, 'rgba(250,250,245,.7)', 'rgba(220,226,235,.2)');
+    if (fogStrength(t)) sun(ctx, 1260, 70, 24, 'rgba(250,250,245,.7)', 'rgba(220,226,235,.2)');
   }
+}
+
+// A fog round opens clear. After ten seconds, the far-right entrance starts to disappear.
+export function fogStrength(t) {
+  const ramp = Math.max(0, Math.min(1, (t - 10) / 24));
+  return ramp * ramp * (3 - 2 * ramp);
+}
+function fogEdge(strength) { return W * (.97 - .25 * strength); }
+export function fogEnemyOpacity(t, x) {
+  const strength = fogStrength(t);
+  if (!strength) return 1;
+  const edge = fogEdge(strength);
+  const depth = Math.max(0, Math.min(1, (x - edge) / (W * .08)));
+  return Math.max(0, 1 - strength * depth * 1.18);
 }
 
 // ---------------------------------------------------------------- front layer: rain, fog, particles
@@ -319,23 +329,20 @@ export function front(ctx, arena, t, season, game, calm = false) {
     ctx.restore();
     vignette(ctx, .5, '0,10,18');
   } else if (arena === 4) {
-    const top = ROAD - 70, height = H - top, fw = W / 2, fh = Math.round(height / 2); // fog drawn at half size, then scaled up
-    fogLayer ??= document.createElement('canvas');
-    if (fogLayer.width !== fw) { fogLayer.width = fw; fogLayer.height = fh; }
-    const g = fogLayer.getContext('2d');
-    g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, fw, fh);
-    g.save(); g.scale(.5, .5);
-    scroll(g, fog(), 0, -40, 1400, height * .9, 16, t, .9);
-    scroll(g, fog(), 0, height * .25, 1100, height * .85, 28, t + 25, .8);
-    scroll(g, fog(), 0, height * .05, 1700, height, 9, t + 70, .7);
-    g.restore();
-    g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(196,208,224,.55)'; g.fillRect(0, 0, fw, fh); // cool grey tint
-    g.globalCompositeOperation = 'destination-in'; // thick on the far half of the road, clear near the gate
-    const mask = g.createLinearGradient(0, 0, fw, 0);
-    mask.addColorStop(0, 'rgba(0,0,0,.05)'); mask.addColorStop(.45, 'rgba(0,0,0,.14)'); mask.addColorStop(.6, 'rgba(0,0,0,.62)'); mask.addColorStop(1, 'rgba(0,0,0,.88)');
-    g.fillStyle = mask; g.fillRect(0, 0, fw, fh);
-    ctx.drawImage(fogLayer, 0, top, W, height);
-    if (game) eyes(ctx, game, .85);
-    vignette(ctx, .28, '200,210,225');
+    const strength = fogStrength(t);
+    if (!strength) return;
+    const edge = fogEdge(strength);
+    const curtain = ctx.createLinearGradient(edge, 0, W, 0);
+    curtain.addColorStop(0, 'rgba(179,204,216,0)');
+    curtain.addColorStop(.48, `rgba(179,204,216,${.25 * strength})`);
+    curtain.addColorStop(1, `rgba(199,219,227,${.82 * strength})`);
+    ctx.save();
+    ctx.fillStyle = curtain;
+    ctx.fillRect(edge, ROAD, W - edge, H - ROAD);
+    ctx.beginPath();
+    ctx.rect(edge, ROAD, W - edge, H - ROAD);
+    ctx.clip();
+    scroll(ctx, fog(), edge, ROAD + 12, W - edge, H - ROAD, 7, t, .12 * strength);
+    ctx.restore();
   }
 }
