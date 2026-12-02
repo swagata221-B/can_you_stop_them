@@ -813,7 +813,7 @@ body.battle-active { overflow: hidden; }
 .battle-active main {
   height: 100dvh;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(0, 1fr);
   gap: 6px;
   padding: 6px;
 }
@@ -853,7 +853,7 @@ body.battle-active { overflow: hidden; }
 .battle-active .touch-combos button { padding: 4px 8px; min-height: 34px; font-size: .76rem; border-color: #8fecca; }
 .battle-active #touch .friend-card { border-color: #8fecca; }
 .battle-active #touch [aria-pressed="true"] { border-color: var(--amber); background: #624820; color: #fff3d4; }
-.battle-active .frame.sideways { grid-template-rows: minmax(0, 1fr) auto; }
+.battle-active .frame.sideways { grid-template-rows: auto minmax(0, 1fr); }
 .battle-active .frame.sideways .battlefield { width: 100%; height: 100%; }
 .battle-active .frame.sideways #touch { max-width: calc(100% - 48px); width: 100%; overflow: auto; max-height: 33dvw; }
 @media (orientation: portrait) {
@@ -864,17 +864,11 @@ body.battle-active { overflow: hidden; }
   .battle-active:not(.sideways-on) #field { width: 100%; }
 }
 @media (max-height: 460px) and (orientation: landscape) {
-  .battle-active main {
-    grid-template-columns: minmax(0, 1fr) clamp(178px, 27vw, 250px);
-    grid-template-rows: auto minmax(0, 1fr);
-  }
-  .battle-active .toolbar { grid-column: 1 / -1; }
-  .battle-active #touch { overflow: auto; }
-  .battle-active .touch-cards { grid-template-columns: repeat(auto-fit, minmax(min(78px, 45%), 1fr)); }
-  .battle-active .touch-cards button { min-height: 36px; }
+  .battle-active #touch { max-height: 34dvh; overflow: auto; }
+  .battle-active .touch-cards { grid-template-columns: repeat(auto-fit, minmax(68px, 1fr)); }
+  .battle-active .touch-cards button { min-height: 34px; }
   .battle-active .touch-cards img { width: 20px; height: 22px; }
 }
-
 .battle-active .radio-caption {
   min-height: 1.2em;
   margin: 4px 0 0;
@@ -883,7 +877,7 @@ body.battle-active { overflow: hidden; }
   line-height: 1.2;
 }
 @media (orientation: portrait) and (max-height: 540px) {
-  .battle-active:not(.sideways-on) main { grid-template-rows: auto minmax(0, 1fr) auto; }
+  .battle-active:not(.sideways-on) main { grid-template-rows: auto auto minmax(0, 1fr); }
   .battle-active:not(.sideways-on) .battlefield { container-type: size; }
   .battle-active:not(.sideways-on) #field { width: min(100cqw, 177.778cqh); }
   .battle-active #touch { max-height: 54dvh; overflow: auto; }

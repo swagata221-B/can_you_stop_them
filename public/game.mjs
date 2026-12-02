@@ -3,7 +3,7 @@ import {Defense, HERO, ENEMY, STONES, stoneColor, W, H, ROAD, ROW, GRID, COL, fo
 import {CampusMission, campaignMissions, missionBriefs, missions, opKinds} from './missions.mjs';
 import {createMissionPanel} from './mission-ui.mjs';
 import {ZONES, LEVELS, loadProgress, saveStars, isUnlocked, totalStars} from './campaign.mjs';
-import {back as sceneBack, front as sceneFront, seasonOf, SEASONS} from './scene.mjs';
+import {back as sceneBack, front as sceneFront, seasonOf, SEASONS, fogEnemyOpacity} from './scene.mjs';
 import {PROF_SVG, roundBriefing, eventLine, resultLine, finaleLine, speaker, drillDialog} from './prof.mjs';
 import {placeFor} from './places.mjs';
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -30,7 +30,7 @@ const TIPS=[
   'Furnaces get faster and angrier at half health.',
   'On weekends two twists stack. Plan for both!',
   'Combos multiply your points. Keep the robots falling.',
-  'In Winter Fog, watch for glowing red eyes.',
+  'In Winter Fog, watch the right edge as the mist rolls in.',
   'At night, energy cores give 35 energy. Grab them all.',
 ];
 
@@ -256,14 +256,14 @@ const battlefield=document.createElement('div');
 battlefield.className='battlefield';
 canvas.before(battlefield);battlefield.append(canvas);
 const dock=by('touch'),dockHome=document.createComment('battle controls');
-dock.before(dockHome);dock.append(by('coach'));
+frame.before(dockHome,dock);dock.append(by('coach'));
 by('expand').hidden=reddit||!frame.requestFullscreen;
 by('expand').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen?.();else frame.requestFullscreen?.().catch(()=>{});};
 // Big board: on a phone held upright the 16:9 field is tiny, so the whole game frame can turn sideways to fill the screen
 // (works even where the app locks the screen to portrait). Turn the phone to play.
 const portraitPhone=matchMedia('(pointer:coarse) and (orientation:portrait) and (max-width:700px)');
 let sideways=false;
-function setSideways(on){sideways=on;frame.classList.toggle('sideways',on);document.body.classList.toggle('sideways-on',on);by('sideways').setAttribute('aria-pressed',String(on));if(on)frame.append(dock);else dockHome.after(dock);fitCanvas();}
+function setSideways(on){sideways=on;frame.classList.toggle('sideways',on);document.body.classList.toggle('sideways-on',on);by('sideways').setAttribute('aria-pressed',String(on));if(on)frame.prepend(dock);else dockHome.after(dock);fitCanvas();}
 function syncSideways(){by('sideways').hidden=!portraitPhone.matches;if(sideways&&!portraitPhone.matches)setSideways(false);}
 by('sideways').onclick=()=>setSideways(!sideways);by('sideways-hint').onclick=()=>setSideways(true);by('sideways-exit').onclick=()=>setSideways(false);
 portraitPhone.addEventListener?.('change',syncSideways);syncSideways();
@@ -274,8 +274,8 @@ const ARENA_MUSIC=['battle','night','lake','rooftop','lab','rooftop','lab'];
 const NEXT_MUSIC={battle:'plaza',plaza:'rooftop',night:'lab',lake:'plaza',rooftop:'battle',lab:'night'};
 const ZONE_MUSIC={gate:'plaza',library:'night',roof:'rooftop',field:'lake',reactor:'lab'};
 const PLACE_MUSIC={
-  plaza:'plaza',hall:'night',field:'assault',roof:'rooftop',library:'lab',
-  faculty:'scouts',admin:'twist',cafe:'battle',stage:'final','hall-road':'street','ndc-walk':'lake',
+  plaza:'plaza',hall:'battle',field:'assault',roof:'rooftop',library:'lab',
+  faculty:'scouts',admin:'twist',cafe:'night',stage:'final','hall-road':'street','ndc-walk':'lake',
 };
 const MUSIC_LEVEL=.25, CROSSFADE=460;
 const trackCache={};
@@ -986,11 +986,12 @@ function drawBolts(){
     ctx.beginPath();b.pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();ctx.restore();}
 }
 // Draw at the screen's real pixel density (up to 2x) so the game stays sharp on big and high-DPI screens.
-let scale=1, maxScale=2, slowFrames=0;
+const minScale=1920/W;
+let scale=minScale, maxScale=2, slowFrames=0;
 function fitCanvas(){
   const cw=canvas.clientWidth;
   if(!cw)return;
-  const want=Math.min(maxScale,Math.max(1,Math.ceil(cw*(window.devicePixelRatio||1)/W*4)/4));
+  const want=Math.min(maxScale,Math.max(minScale,Math.ceil(cw*(window.devicePixelRatio||1)/W*4)/4));
   if(want!==scale||canvas.width!==Math.round(W*want)){scale=want;canvas.width=Math.round(W*want);canvas.height=Math.round(H*want);}
 }
 if(window.ResizeObserver)new ResizeObserver(fitCanvas).observe(canvas);
@@ -1061,14 +1062,15 @@ function drawCover(img){
 }
 function drawLaneLines(view){
   ctx.save();
-  ctx.setLineDash([24,16]);ctx.lineCap='round';
-  const hall=artFor(view)==='osmany-hall';
+  const foreground=artFor(view)==='osmany-hall';
   for(let lane=0;lane<=5;lane++){
     const y=ROAD+lane*ROW;
-    const spans=hall&&lane<2?[[GRID-16,GRID+104],[W-144,W-24]]:[[GRID-16,W-24]];
+    const outer=lane===0||lane===5;
+    const spans=foreground&&lane<=1?[[GRID-16,GRID+104],[W-144,W-24]]:[[GRID-16,W-24]];
+    ctx.setLineDash(outer?[]:[35,19]);
     for(const [left,right] of spans){
-      line(left,y,right,y,'#08131bd9',8);
-      line(left,y,right,y,'#e0f1f1ce',5);
+      line(left,y,right,y,'#091219df',outer?8:7);
+      line(left,y,right,y,outer?'#eac97bdd':'#f2f5f2ec',outer?4:4.5);
     }
   }
   ctx.setLineDash([]);
@@ -1141,8 +1143,10 @@ function drawField(attract,season){
     ctx.save();ctx.globalAlpha=.5;image('hero'+game.selected,center(col),foot(lane),HERO[game.selected].height);ctx.restore();
   }
   for(const v of game.enemies){
+    const visibility=game.arenaId===4?fogEnemyOpacity(ms,v.x):1;
+    if(visibility<=0)continue;
     const spec=ENEMY[v.type], y=foot(v.lane);
-    ctx.save();ctx.globalAlpha=v.dead!==undefined?Math.max(0,1-(ms-v.dead)/.7):v.type===3?.56:1;
+    ctx.save();ctx.globalAlpha=visibility*(v.dead!==undefined?Math.max(0,1-(ms-v.dead)/.7):v.type===3?.56:1);
     if(v.freeze>0)glow(v.x,y-62,'#a4eaff91',72);
     if(v.dead===undefined&&v.hexUntil>ms){
       glow(v.x,y-spec.height*.52,'#e784ff91',58);
@@ -1368,7 +1372,7 @@ function frameLoop(now){
     requestAnimationFrame(frameLoop);return;
   }
   // if a slow device can't keep up at high resolution, drop back to the normal 1600x900 canvas
-  if(scale>1&&game?.status==='play'){slowFrames=real>.04?slowFrames+1:Math.max(0,slowFrames-1);if(slowFrames>90){maxScale=1;slowFrames=0;fitCanvas();}}
+  if(scale>minScale&&game?.status==='play'){slowFrames=real>.04?slowFrames+1:Math.max(0,slowFrames-1);if(slowFrames>90){maxScale=minScale;slowFrames=0;fitCanvas();}}
   if(slow>0){slow-=real;elapsed*=.3;}
   if(game){
     if(game.status==='play'){

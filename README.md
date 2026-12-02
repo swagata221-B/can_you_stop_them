@@ -52,7 +52,7 @@ The final Daily Drill assault alternates between a Maul with an escort in one la
 
 **Places:** MIST Plaza · Osmany Hall · Sports Field · Twin Towers Rooftop · Central Library · Faculty Towers · Admin Courtyard · Old Cafe Yard · Muktomoncho · Osmany Hall Road · NDC Walk. The six new places enter the Daily rotation on December 3, 2026 (UTC).
 
-**Weather:** Clear Day (classic) · Night Raid (energy cores give 35 energy) · Monsoon Storm (lightning strikes the lead robot every 8 s, cores wash away fast) · Heatwave (robots overheat and lose health, cards recharge slower) · Winter Fog (fog hides the far half of the road; watch for red eyes)
+**Weather:** Clear Day (classic) · Night Raid (energy cores give 35 energy) · Monsoon Storm (lightning strikes the lead robot every 8 s, cores wash away fast) · Heatwave (robots overheat and lose health, cards recharge slower) · Winter Fog (starts clear, then mist from the right briefly hides arriving robots)
 
 **Seasons:** the real-world season (Winter, Spring, Monsoon, Autumn) changes the clear-day light and weather (falling leaves, blossom, mist or drizzle) and starts a new season leaderboard.
 
@@ -104,7 +104,7 @@ Project layout:
 - Game design, code and art: the "Can You Stop Them?" team. The game started as a university project inspired by lane-defense games, including Plants vs. Zombies, and was built with help from AI tools.
 - Title font: Russo One by Jovanny Lemonad (SIL Open Font License, see public/assets/RussoOne-OFL.txt).
 - Background art upscaled 2× with the EDSR super-resolution model.
-- Battle music: "Battle Theme A" by cynicmusic (CC0, OpenGameArt.org).
+- Battle music: "Battle Theme A" by cynicmusic ([CC0, OpenGameArt](https://opengameart.org/content/battle-theme-a)). Used at Osmany Hall.
 - Zone and stage themes (`track-*.mp3`: plaza, night, rooftop, lake, lab, final wave): original, synthesized for this game. Each Daily location uses a different battle theme. The squad’s short radio calls are synthesized and captioned in the controls. Campaign and other arena themes have their own tracks.
 - The menu and each Drill stage use an original synthesized score with a shared melody and more percussion as the waves escalate. Campaign and Full Daily Defense keep their arena themes.
 

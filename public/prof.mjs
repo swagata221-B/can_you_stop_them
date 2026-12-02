@@ -63,7 +63,7 @@ const ARENA_TIPS = {
   night: 'Grab energy cores in the dark.',
   storm: 'Grab cores before the rain washes them away.',
   heat: 'Cards recharge slower in this heat.',
-  fog: 'Look for red eyes in the fog.',
+  fog: 'Fog will roll in from the right.',
 };
 
 export function roundBriefing({ arena, weekend = false }) {

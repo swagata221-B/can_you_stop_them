@@ -319,3 +319,14 @@ test('a rising energy core becomes collectible on its visible path', async () =>
   round.tick(0.51)
   assert.ok(round.energy[0] > initialEnergy)
 })
+
+test('winter fog starts clear and hides robots only near the entry side', async () => {
+  const scenePath: string = '../../public/scene.mjs'
+  const {fogStrength, fogEnemyOpacity} = await import(scenePath)
+  assert.equal(fogStrength(10), 0)
+  assert.equal(fogEnemyOpacity(10, 1570), 1)
+  assert.ok(fogEnemyOpacity(23, 1570) < 1)
+  assert.equal(fogStrength(34), 1)
+  assert.equal(fogEnemyOpacity(34, 1570), 0)
+  assert.equal(fogEnemyOpacity(34, 1000), 1)
+})

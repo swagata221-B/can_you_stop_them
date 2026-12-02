@@ -124,7 +124,7 @@ export const ARENAS = [
   {id:'night', name:'Night Raid', text:'The campus is dark. Energy cores give 35 energy instead of 25.'},
   {id:'storm', name:'Monsoon Storm', text:'Lightning hits the first robot every 8 s, but energy cores wash away fast.'},
   {id:'heat', name:'Heatwave', text:'Robots overheat and slowly lose health, but cards recharge 25% slower.'},
-  {id:'fog', name:'Winter Fog', text:'Thick fog hides the far half of the road. Watch for glowing red eyes!'},
+  {id:'fog', name:'Winter Fog', text:'The field starts clear. Fog gradually hides the right entrance.'},
 ];
 const dayIndex = date => Math.floor(Date.parse(date + 'T00:00:00Z') / 86_400_000);
 export const twistIndex = date => ((dayIndex(date) % TWISTS.length) + TWISTS.length) % TWISTS.length;
