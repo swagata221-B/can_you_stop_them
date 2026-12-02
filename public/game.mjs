@@ -545,7 +545,7 @@ const dispatchSounds={go:'go',place:'deploy',cleared:'stageClear',shield:'shield
 function tickDispatch(elapsed){
   dispatch.tick(elapsed);
   for(const event of dispatch.events.splice(0)){
-    sfx(dispatchSounds[event],{type:{rescue:1,restore:3,archive:2,hall:4,contain:5}[dispatch.id]});
+    sfx(dispatchSounds[event],{type:{rescue:1,restore:3,sprint:6,archive:2,hall:4,contain:5}[dispatch.id]});
   }
   if(dispatch.status==='result'){finishDispatch(dispatch);return;}
   const left=Math.ceil(60-dispatch.time);
@@ -590,15 +590,20 @@ function renderCampaign(){
   const st=totalStars(p);by('practice-info').textContent=`${LEVELS.length} levels · ★ ${st}/${LEVELS.length*3}`;
 }
 const rehearsal=document.createElement('div');
-rehearsal.className='actions rehearsal';
+rehearsal.className='rehearsal';
 rehearsal.setAttribute('aria-label','Practice campus missions');
+const operationCategories={sprint:'Arcade',rescue:'Rescue',restore:'Grid repair',hall:'Stealth',archive:'Puzzle',contain:'Boss control'};
 for(const [id,info] of Object.entries(missions)){
   const button=document.createElement('button');
-  button.type='button';button.textContent=info.name;
+  button.type='button';button.className='operation-card';
+  button.setAttribute('aria-label',info.name);
+  button.innerHTML=`<span class="operation-scene" aria-hidden="true"><img src="./assets/${info.art}.webp" alt="" loading="lazy" decoding="async"></span>
+    <span class="operation-copy"><small>${operationCategories[id]} · ${esc2(info.arena)}</small><strong>${esc2(info.name)}</strong><span>${esc2(info.goal)}</span></span>`;
   button.onclick=()=>openDispatch(id,date,null,true);
   rehearsal.append(button);
 }
 const rehearsalTitle=document.createElement('h3');
+rehearsalTitle.className='operation-title';
 rehearsalTitle.textContent='Practice a mission';
 by('endless').before(rehearsalTitle,rehearsal);
 function openCampaign(){profGame.stop();by('prof-game').hidden=true;game=null;renderCampaign();show('campaign');sound();}

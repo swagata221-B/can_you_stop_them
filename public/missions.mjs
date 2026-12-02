@@ -1,3 +1,4 @@
+import {SupplySprint} from './sprint.mjs';
 import {archiveSections, createArchiveBoard, rotateRelay, traceArchive} from './archive.mjs';
 
 const DAY_MS = 86_400_000;
@@ -28,6 +29,12 @@ export const missions = {
     guide: 'Tap a relay to turn it. Join the left socket to the right socket. Use Zub’s Jam when the Indexer is about to rotate a relay.',
     action: 'Zub · Jam Indexer', unit: 'terminals restored', intro: 'The Indexer has scrambled the library backup. Reconnect the signal before it does another sweep.',
   },
+  sprint: {
+    name: 'Monsoon Supply Run', arena: 'MIST Sports Field', art: 'mist-field', track: 'lake', target: 4,
+    goal: 'Collect four emergency supply crates on the rain-soaked pitch.',
+    guide: 'Tap any lane or steer with the arrow keys. Be in the crate’s lane when it crosses the marked pickup line. Press Space or tap Lift Off to fly over the Sweeper.',
+    action: 'Aj · Lift Off', unit: 'crates secured', intro: 'The field is our emergency drop zone. Get the supplies before the Sweeper cuts them off.',
+  },
   contain: {
     name: 'Breaker Containment', arena: 'The Secret Lab', art: 'zone5', track: 'final', target: 1,
     goal: 'Guide Breaker into the containment bay and seal it.',
@@ -36,7 +43,7 @@ export const missions = {
   },
 };
 
-const rhythm = ['rescue', 'hold', 'restore', 'hold', 'contain', 'archive', 'hold', 'hall'];
+const rhythm = ['rescue', 'hold', 'restore', 'sprint', 'contain', 'archive', 'hold', 'hall'];
 const dayNumber = date => Math.floor(Date.parse(date + 'T00:00:00Z') / DAY_MS);
 export const dailyMissionFor = date => rhythm[((dayNumber(date) % rhythm.length) + rhythm.length) % rhythm.length];
 export const campaignMissions = {'2-3': 'hall', '3-3': 'restore', '4-3': 'rescue', '5-2': 'contain'};
@@ -81,6 +88,7 @@ export class CampusMission {
     this.hallMove = null;
     this.sightings = 0;
     if (id === 'archive') this.openArchive();
+    if (id === 'sprint') this.sprint = new SupplySprint(this.variant);
 
   }
 
@@ -227,17 +235,39 @@ export class CampusMission {
     this.indexerTile = (this.indexerTile + 2) % this.relays.length;
   }
 
+  sprintLane(lane) {
+    if (this.id === 'sprint' && this.status === 'play' && lanes.includes(lane)) this.sprint.lane = lane;
+  }
+
+  updateSprint() {
+    const outcome = this.sprint.advance(this.time,this.effectUntil);
+    if (!outcome) return;
+    if (outcome === 'delivered') {
+      this.progress = this.sprint.deliveries;
+      this.events.push('cleared');
+      this.message = 'Crate secured.';
+    } else if (outcome === 'blocked') {
+      this.events.push('shield');
+      this.message = 'The Sweeper intercepted that pass.';
+    } else {
+      this.message = 'That crate passed you. Line up with the next delivery.';
+    }
+    if (this.progress >= this.info.target) this.finish(true);
+    else if (!this.sprint.next) this.finish(false);
+  }
+
   power() {
     if (this.status !== 'play' || this.time < this.cooldown) return;
     if (this.id === 'contain' && !this.inBay) {
       this.message = 'Wait for Breaker to enter the highlighted bay.';
       return;
     }
-    this.effectUntil = this.time + (this.id === 'contain' ? 4 : 5);
+    this.effectUntil = this.time + (this.id === 'sprint' ? 2 : this.id === 'contain' ? 4 : 5);
     this.cooldown = this.time + 10;
     this.message = {
       rescue: 'Net deployed. The fast channel is clear for five seconds.',
       restore: 'Shield active for five seconds.',
+      sprint: 'Aj is airborne for two seconds.',
       archive: 'Jammer active for five seconds. Time it to block the Indexer’s sweep.',
       hall: 'Decoy active for five seconds. Pick a lane before the patrol returns.',
       contain: 'Breaker is slowed. Seal the gate now!',
@@ -261,6 +291,7 @@ export class CampusMission {
     if (this.id === 'contain') this.moveBreaker(dt);
     if (this.id === 'hall') this.updateHall();
     if (this.id === 'archive') this.updateArchive();
+    if (this.id === 'sprint') this.updateSprint();
     if (this.status === 'play' && this.time >= missionSeconds) this.finish(false);
   }
 

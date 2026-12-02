@@ -681,3 +681,29 @@ h1,h2,p{margin:0 0 .6em}h1{font-size:clamp(1.75rem,6.5vw,5rem);line-height:1.04;
 .archive-grid button.threat { box-shadow:inset 0 0 0 2px #ffbb80; }
 [data-mission="archive"] [data-archive-section] { color:#ffe099; }
 @media (max-width:360px) { .archive-console { gap:4px; padding-inline:4px; } .archive-port { font-size:.67rem; } }
+
+.dispatch[data-mission="sprint"] {
+  background: linear-gradient(#09203055, #071b24d9 45%, #071b24ef), var(--mission-scene) center top/cover;
+}
+.sprint-brief { padding:8px 12px; color:#eaf6c3; font-size:.8rem; font-weight:800; }
+.sprint-field { position:relative; background:#133c2aaf; }
+.sprint-field::after { position:absolute; left:28.88%; top:0; bottom:0; content:''; border-left:2px dashed #edf5a5; pointer-events:none; }
+.sprint-field .dispatch-lane { justify-content:flex-start; min-height:49px; }
+.sprint-field .dispatch-lane-number { display:none; }
+.sprint-field [data-sprint-lane] { z-index:2; margin-left:-26px; width:clamp(49px,9vw,85px); min-height:40px; padding:4px; }
+.sprint-field .dispatch-track { left:18%; }
+.sprint-crate { color:#fcdfa0; text-shadow:0 0 12px #ffc560; }
+.sprint-crate > span { font-size:1.5rem; line-height:1; }
+.sprint-bot { color:#ffd4b2; }
+.sprint-runner.airborne { transform:translate(-50%,calc(-50% - 11px)); filter:drop-shadow(0 0 8px #50e4ff); }
+.sprint-runner, .sprint-crate, .sprint-bot { z-index:1; }
+@media(max-width:570px){.dispatch[data-mission="sprint"] .dispatch-lane {min-height:50px}.sprint-field [data-sprint-lane]{min-height:44px}}
+.operation-title { text-align:left; margin:16px 0 8px; }
+.rehearsal { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr)); gap:10px; }
+.operation-card { display:flex; flex-direction:column; padding:0; min-width:0; overflow:hidden; text-align:left; background:#142439; border:1px solid #43607a; border-radius:10px; }
+.operation-card:hover, .operation-card:focus-visible { background:#20354b; border-color:#84d1ed; }
+.operation-scene { display:block; width:100%; overflow:hidden; aspect-ratio:3.2; }
+.operation-scene img { display:block; width:100%; height:100%; object-fit:cover; object-position:center 23%; }
+.operation-copy { display:grid; gap:4px; padding:8px 10px 10px; color:#eff5ff; }
+.operation-copy small { font-size:.67rem; color:#abe4e6; }
+.operation-copy > span { font-size:.77rem; line-height:1.35; color:#c6d4e7; }

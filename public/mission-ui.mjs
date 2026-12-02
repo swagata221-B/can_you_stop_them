@@ -46,6 +46,12 @@ export function createMissionPanel(frame, onExit) {
     } else if (id === 'restore') {
       board.innerHTML = '<div class="dispatch-network-labels"><span>Feeders</span><span>Beacons</span></div>' +
         laneRows(lane => `<span class="dispatch-socket">${run.feeders.includes(lane) ? button('Feeder ' + (lane + 1), 'feeder', lane) : ''}</span><span class="dispatch-link"></span><span class="dispatch-socket">${run.beacons.includes(lane) ? button('Beacon ' + (lane + 1), 'beacon', lane) : ''}</span>`);
+    } else if (id === 'sprint') {
+      board.innerHTML = `<div class="sprint-brief" data-sprint-cue></div>
+        <div class="sprint-field">${laneRows(lane => `<span class="dispatch-track"></span>${button('Lane ' + (lane + 1), 'sprint-lane', lane)}`)}</div>
+        <span class="mission-marker sprint-runner">${sprite('hero6')}<small>Aj</small></span>
+        <span class="mission-marker sprint-crate" hidden><span aria-hidden="true">▣</span><small>Crate</small></span>
+        <span class="mission-marker sprint-bot" hidden>${sprite('foe8')}<small>Sweeper</small></span>`;
     } else if (id === 'archive') {
       board.innerHTML = `<div class="archive-header"><strong data-archive-section></strong><span data-indexer></span></div>
         <div class="archive-console">
@@ -111,6 +117,30 @@ export function createMissionPanel(frame, onExit) {
         control.classList.toggle('powered', feeder !== undefined);
         control.classList.toggle('threat', run.attackLane === lane && run.attackAt - run.time <= 3);
       }
+    } else if (run.id === 'sprint') {
+      const next = run.sprint.preview(run.time);
+      const airborne = run.time < run.effectUntil;
+      const cue = find('[data-sprint-cue]');
+      const cueText = next
+        ? `Crate in lane ${next.crate+1} · Sweeper in lane ${next.sweeper+1} · ${Math.ceil(next.left)}s`
+        : 'The last delivery has passed.';
+      if(cue.textContent !== cueText)cue.textContent = cueText;
+      const aj = find('.sprint-runner');
+      position(aj,24,run.sprint.lane);
+      aj.classList.toggle('airborne',airborne);
+      const crate = find('.sprint-crate'), sweeper = find('.sprint-bot');
+      crate.hidden = sweeper.hidden = !next?.visible;
+      if(next?.visible){
+        position(crate, next.x, next.crate);
+        position(sweeper, Math.min(98,next.x+11),next.sweeper);
+      }
+      for (const control of board.querySelectorAll('[data-sprint-lane]')) {
+        const lane = +control.dataset.sprintLane;
+        control.disabled = !playing;
+        const selected = String(run.sprint.lane === lane);
+        if(control.getAttribute('aria-pressed') !== selected)control.setAttribute('aria-pressed',selected);
+        control.classList.toggle('threat',Boolean(next?.visible && lane === next.sweeper && !airborne));
+      }
     } else if (run.id === 'archive') {
       const section = find('[data-archive-section]');
       const sectionText = archiveSections[run.progress] ?? 'Backups restored';
@@ -170,7 +200,7 @@ export function createMissionPanel(frame, onExit) {
   function position(element, x, lane) {
     const row = board.querySelector(`[data-lane="${lane}"]`);
     element.style.left = `${8 + x * .87}%`;
-    element.style.top = `${row.offsetTop + row.offsetHeight / 2}px`;
+    element.style.top = `${row.offsetTop + (row.offsetParent === board ? 0 : row.offsetParent.offsetTop) + row.offsetHeight / 2}px`;
   }
 
   function setPaused(paused) {
@@ -192,6 +222,7 @@ export function createMissionPanel(frame, onExit) {
     if ('route' in data) run.route(+data.route);
     if ('feeder' in data) run.selectFeeder(+data.feeder);
     if ('beacon' in data) run.wire(+data.beacon);
+    if ('sprintLane' in data) run.sprintLane(+data.sprintLane);
     if ('relay' in data) run.turnRelay(+data.relay);
     if ('hallLane' in data) run.hallAdvance(+data.hallLane);
     if ('switch' in data) run.steer(+data.switch);
@@ -199,7 +230,22 @@ export function createMissionPanel(frame, onExit) {
     if ('start' in data) board.querySelector('button:not(:disabled)')?.focus();
   });
   panel.addEventListener('keydown', event => {
-    if (event.key !== 'Escape' || panel.hidden || run.status === 'ready') return;
+    if (panel.hidden || !run || run.status === 'ready') return;
+    if (run.id === 'sprint' && run.status === 'play') {
+      if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+        event.preventDefault();
+        run.sprintLane(run.sprint.lane + (event.key === 'ArrowUp' ? -1 : 1));
+        update();
+        return;
+      }
+      if (event.code === 'Space' && !event.target.closest('button:not([data-sprint-lane])')) {
+        event.preventDefault();
+        if (!event.repeat) run.power();
+        update();
+        return;
+      }
+    }
+    if (event.key !== 'Escape') return;
     event.preventDefault();
     setPaused(run.status === 'play');
     pause.focus();
