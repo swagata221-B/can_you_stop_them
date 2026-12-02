@@ -1,3 +1,5 @@
+import {archiveSections, createArchiveBoard, rotateRelay, traceArchive} from './archive.mjs';
+
 const DAY_MS = 86_400_000;
 export const missionSeconds = 60;
 
@@ -20,6 +22,12 @@ export const missions = {
     guide: 'Move one checkpoint at a time. Reach the same lane or an adjacent one. Avoid the patrolled lanes unless Portal’s decoy is active.',
     action: 'Portal · Send decoy', unit: 'checkpoints reached', intro: 'A Shade patrol is sweeping the residence hall. Portal can slip past it with the power cell.',
   },
+  archive: {
+    name: 'Library Signal Lock', arena: 'MIST Central Library', art: 'central-library', track: 'night', target: 3,
+    goal: 'Restore three archive terminals before the Indexer robot locks the backups.',
+    guide: 'Tap a relay to turn it. Join the left socket to the right socket. Use Zub’s Jam when the Indexer is about to rotate a relay.',
+    action: 'Zub · Jam Indexer', unit: 'terminals restored', intro: 'The Indexer has scrambled the library backup. Reconnect the signal before it does another sweep.',
+  },
   contain: {
     name: 'Breaker Containment', arena: 'The Secret Lab', art: 'zone5', track: 'final', target: 1,
     goal: 'Guide Breaker into the containment bay and seal it.',
@@ -28,7 +36,7 @@ export const missions = {
   },
 };
 
-const rhythm = ['rescue', 'hold', 'restore', 'hold', 'contain', 'rescue', 'hold', 'hall'];
+const rhythm = ['rescue', 'hold', 'restore', 'hold', 'contain', 'archive', 'hold', 'hall'];
 const dayNumber = date => Math.floor(Date.parse(date + 'T00:00:00Z') / DAY_MS);
 export const dailyMissionFor = date => rhythm[((dayNumber(date) % rhythm.length) + rhythm.length) % rhythm.length];
 export const campaignMissions = {'2-3': 'hall', '3-3': 'restore', '4-3': 'rescue', '5-2': 'contain'};
@@ -72,6 +80,8 @@ export class CampusMission {
     this.hallLane = 2;
     this.hallMove = null;
     this.sightings = 0;
+    if (id === 'archive') this.openArchive();
+
   }
 
   start() {
@@ -175,6 +185,48 @@ export class CampusMission {
     return arrival < this.effectUntil ? [] : this.hallPatrolAt(arrival);
   }
 
+  openArchive() {
+    this.relays = createArchiveBoard(this.variant, this.progress);
+    this.archiveTrace = traceArchive(this.relays);
+    this.indexerAt = this.time + 11;
+    this.indexerTile = [3, 5, 4][(this.variant + this.progress) % 3];
+  }
+
+  turnRelay(index) {
+    if (this.status !== 'play' || this.id !== 'archive' || !Number.isInteger(index) || index < 0 || index >= this.relays.length) return;
+    this.relays[index] = rotateRelay(this.relays[index]);
+    this.events.push('place');
+    this.archiveTrace = traceArchive(this.relays);
+    if (!this.archiveTrace.complete) return;
+    this.message = archiveSections[this.progress] + ' backup restored.';
+    this.progress++;
+    this.events.push('cleared');
+    if (this.progress === this.info.target) this.finish(true);
+    else this.openArchive();
+  }
+
+  updateArchive() {
+    if (this.time < this.indexerAt) return;
+    if (this.time >= this.effectUntil) {
+      const tile = this.indexerTile;
+      const old = this.relays[tile];
+      this.relays[tile] = rotateRelay(old);
+      const nextTrace = traceArchive(this.relays);
+      if (nextTrace.complete) {
+        this.relays[tile] = old;
+        this.message = 'The Indexer missed its sweep.';
+      } else {
+        this.archiveTrace = nextTrace;
+        this.message = 'The Indexer rotated the highlighted relay.';
+        this.events.push('shield');
+      }
+    } else {
+      this.message = 'Zub blocked the Indexer’s sweep.';
+    }
+    this.indexerAt = this.time + 10;
+    this.indexerTile = (this.indexerTile + 2) % this.relays.length;
+  }
+
   power() {
     if (this.status !== 'play' || this.time < this.cooldown) return;
     if (this.id === 'contain' && !this.inBay) {
@@ -186,6 +238,7 @@ export class CampusMission {
     this.message = {
       rescue: 'Net deployed. The fast channel is clear for five seconds.',
       restore: 'Shield active for five seconds.',
+      archive: 'Jammer active for five seconds. Time it to block the Indexer’s sweep.',
       hall: 'Decoy active for five seconds. Pick a lane before the patrol returns.',
       contain: 'Breaker is slowed. Seal the gate now!',
     }[this.id];
@@ -207,6 +260,7 @@ export class CampusMission {
     if (this.id === 'restore') this.updateNetwork(dt);
     if (this.id === 'contain') this.moveBreaker(dt);
     if (this.id === 'hall') this.updateHall();
+    if (this.id === 'archive') this.updateArchive();
     if (this.status === 'play' && this.time >= missionSeconds) this.finish(false);
   }
 

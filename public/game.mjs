@@ -545,7 +545,7 @@ const dispatchSounds={go:'go',place:'deploy',cleared:'stageClear',shield:'shield
 function tickDispatch(elapsed){
   dispatch.tick(elapsed);
   for(const event of dispatch.events.splice(0)){
-    sfx(dispatchSounds[event],{type:{rescue:1,restore:3,hall:4,contain:5}[dispatch.id]});
+    sfx(dispatchSounds[event],{type:{rescue:1,restore:3,archive:2,hall:4,contain:5}[dispatch.id]});
   }
   if(dispatch.status==='result'){finishDispatch(dispatch);return;}
   const left=Math.ceil(60-dispatch.time);

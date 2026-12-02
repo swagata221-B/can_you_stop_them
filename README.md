@@ -16,7 +16,7 @@ Prof. Rafi explains it in a short chat (one line at a time, OK, then GO):
 ## Modes
 | Mode | What it is |
 |---|---|
-| Daily Drill | A 60-second mission shared by everyone on the same UTC day. Play **Hold the Gate**, **Monpura Rescue**, **Rooftop Blackout**, **Osmany Hall Night Watch**, or **Breaker Containment** depending on the day. |
+| Daily Drill | A 60-second mission shared by everyone on the same UTC day. Play **Hold the Gate**, **Monpura Rescue**, **Rooftop Blackout**, **Osmany Hall Night Watch**, **Library Signal Lock**, or **Breaker Containment** depending on the day. |
 | Full Daily Defense | The full siege with today's waves and twist. |
 | Campaign: Campus Siege | 15 levels across 5 places on campus, each with its own rule, exclusive villain and a student to unlock. Halfway through regular defense levels a **campus event** hits (Power Surge, Robot Overdrive, Campus Cheer, EMP Blast or Robot Backup). Stars are saved on the device. |
 | Practice a mission | Replay any of the three operations from the Campaign map, without affecting campaign stars or daily scores. |
@@ -28,6 +28,7 @@ Prof. Rafi explains it in a short chat (one line at a time, OK, then GO):
 - **Monpura Rescue:** Launch three survey drones across the lake. Take a wide route around the Diver or use Tether’s Net to cross the fast channel.
 - **Rooftop Blackout:** Connect each of three beacons to a distinct nearby feeder. Use Mushi’s shield or repair connections to keep all three powered for eight seconds.
 - **Osmany Hall Night Watch:** Carry a spare power cell through five checkpoints. Read the Shade patrol, choose an open lane, and use Portal’s decoy to cross a watched route.
+- **Library Signal Lock:** Rotate signal relays to reconnect backups at three library terminals. Zub can interrupt the Indexer’s sweep.
 - **Breaker Containment:** Set three conveyor switches to steer Breaker into a bay. Cast Swag’s Hex while he is inside, then seal the gate.
 
 ## Campaign zones
@@ -61,7 +62,7 @@ The real MIST campus at night (Twin Towers, skybridge, flags and brick stairs) w
 
 ## Campus artwork
 
-Osmany Hall at Night draws on the exterior stairs and balconies shown in [MIST’s hall references](https://icmeas2024.mist.ac.bd/page/hostels). The exterior illustration references [Osmany Hall, MIST by Rasaka (CC BY-SA 4.0)](https://commons.wikimedia.org/wiki/File:Osmany_Hall,_MIST.jpg). The adapted exterior backdrop is shared under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The indoor Night Watch mission is inspired by the residence courtyard used for [badminton](https://commons.wikimedia.org/wiki/File:Military_Institute_of_Science_of_Technology_Osmany_Hall_Inside.jpg). The Monsoon arena features an illustrated campus sports field. The arenas and walkable lanes are fictional game layouts. Monpura Rescue takes place at the neighboring BUP waterfront.
+Osmany Hall at Night draws on the exterior stairs and balconies shown in [MIST’s hall references](https://icmeas2024.mist.ac.bd/page/hostels). The exterior illustration references [Osmany Hall, MIST by Rasaka (CC BY-SA 4.0)](https://commons.wikimedia.org/wiki/File:Osmany_Hall,_MIST.jpg). The adapted exterior backdrop is shared under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The indoor Night Watch mission is inspired by the residence courtyard used for [badminton](https://commons.wikimedia.org/wiki/File:Military_Institute_of_Science_of_Technology_Osmany_Hall_Inside.jpg). The Monsoon arena features an illustrated campus sports field. The Central Library backdrop draws on its [reading areas](https://www.library.mist.ac.bd/about/secondfloor) and [timber and central staircase](https://thirdvisionltd.com/projects/mist-central-library/). The arenas and walkable lanes are fictional game layouts. Monpura Rescue takes place at the neighboring BUP waterfront.
 
 ## Reddit features
 - **Your name:** players are greeted by their Reddit username and their row is highlighted on the leaderboard.

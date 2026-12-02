@@ -1,3 +1,4 @@
+import {archiveSections, relayGlyph, relayPorts} from './archive.mjs';
 import { hallCheckpoints, lanes, missionSeconds } from './missions.mjs';
 
 const glyph = x => x === -1 ? '↑' : x === 1 ? '↓' : '←';
@@ -45,6 +46,15 @@ export function createMissionPanel(frame, onExit) {
     } else if (id === 'restore') {
       board.innerHTML = '<div class="dispatch-network-labels"><span>Feeders</span><span>Beacons</span></div>' +
         laneRows(lane => `<span class="dispatch-socket">${run.feeders.includes(lane) ? button('Feeder ' + (lane + 1), 'feeder', lane) : ''}</span><span class="dispatch-link"></span><span class="dispatch-socket">${run.beacons.includes(lane) ? button('Beacon ' + (lane + 1), 'beacon', lane) : ''}</span>`);
+    } else if (id === 'archive') {
+      board.innerHTML = `<div class="archive-header"><strong data-archive-section></strong><span data-indexer></span></div>
+        <div class="archive-console">
+          <span class="archive-port">Source</span>
+          <div class="archive-grid" role="group" aria-label="Three rows of signal relays">
+            ${run.relays.map((_,index)=>button('', 'relay', index)).join('')}
+          </div>
+          <span class="archive-port">Backup</span>
+        </div>`;
     } else if (id === 'hall') {
       board.innerHTML = '<div class="hall-brief"><strong data-checkpoint></strong><span data-alerts></span></div>' +
         laneRows(lane => `<span class="dispatch-track"></span><span class="hall-position" aria-hidden="true"></span>${button('Take lane ' + (lane + 1), 'hall-lane', lane)}`);
@@ -100,6 +110,29 @@ export function createMissionPanel(frame, onExit) {
         if (control.textContent !== label) control.textContent = label;
         control.classList.toggle('powered', feeder !== undefined);
         control.classList.toggle('threat', run.attackLane === lane && run.attackAt - run.time <= 3);
+      }
+    } else if (run.id === 'archive') {
+      const section = find('[data-archive-section]');
+      const sectionText = archiveSections[run.progress] ?? 'Backups restored';
+      if (section.textContent !== sectionText) section.textContent = sectionText;
+      const indexer = find('[data-indexer]');
+      const seconds = Math.ceil(run.indexerAt - run.time);
+      const jammed = run.time < run.effectUntil;
+      const indexerText = jammed ? 'Indexer jammed' : 'Indexer sweep in ' + seconds + 's';
+      if (indexer.textContent !== indexerText) indexer.textContent = indexerText;
+      indexer.classList.toggle('archive-warning', !jammed && seconds <= 4);
+      for (const control of board.querySelectorAll('[data-relay]')) {
+        const index = +control.dataset.relay;
+        const relay = run.relays[index];
+        const glyph = relayGlyph(relay);
+        const active = run.archiveTrace.active.has(index);
+        const targeted = !jammed && seconds <= 4 && index === run.indexerTile;
+        const label = `Row ${Math.floor(index/3)+1}, column ${index%3+1} · ${relayPorts(relay)}${active?' · signal active':''}${targeted?' · Indexer target':''}`;
+        control.disabled = !playing;
+        if (control.textContent !== glyph) control.textContent = glyph;
+        if (control.getAttribute('aria-label') !== label) control.setAttribute('aria-label', label);
+        control.classList.toggle('powered',active);
+        control.classList.toggle('threat',targeted);
       }
     } else if (run.id === 'hall') {
       const next = find('[data-checkpoint]'), alerts = find('[data-alerts]');
@@ -159,6 +192,7 @@ export function createMissionPanel(frame, onExit) {
     if ('route' in data) run.route(+data.route);
     if ('feeder' in data) run.selectFeeder(+data.feeder);
     if ('beacon' in data) run.wire(+data.beacon);
+    if ('relay' in data) run.turnRelay(+data.relay);
     if ('hallLane' in data) run.hallAdvance(+data.hallLane);
     if ('switch' in data) run.steer(+data.switch);
     update();
