@@ -89,6 +89,9 @@ const art=Object.fromEntries(names.map(name=>{
 
 let subredditName='', joined=false;
 let game=null, audio=true, activeTrack=null, clock=0, accumulator=0, shownResult=false, mx=-1,my=-1;
+const VICTORY_CLAPS_MS=1700;
+const BREACH_SCENE_MS=2600;
+let outcomeAt=null;
 let date=utcDay();
 try { audio = localStorage.getItem('mist-sound') !== 'off'; } catch {}
 const { platform, launchMode } = document.documentElement.dataset;
@@ -299,9 +302,11 @@ function playTrack(player){
   player.play().catch(()=>{}).finally(()=>attempts.delete(player));
 }
 function sound(){
-  const key=audio&&!document.hidden&&!['pause','result'].includes(dispatch?.status??game?.status)
-    ?dispatch?dispatch.info.track:game?battleTrack(game):'approach'
-    :null;
+  const status=dispatch?.status??game?.status;
+  const won=dispatch?dispatch.result?.won:game?.won;
+  const key=!audio||document.hidden||status==='pause'?null
+    :status==='result'?won?'anthem':null
+    :dispatch?dispatch.info.track:game?battleTrack(game):'approach';
   if(key===musicKey)return;
   const oldKey=musicKey;
   musicKey=key;activeTrack=key?track(key):null;
@@ -593,7 +598,8 @@ function launch(mode,levelIdx=null){
   demo=null;parts=[];decals=[];bolts=[];meteorMarks=[];game=new Defense(date,mode,options);game.levelIndex=levelIdx;
   try{if(localStorage.getItem('mist-fly-hint')==='1')game.flyHint=true;}catch{} // the flying tip shows only once ever
   parts=[];decals=[];shake=0;slow=0;flash=0;callout=null;
-  accumulator=0;shownResult=false;show('');canvas.focus({preventScroll:true});sound();
+  accumulator=0;shownResult=false;outcomeAt=null;dock.inert=false;
+  show('');canvas.focus({preventScroll:true});sound();
   previousCombos='';touchCombos.replaceChildren();touchCombos.hidden=true;
   radioCaption.textContent='';
   startRoundBriefing();
@@ -718,7 +724,7 @@ function finishLevel(r){
   showJoin();
   by('copy-status').textContent='';by('result-next').textContent='';
   by('next-level').hidden=!(r.won&&next);by('replay').textContent=r.won?'Replay':'Try again';by('home').textContent='Campaign map';
-  sfx(r.won?'win':'lose');
+  if(r.won&&outcomeAt===null)sfx('win');
   clearTimeout(profHide);profGame.stop();by('prof-game').hidden=true;
   const [rl,rm]=L.id==='5-3'?finaleLine(r.won):resultLine({won:r.won,stars:r.stars,drill:false,tip:TIPS[Math.floor(Math.random()*TIPS.length)]});
   if(!profQuiet)profResultTimer=setTimeout(()=>profResult.say(rl,rm),900);
@@ -756,7 +762,7 @@ function finish(){
   const left=Math.max(0,Date.parse(date+'T00:00:00Z')+86_400_000-(Date.now()+clockOffset));
   by('result-next').classList.remove('practice-best');
   by('result-next').textContent=`Next siege in ${Math.floor(left/3_600_000)}h ${Math.floor(left/60_000)%60}m · new place, new twist`;
-  sfx(r.won?'win':'lose');
+  if(r.won&&outcomeAt===null)sfx('win');
   clearTimeout(profHide);profGame.stop();by('prof-game').hidden=true;
   const [rl,rm]=resultLine({won:r.won,stars,drill,streak:progress?.days||0,tip:TIPS[Math.floor(Math.random()*TIPS.length)]});
   if(!profQuiet)profResultTimer=setTimeout(()=>profResult.say(rl,rm),900);
@@ -855,6 +861,7 @@ function glow(x,y,color,radius){
 let meteorMarks=[], bolts=[], parts=[], decals=[], shake=0, slow=0, flash=0, flashColor='#fff';
 const ROLE=['BEAM','FREEZE','AREA','TANK','PUSH','HEX','FLYER','FLYER'];
 const CHATTER_START=22;
+const DRILL_CHATTER_START=9;
 let radioUntil=-Infinity, captionUntil=-Infinity, spokeThisRound=false;
 function clearSquadRadio(){
   if(captionUntil===-Infinity)return;
@@ -882,10 +889,20 @@ function squadRadio(clip,message,time){
   return true;
 }
 function teammateChatter(time,roster,rotation=0){
-  if(spokeThisRound||time<CHATTER_START||time<radioUntil||!roster.length)return;
+  if(spokeThisRound||time<radioUntil||!roster.length)return;
   const available=[...new Set(roster)];
   const {name}=HERO[available[rotation%available.length]];
   spokeThisRound=squadRadio(name,`${name}: ${WARRIOR_LINES[name]}`,time);
+}
+function battleChatter(){
+  if(spokeThisRound||!game.heroes.length||game.endAt!==null||callout||!by('prof-game').hidden)return;
+  const drill=game.mode==='drill', time=game.t;
+  if(time<(drill?DRILL_CHATTER_START:CHATTER_START)||game.duration-time<=(drill?10:15))return;
+  if(currentWarning(time)||game.drillThreats().length||game.stageDeadline()-time<=5)return;
+  const dangerLine=drill?GATE+COL:GRID+COL;
+  if(game.enemies.some(v=>v.dead===undefined&&v.x<dangerLine))return;
+  const rotation=game.levelIndex??Number(game.date.slice(-2));
+  teammateChatter(time,game.heroes.map(h=>h.type),rotation);
 }
 function burst(x,y,n,colors,speed=420,size=5,life=.7,gravity=900){
   for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=speed*(.35+Math.random()*.65);
@@ -1197,8 +1214,79 @@ function drawZoneTiles(ms){
     ctx.restore();
   }
 }
+function drawVictoryClaps(){
+  const seconds=Math.min(VICTORY_CLAPS_MS,Math.max(0,performance.now()-outcomeAt))/1000;
+  const still=reducedMotion.matches||shownResult;
+  for(const h of game.heroes){
+    const {height,color}=HERO[h.type];
+    const phase=(seconds+h.lane*.04+h.col*.025)/.38%1;
+    const close=still?0:Math.abs(Math.sin(phase*Math.PI));
+    const y=h.y-(still?0:close*4);
+    image('hero'+h.type,h.x,y,height);
+    if(shownResult)continue;
+
+    // Draw two gauntlets in front of the idle pose, opening and meeting at chest height.
+    ctx.save();
+    ctx.translate(h.x+height*.19,y-height*.58);
+    for(const side of [-1,1]){
+      ctx.save();
+      ctx.translate(side*(6+close*height*.14),close*5);
+      ctx.rotate(side*(-.23-close*.28));
+      ctx.fillStyle='#132234';
+      ctx.strokeStyle=color;
+      ctx.lineWidth=2;
+      ctx.beginPath();ctx.roundRect(-6,-11,12,23,4);ctx.fill();ctx.stroke();
+      line(-3,-4,3,-4,'#e8f3ff',2);
+      ctx.restore();
+    }
+    if(close<.38){
+      ctx.globalAlpha=1-close/.38;
+      line(-14,-16,-23,-23,'#ffe8a2',3);
+      line(0,-17,0,-28,'#ffe8a2',3);
+      line(14,-16,23,-23,'#ffe8a2',3);
+    }
+    ctx.restore();
+  }
+  if(!shownResult){
+    box(W/2-172,ROAD-69,344,45,'#0d1f29ef','#a9dfa7');
+    text('ALL CLEAR!',W/2,ROAD-47,28,'#bdffbc','center',900);
+  }
+}
+function drawBreach(){
+  const age=Math.min(BREACH_SCENE_MS,Math.max(0,performance.now()-outcomeAt))/1000;
+  const still=reducedMotion.matches||shownResult;
+  const progress=still?1:age/(BREACH_SCENE_MS/1000);
+  ctx.fillStyle='#0e0714a6';ctx.fillRect(0,0,W,H);
+  const light=still?0.7:.62+Math.sin(age*4)*.22;
+  ctx.save();ctx.globalAlpha=light;
+  glow(70,ROAD+160,'#ff372eba',470);
+  glow(W-140,ROAD-55,'#ff482f90',380);
+  ctx.restore();
+
+  const lead=game.enemies.find(v=>v.dead===undefined&&v.x<GATE+24);
+  const lane=lead?.lane??2;
+  for(let row=0;row<5;row++){
+    const distance=Math.abs(row-lane), type=row===lane?(lead?.type??5):[2,0,4,0,2][row];
+    const x=GATE+190+distance*185+(1-progress)*460;
+    const y=foot(row), height=Math.min(ENEMY[type].height*1.25,y-ROAD-8);
+    glow(x,y-height*.42,'#ff4c3768',height*.8);
+    ctx.save();ctx.filter='brightness(.74) saturate(.85)';
+    image('foe'+type,x,y-(still?0:Math.sin(age*13+row)*3),height);
+    ctx.restore();
+  }
+  if(shownResult)return;
+  box(W/2-240,ROAD-91,480,65,'#240d16eb','#ff826a');
+  text('CAMPUS BREACHED',W/2,ROAD-69,27,'#ffd7ce','center',900);
+  text('Robots have taken the grounds.',W/2,ROAD-43,19,'#fff0dc','center',650);
+}
 function drawField(attract,season){
   const ms=game.t;
+  if(!attract&&game.status==='result'&&outcomeAt!==null){
+    drawZoneTiles(ms);drawLaneLines(game);
+    if(game.won)drawVictoryClaps();
+    else drawBreach();
+    return;
+  }
   ctx.save();
   if(shake>0&&!reducedMotion.matches)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
   drawZoneTiles(ms);
@@ -1383,7 +1471,7 @@ const touchCards=HERO.map(({name},i)=>{
   by('touch-cards').append(button);
   return button;
 });
-by('touch-pause').onclick=()=>{game.status='pause';halt('pause');sound();};
+by('touch-pause').onclick=()=>{if(game?.status==='play'){game.status='pause';halt('pause');sound();}};
 by('touch-rally').onclick=()=>game?.useRally();
 by('touch-sell').onclick=()=>{game.sell=!game.sell;game.selected=null;};
 let previousTouch='', previousCombos='';
@@ -1495,7 +1583,18 @@ function frameLoop(now){
     }
     coach();
     updateTouch();
-    if(game.status==='result'&&!shownResult)finish();
+    if(game.status==='result'&&!shownResult){
+      if(outcomeAt===null&&(!game.won||game.heroes.length)){
+        outcomeAt=now;
+        dock.inert=true;
+        clearSquadRadio();
+        clearTimeout(profHide);profGame.stop();by('prof-game').hidden=true;
+        if(game.won){sfx('clap');sfx('win');}
+        else sfx('breach');
+      }
+      const duration=game.won?VICTORY_CLAPS_MS:BREACH_SCENE_MS;
+      if(outcomeAt===null||now-outcomeAt>=duration)finish();
+    }
   }
   if(game){handleEvents();updateFx(real*(slow>0?.4:1));}
   else {demo=null;if(!by('menu').hidden){laneTick(real);menuFx(real);}} // the menu: today's arena, plus the little battle at the bottom
@@ -1505,12 +1604,7 @@ function frameLoop(now){
       said.opening=true;
       sfx('go');
     }
-    if(!spokeThisRound&&game.t>=CHATTER_START&&game.duration-game.t>15&&game.endAt===null&&!callout&&
-      by('prof-game').hidden&&!currentWarning(game.t)&&!game.drillThreats().length&&
-      game.stageDeadline()-game.t>5&&!game.enemies.some(v=>v.dead===undefined&&v.x<GRID+COL)){
-      const rotation=game.levelIndex??Number(game.date.slice(-2));
-      teammateChatter(game.t,game.heroes.map(h=>h.type),rotation);
-    }
+    battleChatter();
     if(game.mode==='drill'){
       const second=Math.ceil(-game.t);
       if(game.t<0&&said.countdown!==second){said.countdown=second;sfx('countdown',{second});}

@@ -322,6 +322,18 @@ export function sfx(kind, o = {}) {
       tone({ type: 'sine', f0: 80, f1: 25, dur: 1.6, vol: 0.5 });
       [523, 659, 784, 1047].forEach((f, i) => tone({ type: 'sawtooth', f0: f, dur: 1.2, vol: 0.05, delay: 0.5 + i * 0.03, filter: 2400 }));
       break;
+    case 'clap':
+      for (const delay of [0.02, 0.40, 0.78, 1.16, 1.54]) {
+        noise({ delay, dur: 0.035, vol: 0.21, type: 'bandpass', f0: 1250, f1: 900 });
+        noise({ delay: delay + 0.023, dur: 0.055, vol: 0.10, type: 'highpass', f0: 2500 });
+      }
+      break;
+    case 'breach':
+      for (const delay of [0, 0.76, 1.52]) {
+        tone({ delay, type: 'triangle', f0: 194, f1: 132, dur: .51, vol: .18, attack: .09 });
+        noise({ delay, dur: .48, vol: .1, f0: 850, f1: 110, attack: .04 });
+      }
+      break;
     case 'win':
       [392, 523, 659, 784, 1047].forEach((f, i) => tone({ type: 'triangle', f0: f, dur: i === 4 ? 0.9 : 0.18, vol: 0.1, delay: i * 0.12 }));
       [523, 659, 784].forEach(f => tone({ type: 'sawtooth', f0: f, dur: 1.0, vol: 0.035, delay: 0.5, filter: 2000 }));
