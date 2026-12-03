@@ -62,7 +62,7 @@ const pick = (list, seed = Math.random()) => list[Math.floor(seed * list.length)
 const ARENA_TIPS = {
   night: 'Grab energy cores in the dark.',
   storm: 'Grab cores before the rain washes them away.',
-  heat: 'Cards recharge slower in this heat.',
+  heat: 'Student powers charge slower in this heat.',
   fog: 'Fog will roll in from the right.',
 };
 

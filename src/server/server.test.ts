@@ -371,6 +371,38 @@ test('Zub can deploy during the countdown and an orb cannot steal a placement ta
   assert.equal(run.energy[0], run.orbValue)
 })
 
+test('every affordable card tap keeps the warrior selected and newly collected energy is ready at once', async () => {
+  const enginePath: string = '../../public/engine.mjs'
+  const {Defense, ROAD, ROW, center} = await import(enginePath)
+  const run = new Defense('2026-12-03', 'drill')
+  run.t = 3
+  const y = ROAD + ROW / 2
+
+  assert(run.select(2))
+  assert(run.select(2))
+  assert.equal(run.selected, 2)
+  run.click(center(0), y)
+  assert.equal(run.energy[0], 0)
+  assert.equal(run.energy[1], 150)
+  assert.equal(run.select(2), false)
+
+  run.energy[0] = 150 - run.orbValue
+  run.orb(0, center(1), y, y)
+  const orb = run.orbs[0]
+  run.click(center(1), y)
+  assert.equal(run.energy[0], 150)
+  assert(run.select(2))
+  run.click(center(1), y)
+  assert.equal(
+    run.heroes.filter((hero: {type: number}) => hero.type === 2).length,
+    2,
+  )
+  assert.equal(run.energy[0], 0)
+  run.collect(orb)
+  for (let i = 0; i < 35; i++) run.tick(1 / 60)
+  assert.equal(run.energy[0], 0)
+})
+
 test('daily post is created once per day', async () => {
   await post('/internal/scheduler/daily-post', {})
   await post('/internal/scheduler/daily-post', {})

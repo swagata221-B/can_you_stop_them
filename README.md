@@ -52,7 +52,7 @@ The final Daily Drill assault alternates between a Maul with an escort in one la
 
 **Places:** MIST Plaza · Osmany Hall · Sports Field · Twin Towers Rooftop · Central Library · Faculty Towers · Admin Courtyard · Old Cafe Yard · Muktomoncho · Osmany Hall Road · NDC Walk. The six new places enter the Daily rotation on December 3, 2026 (UTC).
 
-**Weather:** Clear Day (classic) · Night Raid (energy cores give 35 energy) · Monsoon Storm (lightning strikes the lead robot every 8 s, cores wash away fast) · Heatwave (robots overheat and lose health, cards recharge slower) · Winter Fog (starts clear, then mist from the right briefly hides arriving robots)
+**Weather:** Clear Day (classic) · Night Raid (energy cores give 35 energy) · Monsoon Storm (lightning strikes the lead robot every 8 s, cores wash away fast) · Heatwave (robots overheat and lose health, student powers charge slower) · Winter Fog (starts clear, then mist from the right briefly hides arriving robots)
 
 **Seasons:** the real-world season (Winter, Spring, Monsoon, Autumn) changes the clear-day light and weather (falling leaves, blossom, mist or drizzle) and starts a new season leaderboard.
 

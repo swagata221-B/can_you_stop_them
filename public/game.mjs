@@ -1373,7 +1373,7 @@ const touchCards=HERO.map(({name},i)=>{
   const portrait=document.createElement('img'),label=document.createElement('span');
   portrait.src=url('hero'+i+'.webp');portrait.alt='';portrait.draggable=false;portrait.decoding='async';
   button.append(portrait,label);
-  button.onclick=()=>{if(game?.select(i))updateTouch();};
+  button.onclick=()=>{if(game){game.select(i);updateTouch();}};
   by('touch-cards').append(button);
   return button;
 });
@@ -1384,7 +1384,6 @@ let previousTouch='', previousCombos='';
 function updateTouch(){
   if(dock.hidden||!['play','brief'].includes(game.status))return;
   const block=HERO.map((_,i)=>game.cardBlock(i));
-  const cooldowns=game.cool.map(Math.ceil);
   const friend=game.selectedFriend();
   const threats=game.drillThreats();
   const readyPairs=game.sell?[]:game.duoPairs().filter(pair=>pair.ready);
@@ -1415,7 +1414,7 @@ function updateTouch(){
   const stage=game.mode==='drill'?Math.max(1,game.stage):game.lvl?.id??game.level;
   const drones=game.drones.filter(d=>d.available).length;
   const points=game.mode==='drill'?game.defenderKills:game.score;
-  const key=JSON.stringify([game.mode,game.status,stage,drones,points,game.energy,game.sell,game.rally>=1,game.selected,friend?.type,block,cooldowns,time]);
+  const key=JSON.stringify([game.mode,game.status,stage,drones,points,game.energy,game.sell,game.rally>=1,game.selected,friend?.type,block,time]);
   if(key===previousTouch)return;
   previousTouch=key;
   dock.style.setProperty('--battle-art',`url("${url(artFor(game)+'.webp')}")`);
@@ -1428,11 +1427,12 @@ function updateTouch(){
   by('touch-sell').setAttribute('aria-pressed',String(game.sell));
   touchCards.forEach((button,i)=>{
     const {name}=HERO[i];
-    button.disabled=Boolean(block[i])||game.status!=='play';
-    button.setAttribute('aria-pressed',String(game.selected===i&&!button.disabled));
+    button.disabled=game.status!=='play';
+    button.setAttribute('aria-disabled',String(Boolean(block[i])||button.disabled));
+    button.setAttribute('aria-pressed',String(game.selected===i&&!block[i]&&!button.disabled));
     button.hidden=block[i]==='squad';
     button.classList.toggle('friend-card',friend?.type===i);
-    button.lastElementChild.textContent=`${friend?.type===i?'🤝 ':''}${name} · ${game.mode==='drill'?(game.pool(i)?'🔹 ':'🟣 '):''}${block[i]==='locked'?'Lv 2':block[i]==='cooldown'?cooldowns[i]+'s':block[i]==='squad'?'Off duty':game.cost(i)}`;
+    button.lastElementChild.textContent=`${friend?.type===i?'🤝 ':''}${name} · ${game.mode==='drill'?(game.pool(i)?'🔹 ':'🟣 '):''}${block[i]==='locked'?'Lv 2':block[i]==='squad'?'Off duty':game.cost(i)}`;
   });
 }
 
@@ -1447,6 +1447,7 @@ canvas.addEventListener('pointerdown',e=>{
   if(!game||game.status!=='play')return;
   canvas.focus({preventScroll:true});[mx,my]=point(e);
   game.click(mx,my,e.pointerType==='touch'&&compact.matches?65:36);
+  updateTouch();
 });
 canvas.addEventListener('keydown',e=>{
   if(!game||game.status!=='play')return;
@@ -1455,7 +1456,10 @@ canvas.addEventListener('keydown',e=>{
   else if(key==='a')game.useRally();
   else if(key==='r'){game.sell=!game.sell;game.selected=null;}
   else if(key==='f'){const hero=game.heroes.find(h=>game.canFly(h)&&Math.abs(h.x-mx)<50&&Math.abs(h.y-60-my)<100);if(hero)game.fly(hero);}
-  else if(key==='escape'){game.status='pause';halt('pause');sound();}
+  else if(key==='escape'){
+    if(game.selected!==null){game.selected=null;updateTouch();}
+    else{game.status='pause';halt('pause');sound();}
+  }
   else return;
   e.preventDefault();
 });
