@@ -394,6 +394,7 @@ badgeToggle.onclick=()=>badgeToggle.setAttribute('aria-expanded',String(badgeTog
 by('new-badges').before(badgeToggle);
 function selectResultView(view){
   resultPanel.dataset.view=view;
+  resultPanel.scrollTop=0;
   for(const button of resultButtons)button.setAttribute('aria-pressed',String(button.dataset.view===view));
 }
 function show(id){
@@ -407,7 +408,6 @@ function show(id){
     by('prof-result').hidden=true;
     selectResultView('score');
     badgeToggle.setAttribute('aria-expanded','false');
-    resultPanel.scrollTop=0;
   }
   document.body.classList.toggle('battle-active',!id&&Boolean(game));
   by('touch').hidden=Boolean(id)||!game;
