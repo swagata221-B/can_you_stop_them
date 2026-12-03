@@ -283,7 +283,6 @@ function track(name){
   if(!trackCache[name]){
     const a=new Audio(url(TRACK_FILES[name]));
     a.loop=true;a.volume=0;a.preload='auto';
-    a.addEventListener('playing',()=>{by('music-hint').hidden=true;});
     trackCache[name]=a;
   }
   return trackCache[name];
@@ -294,7 +293,7 @@ function battleTrack(g){
   if(g.level===2)return 'anthem';
   return [1,2,4].includes(g.arenaId)?'approach':'anthem';
 }
-let fadeFrame=0, musicKey=null, previousKey=null, musicLevel=MUSIC_LEVEL;
+let fadeFrame=0, musicKey=null, previousKey=null, musicLevel=MUSIC_LEVEL, audioActivated=false;
 const attempts=new Set();
 function playTrack(player){
   if(!player.paused||attempts.has(player))return;
@@ -304,11 +303,11 @@ function playTrack(player){
 function sound(){
   const status=dispatch?.status??game?.status;
   const won=dispatch?dispatch.result?.won:game?.won;
-  const key=!audio||document.hidden||status==='pause'?null
+  const key=!audio||!audioActivated||document.hidden||status==='pause'?null
     :status==='result'?won?'anthem':null
     :dispatch?dispatch.info.track:game?battleTrack(game):'approach';
   const celebrating=!dispatch&&status==='result'&&won&&game.heroes.length&&!shownResult;
-  const level=celebrating?.085:MUSIC_LEVEL;
+  const level=celebrating?.035:MUSIC_LEVEL;
   if(key===musicKey&&level===musicLevel)return;
   const oldKey=musicKey;
   musicLevel=level;
@@ -327,7 +326,7 @@ function sound(){
   const volumes=players.map(player=>player.volume);
   const started=performance.now();
   const mix=now=>{
-    const progress=Math.max(0,Math.min(1,(now-started)/CROSSFADE));
+    const progress=Math.max(0,Math.min(1,(now-started)/(celebrating?145:CROSSFADE)));
     players.forEach((player,i)=>{
       const target=player===activeTrack?level:0;
       player.volume=volumes[i]+(target-volumes[i])*progress;
@@ -338,16 +337,34 @@ function sound(){
   fadeFrame=requestAnimationFrame(mix);
   previousKey=key??oldKey;
 }
-function startMusic(){
+const audioButton=by('audio');
+audioButton.innerHTML=`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M3 9v6h4l5 4V5L7 9H3Z"/>
+  <path class="sound-waves" d="M15.5 8.5a5 5 0 0 1 0 7m2.5-9.5a8.5 8.5 0 0 1 0 12"/>
+  <path class="sound-muted" d="m16 10 5 5m0-5-5 5"/>
+</svg>`;
+function syncAudioButton(){
+  const audible=audio&&audioActivated;
+  audioButton.setAttribute('aria-pressed',String(audible));
+  audioButton.title=audible?'Mute sound':'Turn sound on';
+}
+function startMusic(event){
+  if(!audio||event?.target?.closest?.('#audio'))return;
+  if(!audioActivated){audioActivated=true;syncAudioButton();}
   unlockSfx();loadRadio();
   sound();
-  if(audio&&activeTrack)playTrack(activeTrack);
-  if(!audio)by('music-hint').hidden=true;
+  if(activeTrack)playTrack(activeTrack);
 }
 for(const kind of ['pointerdown','keydown','touchstart'])document.addEventListener(kind,startMusic,{passive:true});
-function syncAudioButton(){by('audio').textContent=audio?'Sound on':'Sound off';by('audio').setAttribute('aria-pressed',String(audio));}
 syncAudioButton();setSfx(audio);
-by('audio').onclick=()=>{audio=!audio;try{localStorage.setItem('mist-sound',audio?'on':'off');}catch{}syncAudioButton();setSfx(audio);sound();};
+audioButton.onclick=()=>{
+  audio=audioActivated?!audio:true;
+  try{localStorage.setItem('mist-sound',audio?'on':'off');}catch{}
+  setSfx(audio);
+  if(audio)startMusic();
+  else sound();
+  syncAudioButton();
+};
 let coached = false;
 try { coached = localStorage.getItem('mist-defense-coached') === '1'; } catch {}
 const panels=['menu','notice','result','campaign'];
@@ -428,6 +445,7 @@ function openGuide(then=null){
   by('guide').hidden=false;by('guide').scrollTop=0;by('guide-close').focus({preventScroll:true});
 }
 by('help').onclick=()=>openGuide();
+by('menu-help').onclick=()=>openGuide();
 // ---------------------------------------------------------------- Prof. Rafi
 document.querySelectorAll('.prof-avatar').forEach(el=>{el.innerHTML=PROF_SVG;});
 const profVoice=()=>{if(audio)sfx('blip');};
@@ -643,6 +661,9 @@ function launch(mode,levelIdx=null){
   show('');canvas.focus({preventScroll:true});sound();
   previousCombos='';touchCombos.replaceChildren();touchCombos.hidden=true;
   radioCaption.textContent='';
+  radioCaption.classList.toggle('on-field',mode==='drill');
+  if(mode==='drill')battlefield.append(radioCaption);
+  else by('touch-cards').after(radioCaption);
   startRoundBriefing();
 }
 for(const [button,mode,entry] of [['drill','drill','drill'],['daily','daily','daily']]){
@@ -917,11 +938,14 @@ const CHATTER_START=22;
 const DRILL_CHATTER_START=9;
 let radioUntil=-Infinity, captionUntil=-Infinity, spokeThisRound=false;
 const campaignSpeakers=new Set();
+const drillSpeakers=new Set();
 let nextCampaignLine=10;
+let nextDrillLine=DRILL_CHATTER_START, drillSpeaker=null;
 function clearSquadRadio(){
   if(captionUntil===-Infinity)return;
   stopRadio();
   radioCaption.textContent='';
+  drillSpeaker=null;
   missionPanel.setCaption('');
   captionUntil=-Infinity;
 }
@@ -929,6 +953,7 @@ function resetSquadRadio(){
   clearSquadRadio();
   radioUntil=-Infinity;spokeThisRound=false;
   campaignSpeakers.clear();nextCampaignLine=10;
+  drillSpeakers.clear();nextDrillLine=DRILL_CHATTER_START;
 }
 function quietSquadRadio(time){
   clearSquadRadio();
@@ -960,6 +985,26 @@ function campaignChatter(time,roster){
   // Two short exchanges, separated by a longer break.
   nextCampaignLine=campaignSpeakers.size===2?Math.max(34,time+14):time+5;
 }
+function drillChatter(time){
+  if(time<nextDrillLine||time<radioUntil||drillSpeakers.size>=3)return;
+  const hero=game.heroes.find(h=>!drillSpeakers.has(h.type));
+  if(!hero)return;
+  const {name}=HERO[hero.type];
+  if(!squadRadio(name,`${name}: ${WARRIOR_LINES[name]}`,time))return;
+  drillSpeakers.add(hero.type);
+  drillSpeaker=hero;
+  nextDrillLine=time+9;
+}
+function positionDrillCaption(){
+  if(!drillSpeaker)return;
+  if(!game.heroes.includes(drillSpeaker)){clearSquadRadio();return;}
+  const {x,y,lift,type}=drillSpeaker;
+  const half=radioCaption.offsetWidth/2, width=canvas.offsetWidth;
+  const left=canvas.offsetLeft+Math.max(half+4,Math.min(width-half-4,x*width/W));
+  const above=(y-lift*185-HERO[type].height)*canvas.offsetHeight/H;
+  radioCaption.style.left=`${left}px`;
+  radioCaption.style.top=`${canvas.offsetTop+Math.max(4,above-radioCaption.offsetHeight-5)}px`;
+}
 function battleChatter(){
   if(spokeThisRound||!game.heroes.length||game.endAt!==null||callout||!by('prof-game').hidden)return;
   const drill=game.mode==='drill', time=game.t;
@@ -968,6 +1013,7 @@ function battleChatter(){
   if(currentWarning(time)||game.drillThreats().length||game.stageDeadline()-time<=5)return;
   const dangerLine=campaign||drill?GATE+COL:GRID+COL;
   if(game.enemies.some(v=>v.dead===undefined&&v.x<dangerLine))return;
+  if(drill){drillChatter(time);return;}
   const deployed=game.heroes.map(h=>h.type);
   if(campaign)campaignChatter(time,[...deployed,...game.lvl.roster]);
   else teammateChatter(time,deployed,Number(game.date.slice(-2)));
@@ -1673,6 +1719,7 @@ function frameLoop(now){
       sfx('go');
     }
     battleChatter();
+    positionDrillCaption();
     if(game.mode==='drill'){
       const second=Math.ceil(-game.t);
       if(game.t<0&&said.countdown!==second){said.countdown=second;sfx('countdown',{second});}

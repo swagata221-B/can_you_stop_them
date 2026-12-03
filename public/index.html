@@ -4,11 +4,10 @@
 <title>Can You Stop Them? · Daily Siege</title><link rel="stylesheet" href="./style.css"></head>
 <body>
 <main>
-<header class="toolbar"><span class="brand">CAN YOU STOP THEM? <span>DAILY SIEGE</span></span><button id="help" type="button">How to play</button><button id="audio" type="button" aria-pressed="false">Sound off</button><button id="expand" type="button" hidden>Expand</button><button id="sideways" type="button" hidden aria-pressed="false">↻ Big board</button></header>
+<header class="toolbar"><span class="brand">CAN YOU STOP THEM? <span>DAILY SIEGE</span></span><button id="help" type="button">How to play</button><button id="audio" type="button" aria-label="Sound" aria-pressed="false"></button><button id="expand" type="button" hidden>Expand</button><button id="sideways" type="button" hidden aria-pressed="false">↻ Big board</button></header>
 <div class="frame">
 <canvas id="field" tabindex="0" width="1600" height="900" aria-label="MIST Defense five-lane battlefield"></canvas><button id="sideways-exit" class="sideways-exit" type="button" aria-label="Back to normal view">✕</button>
 <div class="prof prof-game" id="prof-game" hidden><div class="prof-avatar"></div><div class="prof-bubble"><b class="prof-name">Prof. Rafi <span id="prof-step" class="prof-step"></span></b><p class="prof-text"></p><div class="prof-actions"><button id="prof-skip" type="button">Skip</button><button id="prof-ok" class="prime" type="button">OK ▶</button></div></div></div>
-<button class="music-hint" id="music-hint" type="button">🔊 Tap anywhere for music</button>
 <section class="overlay" id="menu">
 <div class="ticker" aria-hidden="true"><span class="ticker-tag">● LIVE</span><div class="ticker-track"><p id="ticker-text"></p></div></div>
 <div class="menu-orbs" aria-hidden="true"><i style="--x:6%;--d:0s;--t:9s;--z:1" class="p"></i><i style="--x:14%;--d:3.1s;--t:11s;--z:0.7" class="c"></i><i style="--x:23%;--d:6.3s;--t:8s;--z:0.9" class="p"></i><i style="--x:31%;--d:1.7s;--t:12s;--z:0.6" class="p"></i><i style="--x:42%;--d:4.6s;--t:10s;--z:0.8" class="c"></i><i style="--x:57%;--d:2.4s;--t:9.5s;--z:0.7" class="p"></i><i style="--x:66%;--d:7.2s;--t:11s;--z:1" class="p"></i><i style="--x:74%;--d:0.8s;--t:8.5s;--z:0.6" class="c"></i><i style="--x:83%;--d:5.3s;--t:10s;--z:0.9" class="p"></i><i style="--x:93%;--d:3.8s;--t:12s;--z:0.7" class="c"></i></div>
@@ -28,6 +27,7 @@
 <button id="daily" type="button" aria-describedby="daily-mode-info"><b class="mode-ico">🛡️</b>Full Defense <span id="daily-mode-info">Long fight · same waves for all</span></button>
 <button id="practice" type="button" aria-describedby="practice-info"><b class="mode-ico">🗺️</b>Campaign <span id="practice-info">15 levels · 5 zones</span></button>
 </div>
+<button class="menu-help" id="menu-help" type="button">How to play</button>
 
 </div>
 <div class="cover-clouds" aria-hidden="true"></div><div class="cover-campus" aria-hidden="true"></div><div class="menu-horde" id="menu-horde" aria-hidden="true"></div><div class="menu-fog" aria-hidden="true"></div><div class="menu-flash" aria-hidden="true"></div>
