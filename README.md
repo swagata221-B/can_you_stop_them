@@ -1,6 +1,6 @@
 # Can You Stop Them? · Daily Siege
 
-A daily defense game set on the real **MIST campus** (Military Institute of Science and Technology, Dhaka). Robots are attacking different parts of campus, and a team of **MIST students** (heroes based on our friends, under nicknames) has 60 seconds to hold the gate.
+A daily defense game set on the real **MIST campus** (Military Institute of Science and Technology, Dhaka). Robots are attacking different parts of campus, and a team of **MIST students** (heroes based on our friends, under nicknames) holds the gate through 60 seconds of attacks and clears any robots still on the field.
 
 Every day the robots hit **a different place on campus** in different weather, with a new twist. Everyone in the subreddit gets the same attack, then compares scores on the daily leaderboard.
 
@@ -18,7 +18,7 @@ Prof. Rafi explains it in a short chat (Next, then Start):
 ## Modes
 | Mode | What it is |
 |---|---|
-| Hold the Gate (Daily Drill) | The main daily game: 60 seconds, 3 stages (Scouts, the day's twist, the Last Assault with a Mega Maul), shared by everyone on the same UTC day. |
+| Hold the Gate (Daily Drill) | The main daily game: 60 seconds, 3 stages (Scouts, the day's twist, the Last Assault with a Mega Maul), shared by everyone on the same UTC day. Starts with 100 purple and 100 cyan energy. At 0:00 reinforcements stop, and the run continues until the field is clear or the gate is breached. |
 | Full Daily Defense | The full siege with today's waves and twist. |
 | Campaign: Campus Siege | 15 levels across 5 places on campus, each with its own rule, exclusive villain and a student to unlock. Halfway through regular defense levels a **campus event** hits (Power Surge, Robot Overdrive, Campus Cheer, EMP Blast or Robot Backup). Stars are saved on the device. |
 | Practice a mission | Replay a mission from the Campaign map, track your best time for that layout, and try the next mission after a win. |

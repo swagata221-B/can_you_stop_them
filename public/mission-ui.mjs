@@ -20,7 +20,10 @@ export function createMissionPanel(frame, onExit) {
       <strong id="dispatch-clock" class="dh-clock"></strong>
       <div class="dh-buttons"><button type="button" data-pause aria-label="Pause">II</button><button type="button" data-exit aria-label="Leave mission">✕</button></div>
     </header>
-    <p id="dispatch-goal" class="dispatch-goal"></p>
+    <div class="dispatch-brief">
+      <p id="dispatch-goal" class="dispatch-goal"></p>
+      <p class="mission-radio" role="status"></p>
+    </div>
     <div class="dispatch-board" aria-label="Mission lanes"></div>
     <div class="dispatch-foot">
       <p id="dispatch-message" class="dispatch-message" role="status"></p>
@@ -34,7 +37,7 @@ export function createMissionPanel(frame, onExit) {
   const find = selector => panel.querySelector(selector);
   const start = find('[data-start]'), power = find('[data-power]'), seal = find('[data-seal]'), pause = find('[data-pause]');
   const powerLabel = find('[data-power-label]'), powerImg = find('[data-power-img]');
-  const board = find('.dispatch-board');
+  const board = find('.dispatch-board'), caption = find('.mission-radio');
   let run;
 
   const laneRows = render => lanes.map(lane => `<div class="dispatch-lane" data-lane="${lane}"><span class="dispatch-lane-number">${lane + 1}</span>${render(lane)}</div>`).join('');
@@ -271,5 +274,5 @@ export function createMissionPanel(frame, onExit) {
     pause.focus();
   });
 
-  return { open, update, setPaused, close: () => { panel.hidden = true; } };
+  return { open, update, setPaused, setCaption: text => { caption.textContent = text; }, close: () => { panel.hidden = true; } };
 }

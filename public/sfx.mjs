@@ -50,7 +50,7 @@ export function playRadio(key) {
   if (offset === undefined) return;
   const source = ac.createBufferSource(), gain = ac.createGain();
   source.buffer = radioBuffer;
-  gain.gain.value = .83;
+  gain.gain.value = .65;
   source.connect(gain);
   gain.connect(master);
   source.onended = () => {

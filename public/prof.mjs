@@ -81,7 +81,11 @@ export function roundBriefing({ arena, weekend = false }) {
 
 export function drillDialog({ twist = '', place = '', full = true }) {
   const objective = place ? `Hold ${place} for 60 seconds.` : 'Hold the gate for 60 seconds.';
-  if (full) return INVASION_INTRO;
+  if (full) return [
+    INVASION_INTRO[0],
+    ['The students are here to defend MIST! Pick a student, then tap a tile. Collect orbs for energy.', 'happy'],
+    ['When a student glows, tap them to use their power. At 0:00, finish off the remaining robots.', 'happy'],
+  ];
   return [[twist ? `${objective} Today: ${twist}.` : objective, 'worried']];
 }
 
