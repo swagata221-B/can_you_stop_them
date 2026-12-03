@@ -90,7 +90,8 @@ const art=Object.fromEntries(names.map(name=>{
 let subredditName='', joined=false;
 let game=null, audio=true, activeTrack=null, clock=0, accumulator=0, shownResult=false, mx=-1,my=-1;
 const VICTORY_CLAPS_MS=1700;
-let victoryClapsAt=null;
+const BREACH_SCENE_MS=2600;
+let outcomeAt=null;
 let date=utcDay();
 try { audio = localStorage.getItem('mist-sound') !== 'off'; } catch {}
 const { platform, launchMode } = document.documentElement.dataset;
@@ -301,9 +302,11 @@ function playTrack(player){
   player.play().catch(()=>{}).finally(()=>attempts.delete(player));
 }
 function sound(){
-  const key=audio&&!document.hidden&&!['pause','result'].includes(dispatch?.status??game?.status)
-    ?dispatch?dispatch.info.track:game?battleTrack(game):'approach'
-    :null;
+  const status=dispatch?.status??game?.status;
+  const won=dispatch?dispatch.result?.won:game?.won;
+  const key=!audio||document.hidden||status==='pause'?null
+    :status==='result'?won?'anthem':null
+    :dispatch?dispatch.info.track:game?battleTrack(game):'approach';
   if(key===musicKey)return;
   const oldKey=musicKey;
   musicKey=key;activeTrack=key?track(key):null;
@@ -595,7 +598,7 @@ function launch(mode,levelIdx=null){
   demo=null;parts=[];decals=[];bolts=[];meteorMarks=[];game=new Defense(date,mode,options);game.levelIndex=levelIdx;
   try{if(localStorage.getItem('mist-fly-hint')==='1')game.flyHint=true;}catch{} // the flying tip shows only once ever
   parts=[];decals=[];shake=0;slow=0;flash=0;callout=null;
-  accumulator=0;shownResult=false;victoryClapsAt=null;dock.inert=false;
+  accumulator=0;shownResult=false;outcomeAt=null;dock.inert=false;
   show('');canvas.focus({preventScroll:true});sound();
   previousCombos='';touchCombos.replaceChildren();touchCombos.hidden=true;
   radioCaption.textContent='';
@@ -721,7 +724,7 @@ function finishLevel(r){
   showJoin();
   by('copy-status').textContent='';by('result-next').textContent='';
   by('next-level').hidden=!(r.won&&next);by('replay').textContent=r.won?'Replay':'Try again';by('home').textContent='Campaign map';
-  sfx(r.won?'win':'lose');
+  if(r.won&&outcomeAt===null)sfx('win');
   clearTimeout(profHide);profGame.stop();by('prof-game').hidden=true;
   const [rl,rm]=L.id==='5-3'?finaleLine(r.won):resultLine({won:r.won,stars:r.stars,drill:false,tip:TIPS[Math.floor(Math.random()*TIPS.length)]});
   if(!profQuiet)profResultTimer=setTimeout(()=>profResult.say(rl,rm),900);
@@ -759,7 +762,7 @@ function finish(){
   const left=Math.max(0,Date.parse(date+'T00:00:00Z')+86_400_000-(Date.now()+clockOffset));
   by('result-next').classList.remove('practice-best');
   by('result-next').textContent=`Next siege in ${Math.floor(left/3_600_000)}h ${Math.floor(left/60_000)%60}m · new place, new twist`;
-  sfx(r.won?'win':'lose');
+  if(r.won&&outcomeAt===null)sfx('win');
   clearTimeout(profHide);profGame.stop();by('prof-game').hidden=true;
   const [rl,rm]=resultLine({won:r.won,stars,drill,streak:progress?.days||0,tip:TIPS[Math.floor(Math.random()*TIPS.length)]});
   if(!profQuiet)profResultTimer=setTimeout(()=>profResult.say(rl,rm),900);
@@ -1212,7 +1215,7 @@ function drawZoneTiles(ms){
   }
 }
 function drawVictoryClaps(){
-  const seconds=Math.min(VICTORY_CLAPS_MS,Math.max(0,performance.now()-victoryClapsAt))/1000;
+  const seconds=Math.min(VICTORY_CLAPS_MS,Math.max(0,performance.now()-outcomeAt))/1000;
   const still=reducedMotion.matches||shownResult;
   for(const h of game.heroes){
     const {height,color}=HERO[h.type];
@@ -1249,10 +1252,40 @@ function drawVictoryClaps(){
     text('ALL CLEAR!',W/2,ROAD-47,28,'#bdffbc','center',900);
   }
 }
+function drawBreach(){
+  const age=Math.min(BREACH_SCENE_MS,Math.max(0,performance.now()-outcomeAt))/1000;
+  const still=reducedMotion.matches||shownResult;
+  const progress=still?1:age/(BREACH_SCENE_MS/1000);
+  ctx.fillStyle='#0e0714a6';ctx.fillRect(0,0,W,H);
+  const light=still?0.7:.62+Math.sin(age*4)*.22;
+  ctx.save();ctx.globalAlpha=light;
+  glow(70,ROAD+160,'#ff372eba',470);
+  glow(W-140,ROAD-55,'#ff482f90',380);
+  ctx.restore();
+
+  const lead=game.enemies.find(v=>v.dead===undefined&&v.x<GATE+24);
+  const lane=lead?.lane??2;
+  for(let row=0;row<5;row++){
+    const distance=Math.abs(row-lane), type=row===lane?(lead?.type??5):[2,0,4,0,2][row];
+    const x=GATE+190+distance*185+(1-progress)*460;
+    const y=foot(row), height=Math.min(ENEMY[type].height*1.25,y-ROAD-8);
+    glow(x,y-height*.42,'#ff4c3768',height*.8);
+    ctx.save();ctx.filter='brightness(.74) saturate(.85)';
+    image('foe'+type,x,y-(still?0:Math.sin(age*13+row)*3),height);
+    ctx.restore();
+  }
+  if(shownResult)return;
+  box(W/2-240,ROAD-91,480,65,'#240d16eb','#ff826a');
+  text('CAMPUS BREACHED',W/2,ROAD-69,27,'#ffd7ce','center',900);
+  text('Robots have taken the grounds.',W/2,ROAD-43,19,'#fff0dc','center',650);
+}
 function drawField(attract,season){
   const ms=game.t;
-  if(!attract&&game.status==='result'&&victoryClapsAt!==null){
-    drawZoneTiles(ms);drawLaneLines(game);drawVictoryClaps();return;
+  if(!attract&&game.status==='result'&&outcomeAt!==null){
+    drawZoneTiles(ms);drawLaneLines(game);
+    if(game.won)drawVictoryClaps();
+    else drawBreach();
+    return;
   }
   ctx.save();
   if(shake>0&&!reducedMotion.matches)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
@@ -1551,14 +1584,16 @@ function frameLoop(now){
     coach();
     updateTouch();
     if(game.status==='result'&&!shownResult){
-      if(game.won&&game.heroes.length&&victoryClapsAt===null){
-        victoryClapsAt=now;
+      if(outcomeAt===null&&(!game.won||game.heroes.length)){
+        outcomeAt=now;
         dock.inert=true;
         clearSquadRadio();
         clearTimeout(profHide);profGame.stop();by('prof-game').hidden=true;
-        sfx('clap');
+        if(game.won){sfx('clap');sfx('win');}
+        else sfx('breach');
       }
-      if(victoryClapsAt===null||now-victoryClapsAt>=VICTORY_CLAPS_MS)finish();
+      const duration=game.won?VICTORY_CLAPS_MS:BREACH_SCENE_MS;
+      if(outcomeAt===null||now-outcomeAt>=duration)finish();
     }
   }
   if(game){handleEvents();updateFx(real*(slow>0?.4:1));}
