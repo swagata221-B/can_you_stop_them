@@ -352,6 +352,33 @@ let coached = false;
 try { coached = localStorage.getItem('mist-defense-coached') === '1'; } catch {}
 const panels=['menu','notice','result','campaign'];
 by('prof-result').before(by('board'));
+const resultPanel=by('result');
+const resultNav=document.createElement('nav');
+resultNav.className='result-nav';
+resultNav.setAttribute('aria-label','Results views');
+const resultButtons=['Score','Leaderboard','Share'].map(label=>{
+  const view=label.toLowerCase();
+  const button=document.createElement('button');
+  button.type='button';
+  button.textContent=label;
+  button.dataset.view=view;
+  button.setAttribute('aria-controls','result');
+  button.onclick=()=>selectResultView(view);
+  resultNav.append(button);
+  return button;
+});
+frame.prepend(resultNav);
+const badgeToggle=document.createElement('button');
+badgeToggle.type='button';
+badgeToggle.className='result-badge-toggle';
+badgeToggle.textContent='New badges';
+badgeToggle.setAttribute('aria-controls','new-badges');
+badgeToggle.onclick=()=>badgeToggle.setAttribute('aria-expanded',String(badgeToggle.getAttribute('aria-expanded')!=='true'));
+by('new-badges').before(badgeToggle);
+function selectResultView(view){
+  resultPanel.dataset.view=view;
+  for(const button of resultButtons)button.setAttribute('aria-pressed',String(button.dataset.view===view));
+}
 function show(id){
   if(id)clearSquadRadio();
   if(id==='menu'||id==='campaign')stopVictoryClaps();
@@ -359,7 +386,12 @@ function show(id){
   window.scrollTo(0,0);
   for(const panel of panels)by(panel).hidden=panel!==id;
   by('briefing').hidden=id!=='menu';
-  if(id==='result'){by('prof-result').hidden=true;by('result').scrollTop=0;}
+  if(id==='result'){
+    by('prof-result').hidden=true;
+    selectResultView('score');
+    badgeToggle.setAttribute('aria-expanded','false');
+    resultPanel.scrollTop=0;
+  }
   document.body.classList.toggle('battle-active',!id&&Boolean(game));
   by('touch').hidden=Boolean(id)||!game;
   by('coach').hidden=Boolean(id || !game || coached);
@@ -639,6 +671,7 @@ rehearsal.setAttribute('aria-label','Practice campus missions');
 const practiceOrder=['rescue','sprint','hall','archive','restore','contain'];
 const nextPracticeId=id=>practiceOrder[practiceOrder.indexOf(id)+1];
 const nextOperation=document.createElement('button');
+nextOperation.id='next-operation';
 nextOperation.type='button';nextOperation.textContent='Next mission';nextOperation.hidden=true;
 nextOperation.onclick=()=>{
   const id=dispatch?.practice&&nextPracticeId(dispatch.id);
@@ -702,7 +735,9 @@ function coach(){
     try { localStorage.setItem('mist-defense-coached','1'); } catch {}
     return;
   }
-  const instruction=game.selected!==null?'Tap an empty square to place your hero.':
+  const instruction=portraitPhone.matches&&!sideways
+    ?game.selected!==null?'Tap an empty tile.':game.energy[0]>=75?'Pick a warrior.':'Collect purple orbs.'
+    :game.selected!==null?'Tap an empty square to place your hero.':
     game.energy[0]>=75?'Tap a hero card at the top (one that is not grey).':'Tap the purple energy cores. Each one gives you energy.';
   if(note.textContent!==instruction)note.textContent=instruction;
 }
@@ -759,8 +794,13 @@ function finish(){
   by('share').classList.toggle('prime',!reddit);by('comment').hidden=!scored||!reddit;by('comment').disabled=false;
   by('board').hidden=true;
   if(reddit&&scored){
+    const completedGame=game;
     fetch('/api/score',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:drill?'drill':'daily',date:r.date,score:r.score,kills:r.kills})})
-      .then(res=>res.ok?res.json():null).then(data=>{if(data?.community){community=data.community;renderCommunity();}showBoard(data,r.kills);}).catch(()=>{});
+      .then(res=>res.ok?res.json():null).then(data=>{
+        if(game!==completedGame||!shownResult)return;
+        if(data?.community){community=data.community;renderCommunity();}
+        showBoard(data,r.kills);
+      }).catch(()=>{});
   }
   by('discuss').hidden=!scored||!redditPost||!window.mistReddit;
   showJoin();

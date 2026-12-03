@@ -1027,6 +1027,8 @@ main:has(.frame > #result:not([hidden])) > details { display: none; }
 .operation-copy .operation-best:not([hidden]) { color:#d3f1aa; font-weight:800; }
 #result #result-next.practice-best:not(:empty) { display:block; }
 
+.result-nav, .result-badge-toggle { display: none; }
+
 /* A portrait board follows the controls at its natural 16:9 height. */
 @media (max-width: 700px) and (orientation: portrait) {
   body.battle-active:not(.sideways-on) { overflow-y: auto; }
@@ -1051,6 +1053,7 @@ main:has(.frame > #result:not([hidden])) > details { display: none; }
   }
   .battle-active:not(.sideways-on) .touch-cards img { width: 18px; height: 24px; }
   .battle-active:not(.sideways-on) .radio-caption:empty { min-height: 0; margin: 0; }
+  .battle-active:not(.sideways-on) .music-hint { display: none; }
 
   main:has(.frame > #result:not([hidden], [aria-hidden="true"])) {
     grid-template-rows: auto auto;
@@ -1062,6 +1065,28 @@ main:has(.frame > #result:not([hidden])) > details { display: none; }
     container-type: normal;
   }
   .frame:has(#result:not([hidden])) #field { width: 100%; }
+  .frame:has(#result[data-view]:not([data-view="score"], [hidden])) .battlefield { display: none; }
+  .frame:has(#result:not([hidden])):has(:is(#board, #share, #comment, #discuss, #join):not([hidden])) > .result-nav {
+    display: flex;
+    gap: 5px;
+    padding: 6px;
+    background: #101c2c;
+  }
+  .result-nav button {
+    flex: 1;
+    min-height: 38px;
+    padding: 4px 6px;
+    font-size: .8rem;
+  }
+  .result-nav button[aria-pressed="true"] {
+    border-color: var(--amber);
+    color: #ffe4a1;
+    background: #30271a;
+  }
+  .frame:not(:has(#board:not([hidden]))) .result-nav [data-view="leaderboard"],
+  .frame:not(:has(:is(#share, #comment, #discuss, #join):not([hidden]))) .result-nav [data-view="share"] {
+    display: none;
+  }
   #result {
     position: static;
     overflow: visible;
@@ -1070,4 +1095,17 @@ main:has(.frame > #result:not([hidden])) > details { display: none; }
     background: #0b1422;
   }
   #result > .box { margin-block: 0; }
+  #result :is(#result-date, #result-next, #prof-result),
+  #result:not([data-view="leaderboard"]) #board,
+  #result:not([data-view="score"]) :is(#result-title, #stars, #numbers, #mission-result, #new-badges, #replay, #home, #next-level, #next-operation),
+  #result:not([data-view="share"]) :is(#share, #comment, #discuss, #join, #copy-status, #share-text),
+  #result[data-view="leaderboard"] .actions {
+    display: none;
+  }
+  #result[data-view="score"] .result-badge-toggle:has(+ #new-badges:not([hidden])) {
+    display: inline-block;
+    margin: 2px 0 8px;
+  }
+  #result[data-view="score"] .result-badge-toggle[aria-expanded="false"] + #new-badges { display: none; }
+  #result[data-view="leaderboard"] #board { margin-block: 0; }
 }
