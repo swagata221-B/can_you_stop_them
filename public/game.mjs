@@ -74,7 +74,7 @@ function revealTwist(){
   };
   card.classList.remove('landed');by('twist-text').textContent='Rolling today’s twist…';spin();
 }
-import { sfx, setSfx, unlockSfx, setAmbience, setAmbienceLevel, loadRadio, playRadio, stopRadio } from './sfx.mjs';
+import { sfx, setSfx, unlockSfx, playVictoryClaps, stopVictoryClaps, setAmbience, setAmbienceLevel, loadRadio, playRadio, stopRadio } from './sfx.mjs';
 import { refreshBriefing, saveDailyResult } from './daily-ui.mjs';
 const by=id=>document.getElementById(id), canvas=by('field'), ctx=canvas.getContext('2d');
 let dispatch=null, dispatchGuidePause=false, dispatchTimer=60;
@@ -294,7 +294,7 @@ function battleTrack(g){
   if(g.level===2)return 'anthem';
   return [1,2,4].includes(g.arenaId)?'approach':'anthem';
 }
-let fadeFrame=0, musicKey=null, previousKey=null;
+let fadeFrame=0, musicKey=null, previousKey=null, musicLevel=MUSIC_LEVEL;
 const attempts=new Set();
 function playTrack(player){
   if(!player.paused||attempts.has(player))return;
@@ -307,8 +307,11 @@ function sound(){
   const key=!audio||document.hidden||status==='pause'?null
     :status==='result'?won?'anthem':null
     :dispatch?dispatch.info.track:game?battleTrack(game):'approach';
-  if(key===musicKey)return;
+  const celebrating=!dispatch&&status==='result'&&won&&game.heroes.length&&!shownResult;
+  const level=celebrating?.085:MUSIC_LEVEL;
+  if(key===musicKey&&level===musicLevel)return;
   const oldKey=musicKey;
+  musicLevel=level;
   musicKey=key;activeTrack=key?track(key):null;
   cancelAnimationFrame(fadeFrame);
   if(!audio||document.hidden){
@@ -326,7 +329,7 @@ function sound(){
   const mix=now=>{
     const progress=Math.max(0,Math.min(1,(now-started)/CROSSFADE));
     players.forEach((player,i)=>{
-      const target=player===activeTrack?MUSIC_LEVEL:0;
+      const target=player===activeTrack?level:0;
       player.volume=volumes[i]+(target-volumes[i])*progress;
       if(progress===1&&player!==activeTrack)player.pause();
     });
@@ -348,13 +351,47 @@ by('audio').onclick=()=>{audio=!audio;try{localStorage.setItem('mist-sound',audi
 let coached = false;
 try { coached = localStorage.getItem('mist-defense-coached') === '1'; } catch {}
 const panels=['menu','notice','result','campaign'];
+by('prof-result').before(by('board'));
+const resultPanel=by('result');
+const resultNav=document.createElement('nav');
+resultNav.className='result-nav';
+resultNav.setAttribute('aria-label','Results views');
+const resultButtons=['Score','Leaderboard','Share'].map(label=>{
+  const view=label.toLowerCase();
+  const button=document.createElement('button');
+  button.type='button';
+  button.textContent=label;
+  button.dataset.view=view;
+  button.setAttribute('aria-controls','result');
+  button.onclick=()=>selectResultView(view);
+  resultNav.append(button);
+  return button;
+});
+frame.prepend(resultNav);
+const badgeToggle=document.createElement('button');
+badgeToggle.type='button';
+badgeToggle.className='result-badge-toggle';
+badgeToggle.textContent='New badges';
+badgeToggle.setAttribute('aria-controls','new-badges');
+badgeToggle.onclick=()=>badgeToggle.setAttribute('aria-expanded',String(badgeToggle.getAttribute('aria-expanded')!=='true'));
+by('new-badges').before(badgeToggle);
+function selectResultView(view){
+  resultPanel.dataset.view=view;
+  for(const button of resultButtons)button.setAttribute('aria-pressed',String(button.dataset.view===view));
+}
 function show(id){
   if(id)clearSquadRadio();
+  if(id==='menu'||id==='campaign')stopVictoryClaps();
   if(sideways&&['menu','result','campaign'].includes(id))setSideways(false);
   window.scrollTo(0,0);
   for(const panel of panels)by(panel).hidden=panel!==id;
   by('briefing').hidden=id!=='menu';
-  if(id==='result')by('prof-result').hidden=true;
+  if(id==='result'){
+    by('prof-result').hidden=true;
+    selectResultView('score');
+    badgeToggle.setAttribute('aria-expanded','false');
+    resultPanel.scrollTop=0;
+  }
   document.body.classList.toggle('battle-active',!id&&Boolean(game));
   by('touch').hidden=Boolean(id)||!game;
   by('coach').hidden=Boolean(id || !game || coached);
@@ -577,16 +614,20 @@ function tickDispatch(elapsed){
   if(dispatch.status==='result'){finishDispatch(dispatch);return;}
   const left=Math.ceil(60-dispatch.time);
   if(dispatch.status==='play'&&left!==dispatchTimer&&left<=5&&left>0)sfx('timer',{second:left});
-  const urgent=left<=15||(dispatch.id==='restore'&&dispatch.attackAt-dispatch.time<=3);
+  const inCampaign=dispatch.level!==null;
+  const urgent=left<=(inCampaign?10:15)||(dispatch.id==='restore'&&dispatch.attackAt-dispatch.time<=3);
   if(dispatch.status!=='play'||urgent||dispatch.time>=captionUntil)clearSquadRadio();
-  if(dispatch.status==='play'&&!urgent&&dispatch.time>=CHATTER_START){
-    teammateChatter(dispatch.time,[dispatch.info.hero]);
+  if(dispatch.status==='play'&&!urgent){
+    const hero=dispatch.info.hero;
+    if(inCampaign)campaignChatter(dispatch.time,[hero,hero===0?1:0]);
+    else if(dispatch.time>=CHATTER_START)teammateChatter(dispatch.time,[hero]);
   }
   dispatchTimer=left;
   missionPanel.update();
   sound();
 }
 function launch(mode,levelIdx=null){
+  stopVictoryClaps();
   displayDate();unlockSfx();resetSquadRadio();loadRadio();
   clearTimeout(profResultTimer);clearTimeout(profHide);profResult.stop();
   said={};profNext=0;
@@ -630,6 +671,7 @@ rehearsal.setAttribute('aria-label','Practice campus missions');
 const practiceOrder=['rescue','sprint','hall','archive','restore','contain'];
 const nextPracticeId=id=>practiceOrder[practiceOrder.indexOf(id)+1];
 const nextOperation=document.createElement('button');
+nextOperation.id='next-operation';
 nextOperation.type='button';nextOperation.textContent='Next mission';nextOperation.hidden=true;
 nextOperation.onclick=()=>{
   const id=dispatch?.practice&&nextPracticeId(dispatch.id);
@@ -693,7 +735,9 @@ function coach(){
     try { localStorage.setItem('mist-defense-coached','1'); } catch {}
     return;
   }
-  const instruction=game.selected!==null?'Tap an empty square to place your hero.':
+  const instruction=portraitPhone.matches&&!sideways
+    ?game.selected!==null?'Tap an empty tile.':game.energy[0]>=75?'Pick a warrior.':'Collect purple orbs.'
+    :game.selected!==null?'Tap an empty square to place your hero.':
     game.energy[0]>=75?'Tap a hero card at the top (one that is not grey).':'Tap the purple energy cores. Each one gives you energy.';
   if(note.textContent!==instruction)note.textContent=instruction;
 }
@@ -724,7 +768,7 @@ function finishLevel(r){
   showJoin();
   by('copy-status').textContent='';by('result-next').textContent='';
   by('next-level').hidden=!(r.won&&next);by('replay').textContent=r.won?'Replay':'Try again';by('home').textContent='Campaign map';
-  if(r.won&&outcomeAt===null)sfx('win');
+  if(r.won)sfx('win');
   clearTimeout(profHide);profGame.stop();by('prof-game').hidden=true;
   const [rl,rm]=L.id==='5-3'?finaleLine(r.won):resultLine({won:r.won,stars:r.stars,drill:false,tip:TIPS[Math.floor(Math.random()*TIPS.length)]});
   if(!profQuiet)profResultTimer=setTimeout(()=>profResult.say(rl,rm),900);
@@ -750,8 +794,13 @@ function finish(){
   by('share').classList.toggle('prime',!reddit);by('comment').hidden=!scored||!reddit;by('comment').disabled=false;
   by('board').hidden=true;
   if(reddit&&scored){
+    const completedGame=game;
     fetch('/api/score',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:drill?'drill':'daily',date:r.date,score:r.score,kills:r.kills})})
-      .then(res=>res.ok?res.json():null).then(data=>{if(data?.community){community=data.community;renderCommunity();}showBoard(data,r.kills);}).catch(()=>{});
+      .then(res=>res.ok?res.json():null).then(data=>{
+        if(game!==completedGame||!shownResult)return;
+        if(data?.community){community=data.community;renderCommunity();}
+        showBoard(data,r.kills);
+      }).catch(()=>{});
   }
   by('discuss').hidden=!scored||!redditPost||!window.mistReddit;
   showJoin();
@@ -762,7 +811,7 @@ function finish(){
   const left=Math.max(0,Date.parse(date+'T00:00:00Z')+86_400_000-(Date.now()+clockOffset));
   by('result-next').classList.remove('practice-best');
   by('result-next').textContent=`Next siege in ${Math.floor(left/3_600_000)}h ${Math.floor(left/60_000)%60}m · new place, new twist`;
-  if(r.won&&outcomeAt===null)sfx('win');
+  if(r.won)sfx('win');
   clearTimeout(profHide);profGame.stop();by('prof-game').hidden=true;
   const [rl,rm]=resultLine({won:r.won,stars,drill,streak:progress?.days||0,tip:TIPS[Math.floor(Math.random()*TIPS.length)]});
   if(!profQuiet)profResultTimer=setTimeout(()=>profResult.say(rl,rm),900);
@@ -796,10 +845,14 @@ function showBoard(data,kills=null){
   const el=by('board');
   if(!data?.top){el.hidden=true;return;}
   const c=data.community;
-  const meter=c&&kills!==null?`<p class="board-meter">You added <b>${kills}</b> robots to the siege meter · ${c.count.toLocaleString()} / ${c.goal.toLocaleString()}${c.count>=c.goal?' · Shield unlocked for tomorrow!':''}</p>`:'';
+  const meter=c&&kills!==null?`<div class="board-meter">
+    <div class="board-meter-heading"><strong>Siege Meter</strong><b>${c.count.toLocaleString()} / ${c.goal.toLocaleString()}</b></div>
+    <progress aria-label="Community Siege Meter" value="${c.count}" max="${c.goal}"></progress>
+    <p>You stopped <b>${kills}</b> robot${kills===1?'':'s'} this run${c.count>=c.goal?' · Shield unlocked for tomorrow!':''}</p>
+  </div>`:'';
   const streak=data.myStreak>=2?`<p class="board-me">🔥 ${data.myStreak}-day streak. Come back tomorrow to keep it!</p>`:'';
   const tabs=data.mode==='drill'?`<div class="board-tabs" role="tablist"><button type="button" role="tab" data-scope="day" aria-selected="true">Today</button><button type="button" role="tab" data-scope="season" aria-selected="false">${esc(data.season||'')} season</button></div>`:'<p class="board-title">Today’s top students</p>';
-  el.innerHTML=`${streak}${meter}${tabs}<div id="board-rows">${boardRows(data)}</div>`;
+  el.innerHTML=`${meter}${streak}${tabs}<div id="board-rows">${boardRows(data)}</div>`;
   const boards={day:data};
   el.querySelectorAll('.board-tabs button').forEach(button=>button.onclick=async()=>{
     const scope=button.dataset.scope;
@@ -863,6 +916,8 @@ const ROLE=['BEAM','FREEZE','AREA','TANK','PUSH','HEX','FLYER','FLYER'];
 const CHATTER_START=22;
 const DRILL_CHATTER_START=9;
 let radioUntil=-Infinity, captionUntil=-Infinity, spokeThisRound=false;
+const campaignSpeakers=new Set();
+let nextCampaignLine=10;
 function clearSquadRadio(){
   if(captionUntil===-Infinity)return;
   stopRadio();
@@ -873,6 +928,7 @@ function clearSquadRadio(){
 function resetSquadRadio(){
   clearSquadRadio();
   radioUntil=-Infinity;spokeThisRound=false;
+  campaignSpeakers.clear();nextCampaignLine=10;
 }
 function quietSquadRadio(time){
   clearSquadRadio();
@@ -894,15 +950,27 @@ function teammateChatter(time,roster,rotation=0){
   const {name}=HERO[available[rotation%available.length]];
   spokeThisRound=squadRadio(name,`${name}: ${WARRIOR_LINES[name]}`,time);
 }
+function campaignChatter(time,roster){
+  if(time<nextCampaignLine||time<radioUntil||campaignSpeakers.size>=4)return;
+  const type=roster.find(candidate=>!campaignSpeakers.has(candidate));
+  if(type===undefined)return;
+  const {name}=HERO[type];
+  if(!squadRadio(name,`${name}: ${WARRIOR_LINES[name]}`,time))return;
+  campaignSpeakers.add(type);
+  // Two short exchanges, separated by a longer break.
+  nextCampaignLine=campaignSpeakers.size===2?Math.max(34,time+14):time+5;
+}
 function battleChatter(){
   if(spokeThisRound||!game.heroes.length||game.endAt!==null||callout||!by('prof-game').hidden)return;
   const drill=game.mode==='drill', time=game.t;
-  if(time<(drill?DRILL_CHATTER_START:CHATTER_START)||game.duration-time<=(drill?10:15))return;
+  const campaign=game.lvl!==null;
+  if(time<(campaign?10:drill?DRILL_CHATTER_START:CHATTER_START)||game.duration-time<=(campaign||drill?10:15))return;
   if(currentWarning(time)||game.drillThreats().length||game.stageDeadline()-time<=5)return;
-  const dangerLine=drill?GATE+COL:GRID+COL;
+  const dangerLine=campaign||drill?GATE+COL:GRID+COL;
   if(game.enemies.some(v=>v.dead===undefined&&v.x<dangerLine))return;
-  const rotation=game.levelIndex??Number(game.date.slice(-2));
-  teammateChatter(time,game.heroes.map(h=>h.type),rotation);
+  const deployed=game.heroes.map(h=>h.type);
+  if(campaign)campaignChatter(time,[...deployed,...game.lvl.roster]);
+  else teammateChatter(time,deployed,Number(game.date.slice(-2)));
 }
 function burst(x,y,n,colors,speed=420,size=5,life=.7,gravity=900){
   for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=speed*(.35+Math.random()*.65);
@@ -1589,7 +1657,7 @@ function frameLoop(now){
         dock.inert=true;
         clearSquadRadio();
         clearTimeout(profHide);profGame.stop();by('prof-game').hidden=true;
-        if(game.won){sfx('clap');sfx('win');}
+        if(game.won)playVictoryClaps();
         else sfx('breach');
       }
       const duration=game.won?VICTORY_CLAPS_MS:BREACH_SCENE_MS;
@@ -1625,7 +1693,7 @@ function frameLoop(now){
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden&&dispatch?.status==='play')missionPanel.setPaused(true);
   if(document.hidden&&game?.status==='play'){game.status='pause';halt('pause');}
-  if(document.hidden)setAmbience(null);
+  if(document.hidden){setAmbience(null);stopVictoryClaps();}
   sound();
 });
 if (launchMode==='campaign') openCampaign();
