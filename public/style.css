@@ -890,6 +890,25 @@ body.battle-active { overflow: hidden; }
   line-height: 1.2;
 }
 .battle-active .radio-caption:not(:empty) { text-shadow: 0 1px 3px #02070c; }
+.battle-active .battlefield { position: relative; }
+.battle-active .radio-caption.on-field {
+  position: absolute;
+  z-index: 2;
+  width: max-content;
+  max-width: min(228px, 82%);
+  min-height: 0;
+  margin: 0;
+  padding: 4px 7px;
+  border: 1px solid #7999b7;
+  border-radius: 6px;
+  background: #091424f5;
+  color: #eff7ff;
+  font-size: clamp(.69rem, 2.7vw, .82rem);
+  text-align: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.radio-caption.on-field:empty { display: none; }
 @media (orientation: portrait) and (max-height: 540px) {
   .battle-active:not(.sideways-on) main { grid-template-rows: auto minmax(0, 1fr); }
   .battle-active:not(.sideways-on) .battlefield { container-type: size; }

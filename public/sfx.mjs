@@ -34,7 +34,7 @@ function applausePlayer() {
   if (!applause) {
     applause = new Audio(new URL('./assets/victory-applause.mp3', import.meta.url));
     applause.preload = 'auto';
-    applause.volume = .85;
+    applause.volume = 1;
   }
   return applause;
 }
