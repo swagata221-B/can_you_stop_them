@@ -188,7 +188,7 @@ export class Defense {
     this.waveRandom=rng(seedFrom(key+'-waves'));
     this.t=-3.2; this.status='play'; this.level=1; this.score=0; this.kills=0;
     this.defenderKills=0; this.deployments=0;
-    this.energy=mode==='drill'?[100,100]:[(L?L.energy:25)+(this.tw(5)?100:0)+this.bonus,0]; this.cool=Array(8).fill(0);
+    this.energy=mode==='drill'?[150,150]:[(L?L.energy:25)+(this.tw(5)?100:0)+this.bonus,0]; this.cool=Array(8).fill(0);
     this.heroes=[]; this.enemies=[]; this.pending=[]; this.orbs=[]; this.shots=[];
     this.enemyShots=[]; this.stones=[]; this.fx=[]; this.queue=[];
     this.drones=Array.from({length:LANES},(_,lane)=>({available:true,x:GATE-60,lane,target:null}));
@@ -313,7 +313,7 @@ export class Defense {
       this._byHero=heroType!==null;this.destroy(v);this._byHero=false;
     }
   }
-  destroy(v) {
+  destroy(v, laneSweep = false) {
     v.dead=this.t;
 
     const spec=ENEMY[v.type];
@@ -332,13 +332,13 @@ export class Defense {
       for(let i=0;i<3;i++)this.orb(0,v.x+(i-1)*44,foot(v.lane)-90,foot(v.lane)-30-i*12);
     }
     this.effect(v.x-24,foot(v.lane)-50,v.x+26,foot(v.lane)-58,'#ffba82',.35,14);
-    if(v.type===0&&!this.drillClosing){
+    if(v.type===0&&!laneSweep&&!this.drillClosing){
       for(let i=0;i<2;i++)this.spawn(1,v.lane,v.x+30+i*46,this.pending,v.stage).knock=120+i*80;
     }
     if(this.special!=='laststand'&&this.special!=='outage'&&this.random()<.18&&v.type!==1)this.orb((this.level===2||this.mode==='drill')&&this.random()<.5?1:0,v.x,foot(v.lane)-65,foot(v.lane)-40);
     if(v.type===BREAKER&&this.endAt===null){
       this.won=true;this.finishTime=this.t;this.endAt=this.t+2.6;
-      for(const enemy of this.enemies.filter(alive)){enemy.dead=this.t;this.kills++;this.score+=ENEMY[enemy.type].score;}
+      if(!laneSweep)for(const enemy of this.enemies.filter(alive)){enemy.dead=this.t;this.kills++;this.score+=ENEMY[enemy.type].score;}
       this.score+=Math.floor(Math.max(0,240-this.t))*10+this.drones.filter(d=>d.available).length*150;
       this.notice(this.lvl?'Breaker is defeated · The campus is safe!':'Breaker is defeated · MIST still stands');
       this.ev('bossDown',{x:v.x,y:foot(v.lane)});
@@ -610,7 +610,7 @@ export class Defense {
     if(drill)this.drillStages();
     if(!drill&&!this.wave1&&this.t>=56){this.wave1=true;this.hugeWave(8,false);}
     if(!drill&&!this.wave2&&this.t>=102){this.wave2=true;this.hugeWave(13,true);}
-    if(!drill&&!this.bossHint&&this.t>=114){this.bossHint=true;this.notice('Breaker is coming · only Aj or Raks can finish him');}
+    if(!drill&&!this.bossHint&&this.t>=114){this.bossHint=true;this.notice('Breaker is coming · ready Aj or Raks for the finish');}
     if(this.endAt!==null)return;
     if(this.arenaId===2&&this.t>=this.stormT){
       this.stormT=this.t+8;
@@ -776,17 +776,16 @@ export class Defense {
     this.enemies=this.enemies.filter(v=>alive(v)||this.t-v.dead<=.7);
   }
   advanceDrones(dt){
-    for(const d of this.drones){ // a drone flies out of the bay, zaps the robot at the gate (and anything right next to it), then is spent
+    for(const d of this.drones){ // Each bay launches one drone, which sweeps its lane.
       if(d.x<0||!d.target)continue;
       d.x+=700*dt;
       if(d.x>=d.target.x-10){
-        const hitX=d.target.x;
+        const y=foot(d.lane)-45;
+        this.effect(d.x,y,SPAWN,y,'#81eaff',.28,10);
         for(const v of this.enemies){
-          if(!alive(v)||v.lane!==d.lane||Math.abs(v.x-hitX)>=90)continue;
-          if(v.type===BREAKER){v.x=Math.max(v.x,GATE+155);v.freeze=Math.max(v.freeze,1);}
-          else this.destroy(v);
+          if(alive(v)&&v.lane===d.lane)this.destroy(v,true);
         }
-        this.ev('droneHit',{x:hitX,lane:d.lane});d.x=-1;d.target=null;
+        this.ev('droneHit',{lane:d.lane});d.x=-1;d.target=null;
       }
     }
   }
