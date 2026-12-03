@@ -255,7 +255,7 @@ h1,h2,p{margin:0 0 .6em}h1{font-size:clamp(1.75rem,6.5vw,5rem);line-height:1.04;
 @media (max-width:650px){.prof-game.dialog{position:fixed;inset:0;z-index:50;justify-content:center;background:rgba(5,10,20,.86)}.prof-game.dialog .prof-avatar{width:110px}.prof-game.dialog .prof-bubble{font-size:1rem}}
 
 /* calmer menu */
-.music-hint{position:absolute;top:10px;right:10px;z-index:7;padding:6px 12px;border-radius:999px;background:rgba(14,24,40,.85);border:1px solid rgba(255,200,120,.5);color:#ffe0a8;font-size:.82rem;font-weight:700;animation:blink 1.6s ease-in-out infinite}
+
 #menu .menu-box{gap:12px}
 .briefing .extras{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
 .briefing .threat{padding:3px 10px}.briefing .teaser{color:#cfe0f2;text-shadow:none;font-size:.88rem;margin:4px 0}
@@ -322,7 +322,7 @@ h1,h2,p{margin:0 0 .6em}h1{font-size:clamp(1.75rem,6.5vw,5rem);line-height:1.04;
 
 /* ---- opening screen v2: more colour and motion */
 .frame:has(#menu:not([hidden])) canvas{filter:saturate(1.4) brightness(1.16) contrast(1.06)}
-.frame:has(#menu:not([hidden])) .music-hint{top:44px}
+
 #menu{background:radial-gradient(ellipse 55% 50% at 50% 42%,rgba(6,12,24,.55),rgba(6,12,24,.12) 72%),
   radial-gradient(ellipse 45% 40% at 8% 100%,rgba(40,170,255,.5),transparent 70%),radial-gradient(ellipse 45% 38% at 92% 100%,rgba(255,50,40,.42),transparent 70%),
   linear-gradient(180deg,rgba(4,8,16,.3),rgba(4,8,16,0) 28%,rgba(4,8,16,0) 72%,rgba(4,8,16,.4));padding-top:0}
@@ -360,7 +360,7 @@ h1,h2,p{margin:0 0 .6em}h1{font-size:clamp(1.75rem,6.5vw,5rem);line-height:1.04;
 .stage-foes .stage-label{background:rgba(70,10,10,.8);border-color:#ff5a4a;align-self:flex-end}
 .stage-unit figcaption{background:color-mix(in srgb,var(--c,#4fc8ff) 30%,rgba(8,16,30,.85));border-color:color-mix(in srgb,var(--c,#4fc8ff) 70%,transparent)}
 .stage-vs{font-size:clamp(1.8rem,4vw,3.4rem);background:linear-gradient(180deg,#fff,#ffd25a 55%,#ff5a2a);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 3px 0 #7d1f16) drop-shadow(0 0 18px rgba(255,90,40,.8));opacity:1}
-@media (max-width:650px){.ticker{height:24px}.ticker-track p{font-size:.72rem}.ticker-tag{font-size:.64rem;padding:0 8px}.frame:has(#menu:not([hidden])) .music-hint{top:32px}.stage-label{font-size:.6rem;padding:3px 7px}.menu-orbs i{width:calc(24px * var(--z));height:calc(24px * var(--z))}}
+@media (max-width:650px){.ticker{height:24px}.ticker-track p{font-size:.72rem}.ticker-tag{font-size:.64rem;padding:0 8px}.stage-label{font-size:.6rem;padding:3px 7px}.menu-orbs i{width:calc(24px * var(--z));height:calc(24px * var(--z))}}
 @media (prefers-reduced-motion:reduce){.ticker-track p,.menu-orbs i,.cond::after,.cta::after{animation:none}.menu-orbs{display:none}}
 
 /* ---- opening screen v3: the mini battle */
@@ -439,7 +439,7 @@ h1,h2,p{margin:0 0 .6em}h1{font-size:clamp(1.75rem,6.5vw,5rem);line-height:1.04;
 
 /* ==== COVER v6: quiet, dark, intriguing. One message, one button, a horde waiting in the dark. ==== */
 .ticker,.menu-orbs,.menu-prof,.menu-stage{display:none!important}
-.frame:has(#menu:not([hidden])) .music-hint{top:10px}
+
 .frame:has(#menu:not([hidden])) canvas{filter:saturate(1.05) brightness(.8) contrast(1.08)}
 #menu{justify-content:flex-start;padding-top:clamp(14px,4vw,56px);
   background:radial-gradient(ellipse 70% 45% at 50% 30%,rgba(4,8,16,.35),rgba(4,8,16,.15) 70%),
@@ -519,7 +519,7 @@ h1,h2,p{margin:0 0 .6em}h1{font-size:clamp(1.75rem,6.5vw,5rem);line-height:1.04;
   .cover-campus{height:24%;bottom:14%;background-size:auto 100%}
   #menu{background:linear-gradient(180deg,#03050f 0%,#07103a 35%,#10227a 62%,#10227a 66%,transparent 66.1%),linear-gradient(180deg,transparent 84%,#0a0b12 87%,#040509 100%),#040509}
   .menu-horde{height:30%}
-  .frame:has(#menu:not([hidden])) .music-hint{top:auto;bottom:10px;right:10px}
+
   .tagline{letter-spacing:.06em!important;font-size:.78rem!important}
   .cta{padding:13px 18px!important;font-size:1rem!important;white-space:nowrap}
   #menu .mode-actions{flex-direction:column!important;align-items:center;display:flex!important}
@@ -706,7 +706,6 @@ h1,h2,p{margin:0 0 .6em}h1{font-size:clamp(1.75rem,6.5vw,5rem);line-height:1.04;
 .operation-copy { display:grid; gap:4px; padding:8px 10px 10px; color:#eff5ff; }
 .operation-copy small { font-size:.67rem; color:#abe4e6; }
 .operation-copy > span { font-size:.77rem; line-height:1.35; color:#c6d4e7; }
-
 
 /* ---------------------------------------------------------------- Campus Ops: a game screen, not a form */
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -980,7 +979,6 @@ main:has(.frame > #result:not([hidden])) > details { display: none; }
 }
 
 @media (max-height: 520px) {
-  .frame:has(#menu:not([hidden])) .music-hint { display: none; }
   .battle-active main:has(.prof-game.dialog:not([hidden])) {
     grid-template-rows: auto minmax(0, 1fr);
   }
@@ -1027,6 +1025,27 @@ main:has(.frame > #result:not([hidden])) > details { display: none; }
 .operation-copy .operation-best:not([hidden]) { color:#d3f1aa; font-weight:800; }
 #result #result-next.practice-best:not(:empty) { display:block; }
 
+main:has(#menu:not([hidden])) #help { display: none; }
+#menu { overflow-x: hidden; }
+#menu .menu-help {
+  align-self: center;
+  min-height: 40px;
+  padding: 4px 16px;
+  color: #dce9fa;
+  background: #0a1527de;
+  font: 650 .86rem/1.25 system-ui, sans-serif;
+}
+#audio {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+#audio[aria-pressed="true"] .sound-muted,
+#audio[aria-pressed="false"] .sound-waves { display: none; }
+
 .result-nav, .result-badge-toggle { display: none; }
 
 /* A portrait board follows the controls at its natural 16:9 height. */
@@ -1053,7 +1072,6 @@ main:has(.frame > #result:not([hidden])) > details { display: none; }
   }
   .battle-active:not(.sideways-on) .touch-cards img { width: 18px; height: 24px; }
   .battle-active:not(.sideways-on) .radio-caption:empty { min-height: 0; margin: 0; }
-  .battle-active:not(.sideways-on) .music-hint { display: none; }
 
   main:has(.frame > #result:not([hidden], [aria-hidden="true"])) {
     grid-template-rows: auto auto;

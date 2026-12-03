@@ -283,7 +283,6 @@ function track(name){
   if(!trackCache[name]){
     const a=new Audio(url(TRACK_FILES[name]));
     a.loop=true;a.volume=0;a.preload='auto';
-    a.addEventListener('playing',()=>{by('music-hint').hidden=true;});
     trackCache[name]=a;
   }
   return trackCache[name];
@@ -294,7 +293,7 @@ function battleTrack(g){
   if(g.level===2)return 'anthem';
   return [1,2,4].includes(g.arenaId)?'approach':'anthem';
 }
-let fadeFrame=0, musicKey=null, previousKey=null, musicLevel=MUSIC_LEVEL;
+let fadeFrame=0, musicKey=null, previousKey=null, musicLevel=MUSIC_LEVEL, audioActivated=false;
 const attempts=new Set();
 function playTrack(player){
   if(!player.paused||attempts.has(player))return;
@@ -304,7 +303,7 @@ function playTrack(player){
 function sound(){
   const status=dispatch?.status??game?.status;
   const won=dispatch?dispatch.result?.won:game?.won;
-  const key=!audio||document.hidden||status==='pause'?null
+  const key=!audio||!audioActivated||document.hidden||status==='pause'?null
     :status==='result'?won?'anthem':null
     :dispatch?dispatch.info.track:game?battleTrack(game):'approach';
   const celebrating=!dispatch&&status==='result'&&won&&game.heroes.length&&!shownResult;
@@ -338,16 +337,34 @@ function sound(){
   fadeFrame=requestAnimationFrame(mix);
   previousKey=key??oldKey;
 }
-function startMusic(){
+const audioButton=by('audio');
+audioButton.innerHTML=`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M3 9v6h4l5 4V5L7 9H3Z"/>
+  <path class="sound-waves" d="M15.5 8.5a5 5 0 0 1 0 7m2.5-9.5a8.5 8.5 0 0 1 0 12"/>
+  <path class="sound-muted" d="m16 10 5 5m0-5-5 5"/>
+</svg>`;
+function syncAudioButton(){
+  const audible=audio&&audioActivated;
+  audioButton.setAttribute('aria-pressed',String(audible));
+  audioButton.title=audible?'Mute sound':'Turn sound on';
+}
+function startMusic(event){
+  if(!audio||event?.target?.closest?.('#audio'))return;
+  if(!audioActivated){audioActivated=true;syncAudioButton();}
   unlockSfx();loadRadio();
   sound();
-  if(audio&&activeTrack)playTrack(activeTrack);
-  if(!audio)by('music-hint').hidden=true;
+  if(activeTrack)playTrack(activeTrack);
 }
 for(const kind of ['pointerdown','keydown','touchstart'])document.addEventListener(kind,startMusic,{passive:true});
-function syncAudioButton(){by('audio').textContent=audio?'Sound on':'Sound off';by('audio').setAttribute('aria-pressed',String(audio));}
 syncAudioButton();setSfx(audio);
-by('audio').onclick=()=>{audio=!audio;try{localStorage.setItem('mist-sound',audio?'on':'off');}catch{}syncAudioButton();setSfx(audio);sound();};
+audioButton.onclick=()=>{
+  audio=audioActivated?!audio:true;
+  try{localStorage.setItem('mist-sound',audio?'on':'off');}catch{}
+  setSfx(audio);
+  if(audio)startMusic();
+  else sound();
+  syncAudioButton();
+};
 let coached = false;
 try { coached = localStorage.getItem('mist-defense-coached') === '1'; } catch {}
 const panels=['menu','notice','result','campaign'];
@@ -428,6 +445,7 @@ function openGuide(then=null){
   by('guide').hidden=false;by('guide').scrollTop=0;by('guide-close').focus({preventScroll:true});
 }
 by('help').onclick=()=>openGuide();
+by('menu-help').onclick=()=>openGuide();
 // ---------------------------------------------------------------- Prof. Rafi
 document.querySelectorAll('.prof-avatar').forEach(el=>{el.innerHTML=PROF_SVG;});
 const profVoice=()=>{if(audio)sfx('blip');};
