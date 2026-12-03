@@ -188,7 +188,7 @@ export class Defense {
     this.waveRandom=rng(seedFrom(key+'-waves'));
     this.t=-3.2; this.status='play'; this.level=1; this.score=0; this.kills=0;
     this.defenderKills=0; this.deployments=0;
-    this.energy=mode==='drill'?[150,150]:[(L?L.energy:25)+(this.tw(5)?100:0)+this.bonus,0];
+    this.energy=mode==='drill'?[200,200]:[(L?L.energy:25)+(this.tw(5)?100:0)+this.bonus,0];
     this.heroes=[]; this.enemies=[]; this.pending=[]; this.orbs=[]; this.shots=[];
     this.enemyShots=[]; this.stones=[]; this.fx=[]; this.queue=[];
     this.drones=Array.from({length:LANES},(_,lane)=>({available:true,x:GATE-60,lane,target:null}));
