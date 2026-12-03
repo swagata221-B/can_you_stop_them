@@ -5,15 +5,15 @@ export const ROAD = 262, ROW = 124, GATE = 150, GRID = 180, COL = 140, SPAWN = 1
 export const foot = lane => ROAD + (lane + 1) * ROW - 14;
 export const center = col => GRID + (col + .5) * COL;
 export const HERO = [
-  ['Fahim',100,1,15,1.05,1,950,5,118,'Pulse Beam','#55e6ff'],
-  ['Tether',75,1,6,1.35,1,900,5,96,'Web Net','#ffd673'],
-  ['Zub',150,1,10,1.7,2,1000,8,124,'Lightning Storm','#b0ff54'],
-  ['Mushi',150,1,26,1.6,1,850,12,120,'Shield Throw','#ffb74c'],
-  ['Portal',100,2,9,1.1,1,950,5,120,'Portal','#ff9758'],
-  ['Swag',150,2,9,1.5,2,900,8,118,'Chaos Hex','#dd72ff'],
-  ['Aj',200,2,12,1.45,2,1000,10,122,'Core Beam','#ffc965'],
-  ['Raks',200,2,16,1.35,3,1100,12,120,'Photon Blast','#59f6ff']
-].map(([name,cost,level,hp,fire,dmg,speed,cd,height,power,color])=>Object.freeze({name,cost,level,hp,fire,dmg,speed,cd,height,power,color}));
+  ['Fahim',100,1,15,1.05,1,950,118,'Pulse Beam','#55e6ff'],
+  ['Tether',75,1,6,1.35,1,900,96,'Web Net','#ffd673'],
+  ['Zub',150,1,10,1.7,2,1000,124,'Lightning Storm','#b0ff54'],
+  ['Mushi',150,1,26,1.6,1,850,120,'Shield Throw','#ffb74c'],
+  ['Portal',100,2,9,1.1,1,950,120,'Portal','#ff9758'],
+  ['Swag',150,2,9,1.5,2,900,118,'Chaos Hex','#dd72ff'],
+  ['Aj',200,2,12,1.45,2,1000,122,'Core Beam','#ffc965'],
+  ['Raks',200,2,16,1.35,3,1100,120,'Photon Blast','#59f6ff']
+].map(([name,cost,level,hp,fire,dmg,speed,height,power,color])=>Object.freeze({name,cost,level,hp,fire,dmg,speed,height,power,color}));
 const TYPES = [
   ['Skiff',5,40,1,124,10],['Mini-bot',2,62,.6,78,5],['Prism',8,44,1.3,124,20],
   ['Prism Illusion',1,44,.5,124,2],['Furnace',15,32,2,128,30],['Maul',26,34,2.4,134,50],
@@ -123,7 +123,7 @@ export const ARENAS = [
   {id:'gate', name:'Clear Day', text:'Clear sky, classic siege rules.'},
   {id:'night', name:'Night Raid', text:'The campus is dark. Energy cores give 35 energy instead of 25.'},
   {id:'storm', name:'Monsoon Storm', text:'Lightning hits the first robot every 8 s, but energy cores wash away fast.'},
-  {id:'heat', name:'Heatwave', text:'Robots overheat and slowly lose health, but cards recharge 25% slower.'},
+  {id:'heat', name:'Heatwave', text:'Robots overheat and slowly lose health, but student powers charge 25% slower.'},
   {id:'fog', name:'Winter Fog', text:'The field starts clear. Fog gradually hides the right entrance.'},
 ];
 const dayIndex = date => Math.floor(Date.parse(date + 'T00:00:00Z') / 86_400_000);
@@ -188,7 +188,7 @@ export class Defense {
     this.waveRandom=rng(seedFrom(key+'-waves'));
     this.t=-3.2; this.status='play'; this.level=1; this.score=0; this.kills=0;
     this.defenderKills=0; this.deployments=0;
-    this.energy=mode==='drill'?[150,150]:[(L?L.energy:25)+(this.tw(5)?100:0)+this.bonus,0]; this.cool=Array(8).fill(0);
+    this.energy=mode==='drill'?[150,150]:[(L?L.energy:25)+(this.tw(5)?100:0)+this.bonus,0];
     this.heroes=[]; this.enemies=[]; this.pending=[]; this.orbs=[]; this.shots=[];
     this.enemyShots=[]; this.stones=[]; this.fx=[]; this.queue=[];
     this.drones=Array.from({length:LANES},(_,lane)=>({available:true,x:GATE-60,lane,target:null}));
@@ -226,27 +226,26 @@ export class Defense {
     const spec=HERO[type];
     if(this.roster&&!this.roster.includes(type))return 'squad';
     if(!this.single&&this.mode!=='drill'&&spec.level>this.level)return 'locked';
-    if(this.cool[type]>0)return 'cooldown';
     if(this.energy[this.pool(type)]<this.cost(type))return 'energy';
     return null;
   }
   select(type) {
-    if(this.status!=='play'||this.t<0) return false;
-    const spec=HERO[type], block=this.cardBlock(type);
+    if(this.status!=='play')return false;
+    const block=this.cardBlock(type);
     if(block) {
-      this.notice(block==='squad'?(this.lvl?'Not unlocked yet':'Not in today’s squad'):block==='locked'?'Unlocks in Level 2':block==='cooldown'?'Card recharging':`Need ${this.cost(type)} ${this.pool(type)?'cyan':'purple'} energy`);
+      this.notice(block==='squad'?(this.lvl?'Not unlocked yet':'Not in today’s squad'):block==='locked'?'Unlocks in Level 2':`Need ${this.cost(type)} ${this.pool(type)?'cyan':'purple'} energy`);
       return false;
     }
-    this.sell=false; this.selected=this.selected===type?null:type; return true;
+    this.sell=false; this.selected=type; return true;
   }
   place(lane,col) {
     const type=this.selected;
-    if(type===null||this.status!=='play'||this.t<0||lane<0||lane>=5||col<0||col>=COLS||
+    if(type===null||this.status!=='play'||lane<0||lane>=5||col<0||col>=COLS||
       this.heroes.some(h=>h.lane===lane&&h.col===col)) return false;
     if(!this.canBuild(lane,col)){this.notice(this.water.has(lane)?'Build on a raft in the water lanes':'Can’t build on a skylight');return false;}
     const spec=HERO[type];
     if(this.cardBlock(type)) return false;
-    this.energy[this.pool(type)]-=this.cost(type);this.cool[type]=spec.cd*((this.single||this.mode==='drill')&&spec.level===2?.8:1);
+    this.energy[this.pool(type)]-=this.cost(type);
     const maxHp=this.tw(6)?spec.hp/2:spec.hp;
     this.heroes.push({type,lane,col,x:center(col),y:foot(lane),hp:maxHp,maxHp,charge:0,fireT:.5,
       poseUntil:0,attackUntil:0,flyT:0,flyCd:4,lift:0,launch:0,airShotT:0,stun:0});
@@ -464,22 +463,29 @@ export class Defense {
     if(s.kind===4)this.heroes.forEach(h=>h.hp=h.maxHp);
     if(s.kind===5)this.heroes.forEach(h=>h.charge=1);
   }
-  collect(o) {if(!o.collect){o.collect=.0001;o.fromX=o.x;o.fromY=o.y;}}
+  collect(o) {
+    if(o.collect)return;
+    o.collect=.0001;o.fromX=o.x;o.fromY=o.y;
+    this.energy[o.type]+=this.orbValue*(o.lucky?3:1);
+    this.ev(o.lucky?'lucky':'orb',{type:o.type,x:o.x,y:o.y});
+  }
   click(x,y,orbRadius=36) {
-    if(this.status!=='play'||this.t<0)return;
+    if(this.status!=='play')return;
+    const lane=Math.floor((y-ROAD)/ROW), col=Math.floor((x-GRID)/COL);
+    const placed=this.selected!==null&&this.place(lane,col);
+    if(this.t<0)return;
     const o=this.orbs.find(o=>!o.collect&&(!o.rise||this.t-o.born>=.18)&&Math.hypot(o.x-x,o.y-y)<orbRadius);
-    if(o){this.collect(o);return;}
+    if(o)this.collect(o);
+    if(placed||o)return;
     const s=this.stones.find(s=>s.life>0&&Math.hypot(s.x-x,s.y-y)<35);
     if(s){this.useStone(s);return;}
     const duo=this.duoPairs().find(p=>p.ready&&Math.hypot(x-this.duoSpot(p).x,y-this.duoSpot(p).y)<40);
     if(duo&&!this.sell){this.duoPower(duo);return;}
     const wing=this.heroes.find(h=>ready(h)&&Math.hypot(x-h.x-40,y-h.y+HERO[h.type].height+44)<34);
     if(wing){this.fly(wing);return;}
-    const lane=Math.floor((y-ROAD)/ROW), col=Math.floor((x-GRID)/COL);
     const unit=this.heroes.findLast(h=>Math.abs(x-h.x)<51&&y<h.y-h.lift*185+15&&y>h.y-h.lift*185-HERO[h.type].height-13);
     if(unit&&this.sell){this.sellHero(unit);return;}
-    if(unit&&unit.charge>=1){this.power(unit);return;}
-    this.place(lane,col);
+    if(unit&&unit.charge>=1)this.power(unit);
   }
   levelEvents() {
     const L=this.lvl, spawning=this.t<this.duration;
@@ -653,11 +659,11 @@ export class Defense {
     if(!drill&&this.t>=240)this.lose('Time’s up · Breaker took MIST');
   }
   advanceHeroes(dt) {
-    this.cool=this.cool.map(n=>Math.max(0,n-dt*(this.arenaId===3?.75:1)));
+    const chargeRate=(this.arenaId===3?.75:1)*(this.tw(3)?1.5:1);
     for(const h of this.heroes){
       const spec=HERO[h.type];
       h.stun=Math.max(0,h.stun-dt);
-      h.charge=Math.min(1,h.charge+dt/(h.type===5?26:16)*(this.tw(3)?1.5:1));
+      h.charge=Math.min(1,h.charge+dt/(h.type===5?26:16)*chargeRate);
       if(h.type>=6){
         if(h.flyT>0&&h.launch>0)h.launch-=dt;
         else if(h.flyT>0){h.flyT-=dt;h.lift=Math.min(1,h.lift+dt*1.9);h.airShotT-=dt;if(h.lift>.6&&h.airShotT<=0)this.attackInAir(h);}
@@ -805,7 +811,7 @@ export class Defense {
         o.collect+=dt/.5;
         const p=Math.min(1,o.collect**2);
         o.x=o.fromX+((o.type?132:58)-o.fromX)*p;o.y=o.fromY*(1-p);
-        if(o.collect>=1){o.life=0;this.energy[o.type]+=this.orbValue*(o.lucky?3:1);this.ev(o.lucky?'lucky':'orb',{type:o.type,x:o.x,y:o.y});}
+        if(o.collect>=1)o.life=0;
       }else if(o.rise&&this.t-o.born<.76){
         const rise=Math.max(0,(this.t-o.born-.18)/.58);
         o.y=o.land+(o.origin-o.land)*(1-rise)**3;
