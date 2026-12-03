@@ -74,7 +74,7 @@ function revealTwist(){
   };
   card.classList.remove('landed');by('twist-text').textContent='Rolling today’s twist…';spin();
 }
-import { sfx, setSfx, unlockSfx, setAmbience, setAmbienceLevel, loadRadio, playRadio, stopRadio } from './sfx.mjs';
+import { sfx, setSfx, unlockSfx, playVictoryClaps, stopVictoryClaps, setAmbience, setAmbienceLevel, loadRadio, playRadio, stopRadio } from './sfx.mjs';
 import { refreshBriefing, saveDailyResult } from './daily-ui.mjs';
 const by=id=>document.getElementById(id), canvas=by('field'), ctx=canvas.getContext('2d');
 let dispatch=null, dispatchGuidePause=false, dispatchTimer=60;
@@ -294,7 +294,7 @@ function battleTrack(g){
   if(g.level===2)return 'anthem';
   return [1,2,4].includes(g.arenaId)?'approach':'anthem';
 }
-let fadeFrame=0, musicKey=null, previousKey=null;
+let fadeFrame=0, musicKey=null, previousKey=null, musicLevel=MUSIC_LEVEL;
 const attempts=new Set();
 function playTrack(player){
   if(!player.paused||attempts.has(player))return;
@@ -307,8 +307,11 @@ function sound(){
   const key=!audio||document.hidden||status==='pause'?null
     :status==='result'?won?'anthem':null
     :dispatch?dispatch.info.track:game?battleTrack(game):'approach';
-  if(key===musicKey)return;
+  const celebrating=!dispatch&&status==='result'&&won&&game.heroes.length&&!shownResult;
+  const level=celebrating?.085:MUSIC_LEVEL;
+  if(key===musicKey&&level===musicLevel)return;
   const oldKey=musicKey;
+  musicLevel=level;
   musicKey=key;activeTrack=key?track(key):null;
   cancelAnimationFrame(fadeFrame);
   if(!audio||document.hidden){
@@ -326,7 +329,7 @@ function sound(){
   const mix=now=>{
     const progress=Math.max(0,Math.min(1,(now-started)/CROSSFADE));
     players.forEach((player,i)=>{
-      const target=player===activeTrack?MUSIC_LEVEL:0;
+      const target=player===activeTrack?level:0;
       player.volume=volumes[i]+(target-volumes[i])*progress;
       if(progress===1&&player!==activeTrack)player.pause();
     });
@@ -350,6 +353,7 @@ try { coached = localStorage.getItem('mist-defense-coached') === '1'; } catch {}
 const panels=['menu','notice','result','campaign'];
 function show(id){
   if(id)clearSquadRadio();
+  if(id==='menu'||id==='campaign')stopVictoryClaps();
   if(sideways&&['menu','result','campaign'].includes(id))setSideways(false);
   window.scrollTo(0,0);
   for(const panel of panels)by(panel).hidden=panel!==id;
@@ -587,6 +591,7 @@ function tickDispatch(elapsed){
   sound();
 }
 function launch(mode,levelIdx=null){
+  stopVictoryClaps();
   displayDate();unlockSfx();resetSquadRadio();loadRadio();
   clearTimeout(profResultTimer);clearTimeout(profHide);profResult.stop();
   said={};profNext=0;
@@ -724,7 +729,7 @@ function finishLevel(r){
   showJoin();
   by('copy-status').textContent='';by('result-next').textContent='';
   by('next-level').hidden=!(r.won&&next);by('replay').textContent=r.won?'Replay':'Try again';by('home').textContent='Campaign map';
-  if(r.won&&outcomeAt===null)sfx('win');
+  if(r.won)sfx('win');
   clearTimeout(profHide);profGame.stop();by('prof-game').hidden=true;
   const [rl,rm]=L.id==='5-3'?finaleLine(r.won):resultLine({won:r.won,stars:r.stars,drill:false,tip:TIPS[Math.floor(Math.random()*TIPS.length)]});
   if(!profQuiet)profResultTimer=setTimeout(()=>profResult.say(rl,rm),900);
@@ -762,7 +767,7 @@ function finish(){
   const left=Math.max(0,Date.parse(date+'T00:00:00Z')+86_400_000-(Date.now()+clockOffset));
   by('result-next').classList.remove('practice-best');
   by('result-next').textContent=`Next siege in ${Math.floor(left/3_600_000)}h ${Math.floor(left/60_000)%60}m · new place, new twist`;
-  if(r.won&&outcomeAt===null)sfx('win');
+  if(r.won)sfx('win');
   clearTimeout(profHide);profGame.stop();by('prof-game').hidden=true;
   const [rl,rm]=resultLine({won:r.won,stars,drill,streak:progress?.days||0,tip:TIPS[Math.floor(Math.random()*TIPS.length)]});
   if(!profQuiet)profResultTimer=setTimeout(()=>profResult.say(rl,rm),900);
@@ -1589,7 +1594,7 @@ function frameLoop(now){
         dock.inert=true;
         clearSquadRadio();
         clearTimeout(profHide);profGame.stop();by('prof-game').hidden=true;
-        if(game.won){sfx('clap');sfx('win');}
+        if(game.won)playVictoryClaps();
         else sfx('breach');
       }
       const duration=game.won?VICTORY_CLAPS_MS:BREACH_SCENE_MS;
@@ -1625,7 +1630,7 @@ function frameLoop(now){
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden&&dispatch?.status==='play')missionPanel.setPaused(true);
   if(document.hidden&&game?.status==='play'){game.status='pause';halt('pause');}
-  if(document.hidden)setAmbience(null);
+  if(document.hidden){setAmbience(null);stopVictoryClaps();}
   sound();
 });
 if (launchMode==='campaign') openCampaign();

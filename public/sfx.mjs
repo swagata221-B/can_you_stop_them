@@ -1,8 +1,9 @@
 import { RADIO_LINES } from './radio-lines.mjs';
 
-// Sound effects for MIST Defense, synthesised live with the Web Audio API (no sound files needed).
+// Live battle effects plus short audio clips for radio and applause.
 let ac = null, master = null, noiseBuf = null, enabled = true;
 let radioBuffer, radioLoad, radioSource;
+let applause;
 const last = {};
 
 function ensure() {
@@ -26,10 +27,35 @@ function ensure() {
 export function setSfx(on) {
   enabled = on;
   if (on) ensure();
-  else { setAmbience(null); stopRadio(); }
+  else { setAmbience(null); stopRadio(); stopVictoryClaps(); }
   if (master) master.gain.setTargetAtTime(on ? .55 : 0, ac.currentTime, .012);
 }
-export function unlockSfx() { if (enabled) ensure(); }
+function applausePlayer() {
+  if (!applause) {
+    applause = new Audio(new URL('./assets/victory-applause.mp3', import.meta.url));
+    applause.preload = 'auto';
+    applause.volume = .85;
+  }
+  return applause;
+}
+
+export function unlockSfx() {
+  if (enabled) {
+    ensure();
+    applausePlayer();
+  }
+}
+
+export function playVictoryClaps() {
+  if (!enabled || document.hidden) return;
+  const player = applausePlayer();
+  player.currentTime = 0;
+  player.play().catch(error => {
+    if (error.name !== 'AbortError' && !document.hidden) sfx('clap');
+  });
+}
+
+export function stopVictoryClaps() { applause?.pause(); }
 
 // One short local audio file keeps radio calls available inside the Reddit webview.
 export function loadRadio() {
@@ -324,8 +350,8 @@ export function sfx(kind, o = {}) {
       break;
     case 'clap':
       for (const delay of [0.02, 0.40, 0.78, 1.16, 1.54]) {
-        noise({ delay, dur: 0.035, vol: 0.21, type: 'bandpass', f0: 1250, f1: 900 });
-        noise({ delay: delay + 0.023, dur: 0.055, vol: 0.10, type: 'highpass', f0: 2500 });
+        noise({ delay, dur: 0.06, vol: 0.65, type: 'bandpass', f0: 1550, f1: 850 });
+        noise({ delay: delay + 0.015, dur: 0.08, vol: 0.35, type: 'highpass', f0: 1600 });
       }
       break;
     case 'breach':
