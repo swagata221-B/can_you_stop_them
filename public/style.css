@@ -1026,3 +1026,48 @@ main:has(.frame > #result:not([hidden])) > details { display: none; }
 
 .operation-copy .operation-best:not([hidden]) { color:#d3f1aa; font-weight:800; }
 #result #result-next.practice-best:not(:empty) { display:block; }
+
+/* A portrait board follows the controls at its natural 16:9 height. */
+@media (max-width: 700px) and (orientation: portrait) {
+  body.battle-active:not(.sideways-on) { overflow-y: auto; }
+  .battle-active:not(.sideways-on) main {
+    height: auto;
+    grid-template-rows: auto auto;
+    align-content: start;
+  }
+  .battle-active:not(.sideways-on) .frame { grid-template-rows: auto auto; }
+  .battle-active:not(.sideways-on) .battlefield {
+    display: block;
+    container-type: normal;
+  }
+  .battle-active:not(.sideways-on) #field { width: 100%; }
+  .battle-active:not(.sideways-on) .touch-cards {
+    grid-template-columns: repeat(auto-fit, minmax(58px, 1fr));
+    gap: 4px;
+  }
+  .battle-active:not(.sideways-on) .touch-cards button {
+    min-height: 44px;
+    font-size: .73rem;
+  }
+  .battle-active:not(.sideways-on) .touch-cards img { width: 18px; height: 24px; }
+  .battle-active:not(.sideways-on) .radio-caption:empty { min-height: 0; margin: 0; }
+
+  main:has(.frame > #result:not([hidden], [aria-hidden="true"])) {
+    grid-template-rows: auto auto;
+    align-content: start;
+  }
+  .frame:has(#result:not([hidden])) .battlefield {
+    position: static;
+    display: block;
+    container-type: normal;
+  }
+  .frame:has(#result:not([hidden])) #field { width: 100%; }
+  #result {
+    position: static;
+    overflow: visible;
+    padding: 10px 7px;
+    border-top: 1px solid #3d526e;
+    background: #0b1422;
+  }
+  #result > .box { margin-block: 0; }
+}
