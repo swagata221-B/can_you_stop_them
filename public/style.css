@@ -726,6 +726,8 @@ h1,h2,p{margin:0 0 .6em}h1{font-size:clamp(1.75rem,6.5vw,5rem);line-height:1.04;
 .dh-buttons{display:flex;gap:6px}
 .dh-buttons button{min-height:38px;width:38px;padding:0;border-radius:10px;background:#ffffff14;border:1px solid #ffffff33;font-size:1rem}
 .dispatch-goal{justify-self:center;margin:0;padding:6px 14px;border-radius:99px;background:#050b18c4;border:1px solid #ffd65a55;color:#fff1c4;font-weight:750;font-size:clamp(.78rem,1.3vw,.95rem);text-align:center;backdrop-filter:blur(4px)}
+.dispatch-brief{display:grid;justify-items:center}
+.mission-radio{margin:2px 0 0;min-height:1.2em;color:#e3f3fd;font-size:.78rem;line-height:1.2;text-shadow:0 1px 3px #02070c;pointer-events:none;text-align:center}
 .dispatch-board{align-self:center;border-radius:16px;border:none;background:none;overflow:visible}
 .dispatch-lane{min-height:clamp(46px,7.4vh,62px);border-bottom:none;padding:4px 12px 4px 36px}
 .dispatch-lane:last-child{border-bottom:none}

@@ -1,20 +1,25 @@
-// Clip offsets in the squad radio recording, in seconds.
+// Offsets and lengths in the bundled squad radio recording, in seconds.
 export const RADIO_LINES = {
-  "campus": [ 0.0, 2.47 ],
-  "hall": [ 2.72, 2.53 ],
-  "library": [ 5.5, 2.785 ],
-  "deploy": [ 8.535, 1.545 ],
-  "hold": [ 10.33, 1.485 ],
-  "powerUp": [ 12.065, 1.47 ],
-  "pulse": [ 13.785, 1.145 ],
-  "net": [ 15.18, 0.84 ],
-  "storm": [ 16.27, 1.35 ],
-  "shield": [ 17.87, 1.165 ],
-  "portal": [ 19.285, 1.17013 ],
-  "hex": [ 20.70512, 1.11 ],
-  "core": [ 22.06512, 1.015 ],
-  "photon": [ 23.33012, 1.315 ],
-  "combo": [ 24.89513, 0.83 ],
-  "holdTogether": [ 26.15000, 2.24000 ],
-  "holdTheLine": [ 28.64000, 2.40000 ]
+  campus: [0, 2.47],
+  hall: [2.72, 2.53],
+  library: [5.5, 2.785],
+  Fahim: [8.65, 2.4],
+  Tether: [11.3, 2.08],
+  Zub: [13.63, 2.08],
+  Mushi: [15.96, 2.56],
+  Portal: [18.77, 2.24],
+  Swag: [21.26, 2.32],
+  Aj: [23.83, 2.48],
+  Raks: [26.56, 2.64],
+};
+
+export const WARRIOR_LINES = {
+  Fahim: "Stay together. We’ve got this.",
+  Tether: "Need a hand? I’m right here.",
+  Zub: "Nice work, team. Keep it up.",
+  Mushi: "Take a breath. I’ve got your back.",
+  Portal: "Good timing. Let’s keep it steady.",
+  Swag: "I’m with you. One lane at a time.",
+  Aj: "I’ll cover you. You’re doing great.",
+  Raks: "We’re in this together. Keep going.",
 };
