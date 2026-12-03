@@ -380,7 +380,7 @@ const POWERS=[
   'Web shots slow robots down. <b>Web Net:</b> freezes every robot in his lane for 4 s.',
   'Strong lightning shots. <b>Lightning Storm:</b> zaps robots in his lane and both lanes next to him.',
   'Tough tank who covers 3 lanes and shrugs off robot lasers. <b>Shield Throw:</b> hits nearby lanes and knocks robots back.',
-  'Holds the line. <b>Portal:</b> sends every robot in his lane far back down the road.',
+  'Holds the line. <b>Portal:</b> sends every robot in her lane far back down the road.',
   'Support caster. <b>Chaos Hex:</b> hits the 7 robots nearest the gate and marks them, so every hit does +1 damage for 5 s.',
   'Can take flight (wing button or F) and shoot from the sky. <b>Core Beam:</b> blasts the whole lane. Can finish Breaker.',
   'Flies longer than Aj. <b>Photon Blast:</b> the strongest beam, double damage to Breaker.',
@@ -591,10 +591,10 @@ function tickDispatch(elapsed){
   if(dispatch.status==='result'){finishDispatch(dispatch);return;}
   const left=Math.ceil(60-dispatch.time);
   if(dispatch.status==='play'&&left!==dispatchTimer&&left<=5&&left>0)sfx('timer',{second:left});
-  const urgent=left<=10||(dispatch.id==='restore'&&dispatch.attackAt-dispatch.time<=3);
+  const urgent=left<=15||(dispatch.id==='restore'&&dispatch.attackAt-dispatch.time<=3);
   if(dispatch.status!=='play'||urgent||dispatch.time>=captionUntil)clearSquadRadio();
-  if(dispatch.status==='play'&&!urgent&&dispatch.time>=nextChatterAt){
-    teammateChatter(dispatch.time,[dispatch.info.hero],1);
+  if(dispatch.status==='play'&&!urgent&&dispatch.time>=CHATTER_START){
+    teammateChatter(dispatch.time,[dispatch.info.hero]);
   }
   dispatchTimer=left;
   missionPanel.update();
@@ -873,8 +873,8 @@ function glow(x,y,color,radius){
 // ---------------------------------------------------------------- battle feel: particles, shake, sound, quips
 let meteorMarks=[], bolts=[], parts=[], decals=[], shake=0, slow=0, flash=0, flashColor='#fff';
 const ROLE=['BEAM','FREEZE','AREA','TANK','PUSH','HEX','FLYER','FLYER'];
-let radioUntil=-Infinity, captionUntil=-Infinity, nextChatterAt=18;
-const heardWarriors=new Set();
+const CHATTER_START=22;
+let radioUntil=-Infinity, captionUntil=-Infinity, spokeThisRound=false;
 function clearSquadRadio(){
   if(captionUntil===-Infinity)return;
   stopRadio();
@@ -884,7 +884,7 @@ function clearSquadRadio(){
 }
 function resetSquadRadio(){
   clearSquadRadio();
-  radioUntil=-Infinity;nextChatterAt=18;heardWarriors.clear();
+  radioUntil=-Infinity;spokeThisRound=false;
 }
 function quietSquadRadio(time){
   clearSquadRadio();
@@ -900,19 +900,11 @@ function squadRadio(clip,message,time){
   if(audio)playRadio(clip);
   return true;
 }
-function teammateChatter(time,roster,limit){
-  if(time<nextChatterAt||time<radioUntil||heardWarriors.size>=limit)return;
-  const type=roster.find(i=>!heardWarriors.has(i));
-  if(type===undefined)return;
-  const {name}=HERO[type];
-  if(squadRadio(name,`${name}: ${WARRIOR_LINES[name]}`,time)){
-    heardWarriors.add(type);nextChatterAt=time+24;
-  }
-}
-function openingRadio(g){
-  const place=placeName(g);
-  const clip=/library/i.test(place)?'library':/hall/i.test(place)?'hall':'campus';
-  return [clip,`Students ready. Defend ${place}!`];
+function teammateChatter(time,roster,rotation=0){
+  if(spokeThisRound||time<CHATTER_START||time<radioUntil||!roster.length)return;
+  const available=[...new Set(roster)];
+  const {name}=HERO[available[rotation%available.length]];
+  spokeThisRound=squadRadio(name,`${name}: ${WARRIOR_LINES[name]}`,time);
 }
 function burst(x,y,n,colors,speed=420,size=5,life=.7,gravity=900){
   for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=speed*(.35+Math.random()*.65);
@@ -1520,14 +1512,13 @@ function frameLoop(now){
     if(game.t>=captionUntil)clearSquadRadio();
     if(game.t>=0&&!said.opening){
       said.opening=true;
-      const [clip,message]=openingRadio(game);
       sfx('go');
-      squadRadio(clip,message,game.t);
     }
-    if(game.t>=nextChatterAt&&game.duration-game.t>10&&game.endAt===null&&!callout&&
+    if(!spokeThisRound&&game.t>=CHATTER_START&&game.duration-game.t>15&&game.endAt===null&&!callout&&
       by('prof-game').hidden&&!currentWarning(game.t)&&!game.drillThreats().length&&
-      !game.enemies.some(v=>v.dead===undefined&&v.x<GRID+COL)){
-      teammateChatter(game.t,game.heroes.map(h=>h.type),2);
+      game.stageDeadline()-game.t>5&&!game.enemies.some(v=>v.dead===undefined&&v.x<GRID+COL)){
+      const rotation=game.levelIndex??Number(game.date.slice(-2));
+      teammateChatter(game.t,game.heroes.map(h=>h.type),rotation);
     }
     if(game.mode==='drill'){
       const second=Math.ceil(-game.t);

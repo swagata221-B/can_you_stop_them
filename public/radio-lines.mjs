@@ -1,16 +1,13 @@
-// Offsets and lengths in the bundled squad radio recording, in seconds.
+// Offsets and lengths in the bundled warrior recording, in seconds.
 export const RADIO_LINES = {
-  campus: [0, 2.47],
-  hall: [2.72, 2.53],
-  library: [5.5, 2.785],
-  Fahim: [8.65, 2.4],
-  Tether: [11.3, 2.08],
-  Zub: [13.63, 2.08],
-  Mushi: [15.96, 2.56],
-  Portal: [18.77, 2.24],
-  Swag: [21.26, 2.32],
-  Aj: [23.83, 2.48],
-  Raks: [26.56, 2.64],
+  Fahim: [0.00000, 2.40000],
+  Tether: [2.68000, 2.08000],
+  Zub: [5.04000, 2.08000],
+  Mushi: [7.40000, 2.56000],
+  Portal: [10.24000, 2.40000],
+  Swag: [12.92000, 2.32000],
+  Aj: [15.52000, 2.48000],
+  Raks: [18.28000, 2.64000],
 };
 
 export const WARRIOR_LINES = {

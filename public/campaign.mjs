@@ -37,7 +37,7 @@ export const LEVELS = [
   { id: '2-1', zone: 1, name: 'Lights Out', roster: [0, 1, 2, 3, 4], energy: 150, duration: 85, speed: 1.2,
     spawns: [[0, 3, 6, 3.2], [7, 12, 8, 4.5], [2, 22, 10, 6]], waves: [{ at: 60, size: 7 }],
     goal: 'Shades are invisible until a hero is close. Cover every lane.',
-    intro: [['Shades hide until a student gets close.', 'worried'], ['Portal just joined. Tap him when he glows to send robots back.', 'happy']] },
+    intro: [['Shades hide until a student gets close.', 'worried'], ['Portal just joined. Tap her when she glows to send robots back.', 'happy']] },
   { id: '2-2', zone: 1, name: 'Whispers in the Corridors', roster: [0, 1, 2, 3, 4], energy: 150, duration: 90, speed: 1.25,
     spawns: [[7, 4, 5, 2.6], [0, 8, 7, 4], [4, 25, 10, 6]], waves: [{ at: 45, size: 6 }, { at: 72, size: 8, maul: true }],
     goal: 'Mostly Shades. Put heroes in all five lanes.',
