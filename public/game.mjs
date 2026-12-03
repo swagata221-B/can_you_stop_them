@@ -351,6 +351,7 @@ by('audio').onclick=()=>{audio=!audio;try{localStorage.setItem('mist-sound',audi
 let coached = false;
 try { coached = localStorage.getItem('mist-defense-coached') === '1'; } catch {}
 const panels=['menu','notice','result','campaign'];
+by('prof-result').before(by('board'));
 function show(id){
   if(id)clearSquadRadio();
   if(id==='menu'||id==='campaign')stopVictoryClaps();
@@ -358,7 +359,7 @@ function show(id){
   window.scrollTo(0,0);
   for(const panel of panels)by(panel).hidden=panel!==id;
   by('briefing').hidden=id!=='menu';
-  if(id==='result')by('prof-result').hidden=true;
+  if(id==='result'){by('prof-result').hidden=true;by('result').scrollTop=0;}
   document.body.classList.toggle('battle-active',!id&&Boolean(game));
   by('touch').hidden=Boolean(id)||!game;
   by('coach').hidden=Boolean(id || !game || coached);
@@ -581,10 +582,13 @@ function tickDispatch(elapsed){
   if(dispatch.status==='result'){finishDispatch(dispatch);return;}
   const left=Math.ceil(60-dispatch.time);
   if(dispatch.status==='play'&&left!==dispatchTimer&&left<=5&&left>0)sfx('timer',{second:left});
-  const urgent=left<=15||(dispatch.id==='restore'&&dispatch.attackAt-dispatch.time<=3);
+  const inCampaign=dispatch.level!==null;
+  const urgent=left<=(inCampaign?10:15)||(dispatch.id==='restore'&&dispatch.attackAt-dispatch.time<=3);
   if(dispatch.status!=='play'||urgent||dispatch.time>=captionUntil)clearSquadRadio();
-  if(dispatch.status==='play'&&!urgent&&dispatch.time>=CHATTER_START){
-    teammateChatter(dispatch.time,[dispatch.info.hero]);
+  if(dispatch.status==='play'&&!urgent){
+    const hero=dispatch.info.hero;
+    if(inCampaign)campaignChatter(dispatch.time,[hero,hero===0?1:0]);
+    else if(dispatch.time>=CHATTER_START)teammateChatter(dispatch.time,[hero]);
   }
   dispatchTimer=left;
   missionPanel.update();
@@ -801,10 +805,14 @@ function showBoard(data,kills=null){
   const el=by('board');
   if(!data?.top){el.hidden=true;return;}
   const c=data.community;
-  const meter=c&&kills!==null?`<p class="board-meter">You added <b>${kills}</b> robots to the siege meter · ${c.count.toLocaleString()} / ${c.goal.toLocaleString()}${c.count>=c.goal?' · Shield unlocked for tomorrow!':''}</p>`:'';
+  const meter=c&&kills!==null?`<div class="board-meter">
+    <div class="board-meter-heading"><strong>Siege Meter</strong><b>${c.count.toLocaleString()} / ${c.goal.toLocaleString()}</b></div>
+    <progress aria-label="Community Siege Meter" value="${c.count}" max="${c.goal}"></progress>
+    <p>You stopped <b>${kills}</b> robot${kills===1?'':'s'} this run${c.count>=c.goal?' · Shield unlocked for tomorrow!':''}</p>
+  </div>`:'';
   const streak=data.myStreak>=2?`<p class="board-me">🔥 ${data.myStreak}-day streak. Come back tomorrow to keep it!</p>`:'';
   const tabs=data.mode==='drill'?`<div class="board-tabs" role="tablist"><button type="button" role="tab" data-scope="day" aria-selected="true">Today</button><button type="button" role="tab" data-scope="season" aria-selected="false">${esc(data.season||'')} season</button></div>`:'<p class="board-title">Today’s top students</p>';
-  el.innerHTML=`${streak}${meter}${tabs}<div id="board-rows">${boardRows(data)}</div>`;
+  el.innerHTML=`${meter}${streak}${tabs}<div id="board-rows">${boardRows(data)}</div>`;
   const boards={day:data};
   el.querySelectorAll('.board-tabs button').forEach(button=>button.onclick=async()=>{
     const scope=button.dataset.scope;
@@ -868,6 +876,8 @@ const ROLE=['BEAM','FREEZE','AREA','TANK','PUSH','HEX','FLYER','FLYER'];
 const CHATTER_START=22;
 const DRILL_CHATTER_START=9;
 let radioUntil=-Infinity, captionUntil=-Infinity, spokeThisRound=false;
+const campaignSpeakers=new Set();
+let nextCampaignLine=10;
 function clearSquadRadio(){
   if(captionUntil===-Infinity)return;
   stopRadio();
@@ -878,6 +888,7 @@ function clearSquadRadio(){
 function resetSquadRadio(){
   clearSquadRadio();
   radioUntil=-Infinity;spokeThisRound=false;
+  campaignSpeakers.clear();nextCampaignLine=10;
 }
 function quietSquadRadio(time){
   clearSquadRadio();
@@ -899,15 +910,27 @@ function teammateChatter(time,roster,rotation=0){
   const {name}=HERO[available[rotation%available.length]];
   spokeThisRound=squadRadio(name,`${name}: ${WARRIOR_LINES[name]}`,time);
 }
+function campaignChatter(time,roster){
+  if(time<nextCampaignLine||time<radioUntil||campaignSpeakers.size>=4)return;
+  const type=roster.find(candidate=>!campaignSpeakers.has(candidate));
+  if(type===undefined)return;
+  const {name}=HERO[type];
+  if(!squadRadio(name,`${name}: ${WARRIOR_LINES[name]}`,time))return;
+  campaignSpeakers.add(type);
+  // Two short exchanges, separated by a longer break.
+  nextCampaignLine=campaignSpeakers.size===2?Math.max(34,time+14):time+5;
+}
 function battleChatter(){
   if(spokeThisRound||!game.heroes.length||game.endAt!==null||callout||!by('prof-game').hidden)return;
   const drill=game.mode==='drill', time=game.t;
-  if(time<(drill?DRILL_CHATTER_START:CHATTER_START)||game.duration-time<=(drill?10:15))return;
+  const campaign=game.lvl!==null;
+  if(time<(campaign?10:drill?DRILL_CHATTER_START:CHATTER_START)||game.duration-time<=(campaign||drill?10:15))return;
   if(currentWarning(time)||game.drillThreats().length||game.stageDeadline()-time<=5)return;
-  const dangerLine=drill?GATE+COL:GRID+COL;
+  const dangerLine=campaign||drill?GATE+COL:GRID+COL;
   if(game.enemies.some(v=>v.dead===undefined&&v.x<dangerLine))return;
-  const rotation=game.levelIndex??Number(game.date.slice(-2));
-  teammateChatter(time,game.heroes.map(h=>h.type),rotation);
+  const deployed=game.heroes.map(h=>h.type);
+  if(campaign)campaignChatter(time,[...deployed,...game.lvl.roster]);
+  else teammateChatter(time,deployed,Number(game.date.slice(-2)));
 }
 function burst(x,y,n,colors,speed=420,size=5,life=.7,gravity=900){
   for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=speed*(.35+Math.random()*.65);

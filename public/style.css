@@ -925,21 +925,29 @@ main:has(.frame > #result:not([hidden])) > details { display: none; }
 }
 .frame:has(#result:not([hidden])) #field { width: min(100cqw, 177.778cqh); }
 
-#result { min-height: 0; }
+#result { min-height: 0; place-items: start center; }
 #result > .box {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  max-height: 100%;
-  min-height: 0;
+  width: min(100%, 690px);
+  min-width: 0;
+  margin-block: auto;
+}
+#result #board { max-width: 540px; }
+#result #copy-status:empty { display: none; }
+.board-meter-heading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
+.board-meter-heading strong { color: #f0f6ff; }
+.board-meter progress {
+  display: block;
+  width: 100%;
+  height: 9px;
+  margin-block: 6px;
+  border: 0;
+  border-radius: 99px;
+  accent-color: #70d5fa;
   overflow: hidden;
 }
-#result > .box > :not(#board, #new-badges, #share-text) { flex-shrink: 0; }
-#result #board, #result #new-badges, #result #share-text {
-  min-height: 0;
-  overflow: auto;
-}
-#result #new-badges { max-height: 3.5em; }
+.board-meter progress::-webkit-progress-bar { background: #071321; }
+.board-meter progress::-webkit-progress-value { background: linear-gradient(90deg, #8469ff, #70d5fa); }
+.board-meter p { margin: 0; text-align: start; color: #ccddef; font-size: .84rem; }
 #result #share-text { min-height: 2em; }
 
 @media (max-height: 760px) {
@@ -969,7 +977,6 @@ main:has(.frame > #result:not([hidden])) > details { display: none; }
   #result .actions { gap: 4px; }
   #result .actions button { min-height: 34px; font-size: .79rem; padding: 3px 7px; }
   #result .prof-result, #result #result-next { display: none; }
-  #result #board { max-height: 28dvh; }
 }
 
 @media (max-height: 520px) {
