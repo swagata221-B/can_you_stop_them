@@ -245,7 +245,7 @@ test('confirmed scores reply to a single pinned comment once per user', async ()
   ])
 })
 
-test('each lane gets one drone and cannot borrow from another lane', async () => {
+test('each lane gets one drone that clears its own lane and cannot be reused', async () => {
   const enginePath: string = '../../public/engine.mjs'
   const {Defense, GATE} = await import(enginePath)
   const run = new Defense('2026-12-02', 'drill')
@@ -264,9 +264,17 @@ test('each lane gets one drone and cannot borrow from another lane', async () =>
     ],
   )
   const robot = run.spawn(0, 2, GATE + 10)
+  const backline = run.spawn(10, 2, GATE + 1100)
+  const otherLane = run.spawn(1, 3, GATE + 900)
   run.advanceEnemies(1 / 60)
   assert.equal(run.drones[2].target, robot)
   run.advanceDrones(1)
+  assert.equal(robot.dead, run.t)
+  assert.equal(backline.dead, run.t)
+  assert.equal(otherLane.dead, undefined)
+  assert.equal(run.pending.length, 0)
+  assert.equal(run.drones[2].x, -1)
+  assert.equal(run.drones[2].target, null)
   assert.equal(run.endAt, null)
   run.spawn(0, 2, GATE + 10)
   run.advanceEnemies(1 / 60)
@@ -321,7 +329,7 @@ test('drill starts with two independent energy pools and spawns both colors', as
   const enginePath: string = '../../public/engine.mjs'
   const {Defense} = await import(enginePath)
   const run = new Defense('2026-12-03', 'drill', {twists: [5], bonus: 25})
-  assert.deepEqual(run.energy, [100, 100])
+  assert.deepEqual(run.energy, [150, 150])
   assert.equal(run.pool(0), 0)
   assert.equal(run.pool(4), 1)
   run.t = 1.4
@@ -333,8 +341,8 @@ test('drill starts with two independent energy pools and spawns both colors', as
   const cyan = run.orbs[1]
   run.collect(cyan)
   for (let i = 0; i < 35; i++) run.tick(1 / 60)
-  assert.equal(run.energy[0], 100)
-  assert.ok(run.energy[1] > 100)
+  assert.equal(run.energy[0], 150)
+  assert.ok(run.energy[1] > 150)
 })
 
 test('daily post is created once per day', async () => {

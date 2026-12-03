@@ -10,7 +10,7 @@ Prof. Rafi explains it in a short chat (Next, then Start):
 - **Energy:** tap the purple **energy cores**. They pop up out of the campus floor, and broken robots drop them too.
 - **Place students:** tap a student card, then tap a square. Each student fights the robots in their lane.
 - **Powers:** when a student glows, tap them.
-- **The campus drone bay:** each lane has one drone. After a drone launches, the next robot to reach that lane’s gate ends the run.
+- **The campus drone bay:** each lane has one drone. Its one launch clears all robots in that lane, and then the bay is empty. The next robot to reach that lane’s gate ends the run.
 - **Star student:** each day one student is the star (★ on the card) and hits 30% harder.
 - **Friend Combos 🤝:** the students are friends. Put two friends side by side in one lane; when both glow, tap 🤝 above them for a team power: **Fahim + Zub** (Thunder Beam), **Tether + Mushi** (Net Wall), **Portal + Swag** (Hex Gate), **Aj + Raks** (Sky Strike). Every daily squad has at least one pair. Select a card to mark its partner and any open tiles beside that partner. On a small screen, a ready combo also gets a button below the cards.
 - **Big board on phones:** tap ↻ Big board and turn the phone sideways. The whole game turns to fill the screen, even where the app is locked to portrait.
@@ -18,7 +18,7 @@ Prof. Rafi explains it in a short chat (Next, then Start):
 ## Modes
 | Mode | What it is |
 |---|---|
-| Hold the Gate (Daily Drill) | The main daily game: 60 seconds, 3 stages (Scouts, the day's twist, the Last Assault with a Mega Maul), shared by everyone on the same UTC day. Starts with 100 purple and 100 cyan energy. At 0:00 reinforcements stop, and the run continues until the field is clear or the gate is breached. |
+| Hold the Gate (Daily Drill) | The main daily game: 60 seconds, 3 stages (Scouts, the day's twist, the Last Assault with a Mega Maul), shared by everyone on the same UTC day. Starts with 150 purple and 150 cyan energy. At 0:00 reinforcements stop, and the run continues until the field is clear or the gate is breached. |
 | Full Daily Defense | The full siege with today's waves and twist. |
 | Campaign: Campus Siege | 15 levels across 5 places on campus, each with its own rule, exclusive villain and a student to unlock. Halfway through regular defense levels a **campus event** hits (Power Surge, Robot Overdrive, Campus Cheer, EMP Blast or Robot Backup). Stars are saved on the device. |
 | Practice a mission | Replay a mission from the Campaign map, track your best time for that layout, and try the next mission after a win. |
@@ -104,9 +104,8 @@ Project layout:
 - Game design, code and art: the "Can You Stop Them?" team. The game started as a university project inspired by lane-defense games, including Plants vs. Zombies, and was built with help from AI tools.
 - Title font: Russo One by Jovanny Lemonad (SIL Open Font License, see public/assets/RussoOne-OFL.txt).
 - Background art upscaled 2× with the EDSR super-resolution model.
-- Battle music: "Battle Theme A" by cynicmusic ([CC0, OpenGameArt](https://opengameart.org/content/battle-theme-a)). Used at Osmany Hall.
-- Zone and stage themes (`track-*.mp3`: plaza, night, rooftop, lake, lab, final wave): original, synthesized for this game. Each Daily location uses a different battle theme. The squad’s short radio calls are synthesized and captioned in the controls. Campaign and other arena themes have their own tracks.
-- The menu and each Drill stage use an original synthesized score with a shared melody and more percussion as the waves escalate. Campaign and Full Daily Defense keep their arena themes.
+- Soundtrack: [Five Armies](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100875), [Clash Defiant](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600003), and [Volatile Reaction](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400039) by Kevin MacLeod (Incompetech). Shortened, faded, and re-encoded for the game under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- Earlier soundtrack assets include [Battle Theme A](https://opengameart.org/content/battle-theme-a) by cynicmusic (CC0) and original synthesized music. The squad’s short radio calls are AI-generated and captioned in the controls.
 
 The six expanded Daily backdrops are AI-assisted illustrations. Faculty Towers draws on the visible forms in [Wikimedia Commons’ MIST campus photographs](https://commons.wikimedia.org/wiki/Category:Military_Institute_of_Science_and_Technology). Other scenes are artistic interpretations of campus surroundings in Mirpur.
 

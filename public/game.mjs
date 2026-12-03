@@ -27,7 +27,7 @@ const TIPS=[
   'Skiffs split into two mini-bots when destroyed. Finish them off!',
   'Golden robots drop 3 energy cores. Hit them first.',
   'Fill the Rally bar and press A to heal and charge everyone.',
-  'You have 5 campus drones. Each one stops one robot at the gate.',
+  'Each lane has one emergency drone. It clears that lane once.',
   'Sell a student (R) to get half its cost back.',
   'Furnaces get faster and angrier at half health.',
   'On weekends two twists stack. Plan for both!',
@@ -269,15 +269,10 @@ function setSideways(on){sideways=on;frame.classList.toggle('sideways',on);docum
 function syncSideways(){by('sideways').hidden=!portraitPhone.matches;if(sideways&&!portraitPhone.matches)setSideways(false);}
 by('sideways').onclick=()=>setSideways(!sideways);by('sideways-hint').onclick=()=>setSideways(true);by('sideways-exit').onclick=()=>setSideways(false);
 portraitPhone.addEventListener?.('change',syncSideways);syncSideways();
-// Music changes with the battle: each arena and campus zone has its own theme, the Drill's twist stage
-// and a daily Level 2 switch to a second theme, and final waves and bosses get the fast track.
-const TRACK_FILES={menu:'siege-menu.mp3',scouts:'drill-scouts.mp3',twist:'drill-twist.mp3',assault:'drill-assault.mp3',street:'drill-street.mp3',battle:'mist-battle.mp3',plaza:'track-plaza.mp3',night:'track-night.mp3',rooftop:'track-rooftop.mp3',lake:'track-lake.mp3',lab:'track-lab.mp3',final:'track-final.mp3'};
-const ARENA_MUSIC=['battle','night','lake','rooftop','lab','rooftop','lab'];
-const NEXT_MUSIC={battle:'plaza',plaza:'rooftop',night:'lab',lake:'plaza',rooftop:'battle',lab:'night'};
-const ZONE_MUSIC={gate:'plaza',library:'night',roof:'rooftop',field:'lake',reactor:'lab'};
-const PLACE_MUSIC={
-  plaza:'plaza',hall:'battle',field:'assault',roof:'rooftop',library:'lab',
-  faculty:'scouts',admin:'twist',cafe:'night',stage:'final','hall-road':'street','ndc-walk':'lake',
+const TRACK_FILES={
+  approach:'clash-defiant.mp3',
+  anthem:'five-armies.mp3',
+  final:'volatile-reaction.mp3',
 };
 const MUSIC_LEVEL=.25, CROSSFADE=460;
 const trackCache={};
@@ -291,24 +286,10 @@ function track(name){
   return trackCache[name];
 }
 function battleTrack(g){
-  if(g.mode==='drill'||g.mode==='daily'){
-    const base=PLACE_MUSIC[placeFor(g.date).id]??'scouts';
-    if(g.t<0)return base;
-    if(g.mode==='drill'){
-      if(g.stage===3)return base==='assault'?'final':'assault';
-      if(g.stage===2)return base==='twist'?'street':'twist';
-      return base;
-    }
-    if(g.bossShown)return 'final';
-    return g.level===2?(NEXT_MUSIC[base]??'battle'):base;
-  }
-  if(g.lvl){
-    if(g.enemies.some(v=>v.type===6&&v.dead===undefined)||g.lvl.boss&&g.t>=g.lvl.boss)return 'final';
-    const base=ZONE_MUSIC[ZONES[g.lvl.zone].id];
-    return [base,NEXT_MUSIC[base],['assault','twist','street','battle','night'][g.lvl.zone]][Number(g.lvl.id.split('-')[1])-1]??base;
-  }
-  if(g.bossShown)return 'final';
-  const base=ARENA_MUSIC[g.arenaId]??'battle';return g.level===2?NEXT_MUSIC[base]:base;
+  if(g.mode==='drill')return g.stage===3?'final':'anthem';
+  if(g.bossShown||g.lvl?.boss&&g.t>=g.lvl.boss)return 'final';
+  if(g.level===2)return 'anthem';
+  return [1,2,4].includes(g.arenaId)?'approach':'anthem';
 }
 let fadeFrame=0, musicKey=null, previousKey=null;
 const attempts=new Set();
@@ -319,7 +300,7 @@ function playTrack(player){
 }
 function sound(){
   const key=audio&&!document.hidden&&!['pause','result'].includes(dispatch?.status??game?.status)
-    ?dispatch?dispatch.info.track:game?battleTrack(game):'menu'
+    ?dispatch?dispatch.info.track:game?battleTrack(game):'approach'
     :null;
   if(key===musicKey)return;
   const oldKey=musicKey;
@@ -418,8 +399,8 @@ function startRoundBriefing(){
   if(game.mode==='drill'){
     let seenIntro=false;
     try{
-      seenIntro=localStorage.getItem('mist-drill-power-intro-v2')==='1';
-      localStorage.setItem('mist-drill-power-intro-v2','1');
+      seenIntro=localStorage.getItem('mist-drill-orb-intro-v3')==='1';
+      localStorage.setItem('mist-drill-orb-intro-v3','1');
       localStorage.setItem('mist-prof-met','1');
     }catch{}
     briefLines=drillDialog({twist:game.drillTwist?.name,full:!seenIntro,place:placeFor(game.date).name});
@@ -712,7 +693,7 @@ function coach(){
 }
 function halt(kind){
   const title={pause:'Paused',boss:'Breaker has arrived',flight:'Aj and Raks can fly'}[kind];
-  const text={pause:'Resume when you’re ready.',boss:'Any hero can hurt Breaker until he has 30% health left. Only Aj or Raks can finish him. Fly up to dodge his big blast, or put Mushi in front.',flight:'Tap the wing button above Aj or Raks (or press F) to fly. Aj flies for 4.5 seconds, Raks for 7.'}[kind];
+  const text={pause:'Resume when you’re ready.',boss:'Any hero can hurt Breaker until he has 30% health left. Aj, Raks, or a lane drone can finish him. Fly up to dodge his blast, or put Mushi in front.',flight:'Tap the wing button above Aj or Raks (or press F) to fly. Aj flies for 4.5 seconds, Raks for 7.'}[kind];
   if(by('notice-title').textContent!==title){by('notice-title').textContent=title;by('notice-text').textContent=text;}
   show('notice');
 }

@@ -6,31 +6,31 @@ export const missionSeconds = 60;
 
 export const missions = {
   rescue: {
-    name: 'Monpura Rescue', arena: 'Monpura Lake', art: 'zone4', track: 'lake', target: 4, hero: 1,
+    name: 'Monpura Rescue', arena: 'Monpura Lake', art: 'zone4', track: 'approach', target: 4, hero: 1,
     goal: 'Bring 4 survey drones back to the jetty.',
     guide: 'Dispatch through the fast channel or take an outer route. Use Tether’s Net just before a drone reaches a surfacing Diver.',
     action: 'Net', unit: 'drones home', intro: 'Three survey drones are stranded on the lake. Get them back before the storm cuts us off.',
   },
   restore: {
-    name: 'Rooftop Blackout', arena: 'Twin Towers Rooftop', art: 'zone3', track: 'rooftop', target: 20, hero: 3,
+    name: 'Rooftop Blackout', arena: 'Twin Towers Rooftop', art: 'zone3', track: 'anthem', target: 20, hero: 3,
     goal: 'Keep all 3 rooftop lights on for 20 seconds.',
     guide: 'Match each beacon with a spare feeder in its lane or one lane away. Select a feeder, then a beacon. Use Mushi’s Shield before the Jet Drone strikes.',
     action: 'Shield', unit: 'seconds lit', intro: 'The towers have gone dark. Get the emergency beacons back online before the evacuation.',
   },
   hall: {
-    name: 'Osmany Hall Night Watch', arena: 'Osmany Hall · Indoor Courtyard', art: 'osmany-hall-inside', track: 'night', target: 5, hero: 4,
+    name: 'Osmany Hall Night Watch', arena: 'Osmany Hall · Indoor Courtyard', art: 'osmany-hall-inside', track: 'approach', target: 5, hero: 4,
     goal: 'Carry the power cell to the common room unseen.',
     guide: 'Move one checkpoint at a time. Reach the same lane or an adjacent one. Avoid the patrolled lanes unless Portal’s decoy is active.',
     action: 'Decoy', unit: 'rooms reached', intro: 'A Shade patrol is sweeping the residence hall. Portal can slip past it with the power cell.',
   },
   archive: {
-    name: 'Library Signal Lock', arena: 'MIST Central Library', art: 'central-library', track: 'night', target: 3, hero: 2,
+    name: 'Library Signal Lock', arena: 'MIST Central Library', art: 'central-library', track: 'approach', target: 3, hero: 2,
     goal: 'Fix 3 library terminals before the Indexer locks them.',
     guide: 'Tap a relay to turn it. Join the left socket to the right socket. Use Zub’s Jam when the Indexer is about to rotate a relay.',
     action: 'Jam', unit: 'terminals fixed', intro: 'The Indexer has scrambled the library backup. Reconnect the signal before it does another sweep.',
   },
   sprint: {
-    name: 'Monsoon Supply Run', arena: 'MIST Sports Field', art: 'mist-field', track: 'lake', target: 7, hero: 6,
+    name: 'Monsoon Supply Run', arena: 'MIST Sports Field', art: 'mist-field', track: 'approach', target: 7, hero: 6,
     goal: 'Catch 7 of the 8 supply crates on the rainy field.',
     guide: 'Tap any lane or steer with the arrow keys. Be in the crate’s lane when it crosses the marked pickup line. Press Space or tap Lift Off to fly over the Sweeper.',
     action: 'Lift Off', unit: 'crates caught', intro: 'The field is our emergency drop zone. Get the supplies before the Sweeper cuts them off.',

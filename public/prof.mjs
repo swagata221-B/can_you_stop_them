@@ -84,6 +84,7 @@ export function drillDialog({ twist = '', place = '', full = true }) {
   if (full) return [
     INVASION_INTRO[0],
     ['The students are here to defend MIST! Pick a student, then tap a tile. Collect orbs for energy.', 'happy'],
+    ['Purple orbs pay for Fahim, Tether, Zub, and Mushi. Cyan orbs pay for Portal, Swag, Aj, and Raks.', 'happy'],
     ['When a student glows, tap them to use their power. At 0:00, finish off the remaining robots.', 'happy'],
   ];
   return [[twist ? `${objective} Today: ${twist}.` : objective, 'worried']];
