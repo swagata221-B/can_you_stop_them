@@ -1373,7 +1373,13 @@ const touchCards=HERO.map(({name},i)=>{
   const portrait=document.createElement('img'),label=document.createElement('span');
   portrait.src=url('hero'+i+'.webp');portrait.alt='';portrait.draggable=false;portrait.decoding='async';
   button.append(portrait,label);
-  button.onclick=()=>{if(game){game.select(i);updateTouch();}};
+  const activate=()=>{
+    if(!game||game.selected===i)return;
+    game.select(i);updateTouch();
+  };
+  // Respond at first contact, even if the browser never delivers a click after release.
+  button.onpointerdown=event=>{if(event.isPrimary&&event.button===0)activate();};
+  button.onclick=activate; // Also supports keyboard and assistive activation.
   by('touch-cards').append(button);
   return button;
 });

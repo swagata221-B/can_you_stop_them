@@ -329,7 +329,7 @@ test('drill starts with two independent energy pools and spawns both colors', as
   const enginePath: string = '../../public/engine.mjs'
   const {Defense} = await import(enginePath)
   const run = new Defense('2026-12-03', 'drill', {twists: [5], bonus: 25})
-  assert.deepEqual(run.energy, [150, 150])
+  assert.deepEqual(run.energy, [200, 200])
   assert.equal(run.pool(0), 0)
   assert.equal(run.pool(4), 1)
   run.t = 1.4
@@ -341,8 +341,8 @@ test('drill starts with two independent energy pools and spawns both colors', as
   const cyan = run.orbs[1]
   run.collect(cyan)
   for (let i = 0; i < 35; i++) run.tick(1 / 60)
-  assert.equal(run.energy[0], 150)
-  assert.ok(run.energy[1] > 150)
+  assert.equal(run.energy[0], 200)
+  assert.ok(run.energy[1] > 200)
 })
 
 test('Zub can deploy during the countdown and an orb cannot steal a placement tap', async () => {
@@ -353,8 +353,8 @@ test('Zub can deploy during the countdown and an orb cannot steal a placement ta
   assert(countdown.select(2))
   countdown.click(center(0), ROAD + ROW / 2)
   assert.equal(countdown.heroes[0].type, 2)
-  assert.equal(countdown.energy[0], 0)
-  assert.equal(countdown.energy[1], 150)
+  assert.equal(countdown.energy[0], 50)
+  assert.equal(countdown.energy[1], 200)
 
   const run = new Defense('2026-12-03', 'drill')
   run.t = 2
@@ -368,7 +368,7 @@ test('Zub can deploy during the countdown and an orb cannot steal a placement ta
   assert.equal(run.heroes[0].col, 1)
   assert(run.orbs[0].collect > 0)
   for (let i = 0; i < 35; i++) run.tick(1 / 60)
-  assert.equal(run.energy[0], run.orbValue)
+  assert.equal(run.energy[0], 50 + run.orbValue)
 })
 
 test('every affordable card tap keeps the warrior selected and newly collected energy is ready at once', async () => {
@@ -377,13 +377,14 @@ test('every affordable card tap keeps the warrior selected and newly collected e
   const run = new Defense('2026-12-03', 'drill')
   run.t = 3
   const y = ROAD + ROW / 2
+  run.energy[0] = 150
 
   assert(run.select(2))
   assert(run.select(2))
   assert.equal(run.selected, 2)
   run.click(center(0), y)
   assert.equal(run.energy[0], 0)
-  assert.equal(run.energy[1], 150)
+  assert.equal(run.energy[1], 200)
   assert.equal(run.select(2), false)
 
   run.energy[0] = 150 - run.orbValue
