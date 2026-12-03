@@ -231,8 +231,8 @@ export class Defense {
     return null;
   }
   select(type) {
-    if(this.status!=='play'||this.t<0) return false;
-    const spec=HERO[type], block=this.cardBlock(type);
+    if(this.status!=='play')return false;
+    const block=this.cardBlock(type);
     if(block) {
       this.notice(block==='squad'?(this.lvl?'Not unlocked yet':'Not in today’s squad'):block==='locked'?'Unlocks in Level 2':block==='cooldown'?'Card recharging':`Need ${this.cost(type)} ${this.pool(type)?'cyan':'purple'} energy`);
       return false;
@@ -241,7 +241,7 @@ export class Defense {
   }
   place(lane,col) {
     const type=this.selected;
-    if(type===null||this.status!=='play'||this.t<0||lane<0||lane>=5||col<0||col>=COLS||
+    if(type===null||this.status!=='play'||lane<0||lane>=5||col<0||col>=COLS||
       this.heroes.some(h=>h.lane===lane&&h.col===col)) return false;
     if(!this.canBuild(lane,col)){this.notice(this.water.has(lane)?'Build on a raft in the water lanes':'Can’t build on a skylight');return false;}
     const spec=HERO[type];
@@ -466,20 +466,22 @@ export class Defense {
   }
   collect(o) {if(!o.collect){o.collect=.0001;o.fromX=o.x;o.fromY=o.y;}}
   click(x,y,orbRadius=36) {
-    if(this.status!=='play'||this.t<0)return;
+    if(this.status!=='play')return;
+    const lane=Math.floor((y-ROAD)/ROW), col=Math.floor((x-GRID)/COL);
+    const placed=this.selected!==null&&this.place(lane,col);
+    if(this.t<0)return;
     const o=this.orbs.find(o=>!o.collect&&(!o.rise||this.t-o.born>=.18)&&Math.hypot(o.x-x,o.y-y)<orbRadius);
-    if(o){this.collect(o);return;}
+    if(o)this.collect(o);
+    if(placed||o)return;
     const s=this.stones.find(s=>s.life>0&&Math.hypot(s.x-x,s.y-y)<35);
     if(s){this.useStone(s);return;}
     const duo=this.duoPairs().find(p=>p.ready&&Math.hypot(x-this.duoSpot(p).x,y-this.duoSpot(p).y)<40);
     if(duo&&!this.sell){this.duoPower(duo);return;}
     const wing=this.heroes.find(h=>ready(h)&&Math.hypot(x-h.x-40,y-h.y+HERO[h.type].height+44)<34);
     if(wing){this.fly(wing);return;}
-    const lane=Math.floor((y-ROAD)/ROW), col=Math.floor((x-GRID)/COL);
     const unit=this.heroes.findLast(h=>Math.abs(x-h.x)<51&&y<h.y-h.lift*185+15&&y>h.y-h.lift*185-HERO[h.type].height-13);
     if(unit&&this.sell){this.sellHero(unit);return;}
-    if(unit&&unit.charge>=1){this.power(unit);return;}
-    this.place(lane,col);
+    if(unit&&unit.charge>=1)this.power(unit);
   }
   levelEvents() {
     const L=this.lvl, spawning=this.t<this.duration;

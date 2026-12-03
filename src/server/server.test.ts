@@ -345,6 +345,32 @@ test('drill starts with two independent energy pools and spawns both colors', as
   assert.ok(run.energy[1] > 150)
 })
 
+test('Zub can deploy during the countdown and an orb cannot steal a placement tap', async () => {
+  const enginePath: string = '../../public/engine.mjs'
+  const {Defense, ROAD, ROW, center} = await import(enginePath)
+  const countdown = new Defense('2026-12-03', 'drill')
+  assert(countdown.t < 0)
+  assert(countdown.select(2))
+  countdown.click(center(0), ROAD + ROW / 2)
+  assert.equal(countdown.heroes[0].type, 2)
+  assert.equal(countdown.energy[0], 0)
+  assert.equal(countdown.energy[1], 150)
+
+  const run = new Defense('2026-12-03', 'drill')
+  run.t = 2
+  const x = center(1)
+  const y = ROAD + ROW * 1.5
+  run.orb(0, x, y, y)
+  assert(run.select(2))
+  run.click(x, y, 65)
+  assert.equal(run.heroes[0].type, 2)
+  assert.equal(run.heroes[0].lane, 1)
+  assert.equal(run.heroes[0].col, 1)
+  assert(run.orbs[0].collect > 0)
+  for (let i = 0; i < 35; i++) run.tick(1 / 60)
+  assert.equal(run.energy[0], run.orbValue)
+})
+
 test('daily post is created once per day', async () => {
   await post('/internal/scheduler/daily-post', {})
   await post('/internal/scheduler/daily-post', {})

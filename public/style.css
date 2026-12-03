@@ -855,9 +855,12 @@ body.battle-active { overflow: hidden; }
   line-height: 1.1;
   border: 1px solid #b1cad56b;
   border-top: 2px solid var(--student-color);
+  touch-action: manipulation;
+  user-select: none;
   background: linear-gradient(165deg,color-mix(in srgb,var(--student-color) 18%,#1523368c),#111d2c99);
   text-shadow: 0 1px 3px #050b16;
 }
+.battle-active .touch-cards button > * { pointer-events: none; }
 .battle-active .touch-cards img { width: 26px; height: 28px; object-fit: contain; }
 .battle-active .touch-tactic { margin: 4px 0 0; font-size: .78rem; color: #ffe0b7; }
 .battle-active .touch-combos { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }

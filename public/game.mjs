@@ -433,7 +433,7 @@ function endBriefing(){
   if(!profBriefing)return;
   profBriefing=false;profGame.stop();by('prof-step').textContent='';
   const root=by('prof-game');root.classList.remove('dialog');root.hidden=true;
-  if(game?.status==='brief'){game.status='play';canvas.focus({preventScroll:true});sound();}
+  if(game?.status==='brief'){game.status='play';updateTouch();canvas.focus({preventScroll:true});sound();}
   if(dispatch?.status==='ready'){dispatch.start();missionPanel.update();sound();}
   if(game?.lvl)callOut(`LEVEL ${game.lvl.id}`,`📍 ${ZONES[game.lvl.zone].name} · ${game.lvl.goal}`,'#9fdcff',3);
   profNext=performance.now()+5000;
@@ -1371,9 +1371,9 @@ const touchCards=HERO.map(({name},i)=>{
   button.style.setProperty('--student-color',HERO[i].color);
   button.title=`${name} · ${HERO[i].power} · key ${i+1}`;
   const portrait=document.createElement('img'),label=document.createElement('span');
-  portrait.src=url('hero'+i+'.webp');portrait.alt='';portrait.decoding='async';
+  portrait.src=url('hero'+i+'.webp');portrait.alt='';portrait.draggable=false;portrait.decoding='async';
   button.append(portrait,label);
-  button.onclick=()=>game?.select(i);
+  button.onclick=()=>{if(game?.select(i))updateTouch();};
   by('touch-cards').append(button);
   return button;
 });
@@ -1415,7 +1415,7 @@ function updateTouch(){
   const stage=game.mode==='drill'?Math.max(1,game.stage):game.lvl?.id??game.level;
   const drones=game.drones.filter(d=>d.available).length;
   const points=game.mode==='drill'?game.defenderKills:game.score;
-  const key=JSON.stringify([game.mode,stage,drones,points,game.t<0,game.energy,game.sell,game.rally>=1,game.selected,friend?.type,block,cooldowns,time]);
+  const key=JSON.stringify([game.mode,game.status,stage,drones,points,game.energy,game.sell,game.rally>=1,game.selected,friend?.type,block,cooldowns,time]);
   if(key===previousTouch)return;
   previousTouch=key;
   dock.style.setProperty('--battle-art',`url("${url(artFor(game)+'.webp')}")`);
@@ -1428,7 +1428,7 @@ function updateTouch(){
   by('touch-sell').setAttribute('aria-pressed',String(game.sell));
   touchCards.forEach((button,i)=>{
     const {name}=HERO[i];
-    button.disabled=Boolean(block[i])||game.t<0;
+    button.disabled=Boolean(block[i])||game.status!=='play';
     button.setAttribute('aria-pressed',String(game.selected===i&&!button.disabled));
     button.hidden=block[i]==='squad';
     button.classList.toggle('friend-card',friend?.type===i);
@@ -1451,7 +1451,7 @@ canvas.addEventListener('pointerdown',e=>{
 canvas.addEventListener('keydown',e=>{
   if(!game||game.status!=='play')return;
   const key=e.key.toLowerCase();
-  if(/^[1-8]$/.test(key))game.select(Number(key)-1);
+  if(/^[1-8]$/.test(key)){if(game.select(Number(key)-1))updateTouch();}
   else if(key==='a')game.useRally();
   else if(key==='r'){game.sell=!game.sell;game.selected=null;}
   else if(key==='f'){const hero=game.heroes.find(h=>game.canFly(h)&&Math.abs(h.x-mx)<50&&Math.abs(h.y-60-my)<100);if(hero)game.fly(hero);}
