@@ -22,7 +22,7 @@ Prof. Rafi explains it in a short chat (Next, then Start):
 | Full Daily Defense | The full siege with today's waves and twist. |
 | Campaign: Campus Siege | 15 levels across 5 places on campus, each with its own rule, exclusive villain and a student to unlock. Halfway through regular defense levels a **campus event** hits (Power Surge, Robot Overdrive, Campus Cheer, EMP Blast or Robot Backup). Stars are saved on the device. |
 | Practice missions | Open the Practice missions tab at the top of Campaign. Play any of the six missions, track your best time for the layout, and try the next mission after a win. |
-| Endless | Fresh random waves every run (inside the campaign screen). |
+| Endless | Start at MIST Plaza, then defend a new site after each 45-second wave and cleanup. The enemy roster and random twist change. Carry your squad and energy between sites. |
 
 ## Campus missions
 Prof. Rafi explains each one in two short lines before Start.

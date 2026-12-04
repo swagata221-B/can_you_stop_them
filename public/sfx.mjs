@@ -228,6 +228,10 @@ export function sfx(kind, o = {}) {
     case 'go':
       [392, 523, 659].forEach((f0, i) => tone({ type: 'triangle', f0, dur: .2, vol: .12, delay: i * .065 }));
       break;
+    case 'relocate':
+      noise({type:'bandpass', f0:300, f1:2200, dur:.38, vol:.09});
+      [330,495,660].forEach((f0,i)=>tone({type:'triangle',f0,dur:.24,vol:.1,delay:.12+i*.085}));
+      break;
     case 'timer':
       tone({ type: 'triangle', f0: o.second <= 2 ? 784 : 587, dur: .095, vol: .07 });
       break;

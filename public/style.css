@@ -1644,3 +1644,21 @@ main:has(#daily-info:not([hidden])) .frame:has(#daily-info) { min-height: 0; }
   body.timed-mission.battle-active:not(.sideways-on) .battlefield { display: grid; container-type: size; }
   body.timed-mission.battle-active:not(.sideways-on) #field { width: min(100cqw, 177.778cqh); }
 }
+
+#campaign #endless {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .7em;
+  max-width: 100%;
+  padding: 5px 12px 5px 7px;
+  text-align: left;
+  background: linear-gradient(120deg,#163d4e,#16253d 70%);
+  border: 1px solid #74bfc6;
+  color: #e9fffe;
+}
+#endless strong, #endless small { display: block; line-height: 1.15; }
+#endless small { color: #b6d3df; font-size: .72rem; }
+#endless .endless-icon { padding-inline: .3em; border: 1px solid #8abcc2; border-radius: 6px; font-size: 1.25rem; }
+#endless .endless-arrow { color: #9ff6ec; font-size: 1.4rem; }
+#campaign #endless:hover, #campaign #endless:focus-visible { border-color: #b6fff3; background: #205068; }

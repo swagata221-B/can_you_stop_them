@@ -297,6 +297,7 @@ function track(name){
 }
 function battleTrack(g){
   if(g.mode==='drill')return g.stage===3?'final':'anthem';
+  if(g.endless)return ['anthem','approach','final'][(g.endlessStage-1)%3];
   if(g.bossShown||g.lvl?.boss&&g.t>=g.lvl.boss)return 'final';
   if(g.level===2)return 'anthem';
   return [1,2,4].includes(g.arenaId)?'approach':'anthem';
@@ -503,8 +504,10 @@ function startRoundBriefing(){
   }
   let met=false;try{met=localStorage.getItem('mist-prof-met')==='1';localStorage.setItem('mist-prof-met','1');}catch{}
   profQuiet=false;
-  if(!game.lvl&&met)return; // the daily modes go straight to the countdown; the story is in the campaign
-  briefLines=game.lvl?game.lvl.intro:roundBriefing({arena:game.arena.id,weekend:game.twists.length>1});
+  if(game.endless){
+    briefLines=[['Defend each site, then clear the remaining robots to move. Your squad and energy travel with you.', 'happy']];
+  } else if(!game.lvl&&met)return; // the daily modes go straight to the countdown; the story is in the campaign
+  if(!game.endless)briefLines=game.lvl?game.lvl.intro:roundBriefing({arena:game.arena.id,weekend:game.twists.length>1});
   briefStep=0;profBriefing=true;clearTimeout(profHide);
   game.status='brief';
   const root=by('prof-game');root.classList.add('dialog');root.hidden=false;
@@ -529,6 +532,7 @@ function endBriefing(){
   const root=by('prof-game');root.classList.remove('dialog');root.hidden=true;
   if(game?.status==='brief'){game.status='play';updateTouch();canvas.focus({preventScroll:true});sound();}
   if(dispatch?.status==='ready'){dispatch.start();missionPanel.update();missionPanel.focus();sound();}
+  if(game?.endless)callOut(game.endlessSite.name.toUpperCase(),`Twist · ${game.twist.name}`,'#83e3e3',3);
   if(game?.lvl)callOut(`LEVEL ${game.lvl.id}`,`📍 ${ZONES[game.lvl.zone].name} · ${game.lvl.goal}`,'#9fdcff',3);
   profNext=performance.now()+5000;
 }
@@ -571,7 +575,7 @@ by('guide-close').onclick=()=>{
 let demo=null, demoBot=0;
 function runDemo(dt){
   if(!demo||(demo.status!=='play'&&demo.status!=='boss'&&demo.status!=='flight')||demo.t>110){
-    demo=new Defense(date,'classic',{twists:twistsFor(date)});
+    demo=new Defense(date,'classic',{twists:twistsFor(date),demo:true});
     demo.arenaId=arenaIndex(date);demo.arena=ARENAS[demo.arenaId];demo.orbValue=demo.arenaId===1?35:25;
     demo.t=26;demo.energy[0]=150;demoBot=0; // start mid-battle so there is action right away
     demo.nextSpawn=demo.nextSpawn.map((n,i)=>26+i*1.5);
@@ -692,6 +696,7 @@ function launch(mode,levelIdx=null,practice=false){
   accumulator=0;shownResult=false;outcomeAt=null;dock.inert=false;
   raftHelp.hidden=true;
   show('');canvas.focus({preventScroll:true});sound();
+  if(game.endless){zoneImage(game.endlessSite.art);zoneImage(game.nextEndlessSite.art);}
   previousCombos='';touchCombos.replaceChildren();touchCombos.hidden=true;
   radioCaption.textContent='';
   radioCaption.classList.toggle('on-field',mode==='drill');
@@ -899,7 +904,7 @@ function finish(){
   by('result-date').textContent=(playerName?playerName+' · ':'')+(scored?`${modeTitle} · ${r.date}`:modeTitle);
   by('result-title').textContent=outcome;
   by('result-title').className=r.won?'win':'lose';
-  const stats=`${r.score.toLocaleString()} points · ${r.drones}/5 drones saved · ${drill?r.defenderKills+' student KOs':format(r.time)+' played'}`;
+  const stats=game.endless?`${r.score.toLocaleString()} points · ${r.sites} site${r.sites===1?'':'s'} cleared · ${format(r.time)} survived`:`${r.score.toLocaleString()} points · ${r.drones}/5 drones saved · ${drill?r.defenderKills+' student KOs':format(r.time)+' played'}`;
   by('numbers').textContent=stats;
   by('copy-status').textContent='';by('share-text').hidden=true;
   const progress=scored?saveDailyResult(r,drill):null;
@@ -923,7 +928,7 @@ function finish(){
   by('stars').innerHTML=[0,1,2].map(i=>`<span class="${i<stars?'on':''}" style="animation-delay:${.25+i*.22}s">★</span>`).join('');
   const left=Math.max(0,Date.parse(date+'T00:00:00Z')+86_400_000-(Date.now()+clockOffset));
   by('result-next').classList.remove('practice-best');
-  by('result-next').textContent=`Next siege in ${Math.floor(left/3_600_000)}h ${Math.floor(left/60_000)%60}m · new place, new twist`;
+  by('result-next').textContent=game.endless?`Last defense · ${game.endlessSite.name}`:`Next siege in ${Math.floor(left/3_600_000)}h ${Math.floor(left/60_000)%60}m · new place, new twist`;
   if(r.won)sfx('win');
   clearTimeout(profHide);profGame.stop();by('prof-game').hidden=true;
   const [rl,rm]=resultLine({won:r.won,stars,drill,streak:progress?.days||0,tip:TIPS[Math.floor(Math.random()*TIPS.length)]});
@@ -1154,6 +1159,12 @@ function handleEvents(){
       case 'boss': shake=Math.max(shake,12); flash=.35; flashColor='#b45cff'; break;
       case 'bossDown': shake=22; flash=.8; flashColor='#ffffff'; slow=1.6;
         burst(e.x,e.y-110,60,['#ffffff','#e7b8ff','#ffd36b','#b45cff'],760,8,1.3,500); smoke(e.x,e.y-100,12,60,2); break;
+      case 'relocate':
+        parts=[];decals=[];bolts=[];meteorMarks=[];
+        zoneImage(game.nextEndlessSite.art);
+        callOut(e.place.toUpperCase(),`Site ${game.endlessStage} · Twist: ${e.twist}`,'#83e3e3',3.3);
+        flash=.24;flashColor='#82e5e5';
+        break;
       case 'level': flash=.3; flashColor='#59f6ff'; break;
       case 'stage': callOut('STAGE 1 · SCOUTS','Deploy to the lanes marked INCOMING.','#9fdcff',2.4); break;
       case 'stageClear': callOut('STAGE CLEAR!','Bonus energy dropped · the next stage is coming','#ffd25e',2.2); flash=.14; flashColor='#ffe08a';
@@ -1214,7 +1225,7 @@ function drawParts(){
   ctx.globalAlpha=1;
 }
 let callout=null;
-function placeName(g){return g.lvl?ZONES[g.lvl.zone].name:placeFor(g.date??date).name;}
+function placeName(g){return g.endlessSite?.name??(g.lvl?ZONES[g.lvl.zone].name:placeFor(g.date??date).name);}
 function callOut(title,sub,color,dur=2.6){if(game)quietSquadRadio(game.t);callout={title,sub,color,start:performance.now()/1000,dur};}
 function drawCallout(){
   if(!callout)return;const age=performance.now()/1000-callout.start;if(age>callout.dur){callout=null;return;}
@@ -1298,6 +1309,7 @@ function zoneImage(name){
 }
 // the daily place on campus (places.mjs) picks the painted scene; the weather only changes the rules and the sky
 function artFor(view){
+  if(view?.endlessSite)return view.endlessSite.art;
   if(view?.lvl)return ZONES[view.lvl.zone].art;
   const art=placeFor(view?.date??date).art;
   return view?.level===2&&art==='zone1'?'zone1burn':art;
@@ -1378,8 +1390,8 @@ function drawLaneLines(view){
   ctx.restore();
 }
 function drawZoneTiles(ms){
-  if(!game.lvl)return;
-  const lake=ZONES[game.lvl.zone].id==='field'&&zoneArt.zone4?.naturalWidth;
+  if(!game.lvl&&!game.endless)return;
+  const lake=artFor(game)==='zone4'&&zoneArt.zone4?.naturalWidth;
   if(lake)for(let lane=0;lane<5;lane++){ // Monpura Lake: the dry lanes are floating boardwalks
     if(game.water.has(lane))continue;
     const y=ROAD+lane*ROW+8,h=ROW-16;
@@ -1401,7 +1413,7 @@ function drawZoneTiles(ms){
     ctx.fillStyle='#7a5432';ctx.fillRect(x+10,y+18+bob,COL-20,ROW-34);
     ctx.fillStyle='#9a6d42';for(let i=0;i<4;i++)ctx.fillRect(x+12,y+22+bob+i*((ROW-42)/4),COL-24,(ROW-42)/4-4);
     ctx.strokeStyle='#4a321c';ctx.lineWidth=3;ctx.strokeRect(x+10,y+18+bob,COL-20,ROW-34);
-    if(game.lvl.raftKits){
+    if(game.lvl?.raftKits){
       ctx.fillStyle='#49b4c5';ctx.fillRect(x+9,y+17+bob,8,ROW-33);ctx.fillRect(x+COL-17,y+17+bob,8,ROW-33);
       if(game.lastRaft?.lane===lane&&game.lastRaft.col===col&&game.lastRaft.until>ms)
         text('NILA · RAFT READY',x+COL/2,y+ROW-20,15,'#fff9bd','center',900);
@@ -1655,7 +1667,7 @@ function drawField(attract,season){
   else if(ms<0&&game.status!=='brief'){
     text(Math.ceil(-ms),W/2,H/2-20,104,'#fff0bb','center',850);
     box(W/2-360,H/2+46,720,138,'#0d1729e6','#ffcf78');
-    text((game.lvl?'':placeFor(game.date).name.toUpperCase()+' · ')+game.arena.name.toUpperCase(),W/2,H/2+72,24,'#9fdcff','center',900);
+    text((game.lvl?'':placeName(game).toUpperCase()+' · ')+game.arena.name.toUpperCase(),W/2,H/2+72,24,'#9fdcff','center',900);
     text(game.arena.text,W/2,H/2+100,19,'#e1edff','center',650);
     text((game.twist2?'DOUBLE TWIST · ':'TWIST · ')+game.twist.name.toUpperCase()+(game.twist2?' + '+game.twist2.name.toUpperCase():''),W/2,H/2+132,24,'#ffcf78','center',900);
     text(game.twist2?game.twist.text+' · '+game.twist2.text:game.twist.text,W/2,H/2+160,game.twist2?15:19,'#e1edff','center',650);
@@ -1750,11 +1762,11 @@ function updateTouch(){
   const remaining=game.drillClosing?game.drillRemaining():0;
   const cleanup=remaining?`Clear the remaining robots · ${remaining} left`:
     game.lvl?.timedMission&&game.t>=game.duration?'Reinforcements stopped · clear the remaining robots':'';
-  const hint=cleanup||warning;
+  const hint=game.endless&&game.endlessSeconds===0?'Clear the remaining robots to travel':cleanup||warning;
   if(touchAlert.textContent!==hint)touchAlert.textContent=hint;
   touchAlert.hidden=!hint;
-  const time=Number.isFinite(game.duration)?format(Math.max(0,Math.ceil(game.duration-Math.max(0,game.t)))):'boss';
-  const stage=game.mode==='drill'?Math.max(1,game.stage):game.lvl?.id??game.level;
+  const time=game.endless?format(game.endlessSeconds):Number.isFinite(game.duration)?format(Math.max(0,Math.ceil(game.duration-Math.max(0,game.t)))):'boss';
+  const stage=game.endless?game.endlessStage:game.mode==='drill'?Math.max(1,game.stage):game.lvl?.id??game.level;
   const drones=game.drones.filter(d=>d.available).length;
   const points=game.mode==='drill'?game.defenderKills:game.score;
   const key=JSON.stringify([game.mode,game.status,stage,drones,points,game.energy,game.selected,friend?.type,block,time]);
@@ -1765,7 +1777,7 @@ function updateTouch(){
   by('cyan-count').textContent=game.energy[1];
   by('cyan-counter').classList.toggle('inactive',game.single||(game.mode!=='drill'&&game.level===1));
   by('cyan-counter').title=game.single?'Purple powers the whole squad in this mode':'Cyan energy';
-  by('touch-stats').textContent=`${time} · ${game.mode==='drill'?'Wave':'Level'} ${stage}${game.mode==='drill'?'/3':''} · Drones ${drones}/5 · ${points} ${game.mode==='drill'?'KOs':'pts'}`;
+  by('touch-stats').textContent=game.endless?`${time} · ${game.endlessSite.name} · Site ${stage} · Drones ${drones}/5`:`${time} · ${game.mode==='drill'?'Wave':'Level'} ${stage}${game.mode==='drill'?'/3':''} · Drones ${drones}/5 · ${points} ${game.mode==='drill'?'KOs':'pts'}`;
   touchCards.forEach((button,i)=>{
     const {name}=HERO[i];
     button.disabled=game.status!=='play';
