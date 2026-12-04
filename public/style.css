@@ -1845,7 +1845,7 @@ main:has(#daily-info:not([hidden])) .frame:has(#daily-info) { min-height: 0; }
   }
   body.battle-active:not(.sideways-on) #field {
     width: 100cqw;
-    height: min(100cqh, 112cqw);
+    height: 100cqh;
     max-height: none;
   }
   #campaign .map-detail {
@@ -1942,3 +1942,56 @@ main:has(#daily-info:not([hidden])) .frame:has(#daily-info) { min-height: 0; }
 .pulse-trail { position: absolute; height: 4px; transform-origin: 0 50%; border-radius: 5px; background: #cafffc; box-shadow: 0 0 12px #30f5ff; opacity: 0; pointer-events: none; }
 [hidden].action-field, [hidden].action-lanes, [hidden].raks-flyer, .action-field .breaker-core[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { .raks-flyer { transition: none; } }
+
+@media (max-width: 700px) {
+  body:is(.battle-active,.mission-active),
+  body:has(:is(#menu,#campaign,#result):not([hidden])) { overscroll-behavior: none; }
+  main:has(:is(#menu,#campaign,#result,#dispatch):not([hidden])),
+  body.battle-active main {
+    padding: max(5px,env(safe-area-inset-top)) max(5px,env(safe-area-inset-right))
+      max(5px,env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-left));
+    min-width: 0;
+  }
+  main > .toolbar { min-width: 0; }
+  .toolbar .brand { min-width: 0; }
+  .toolbar button { flex: 0 0 auto; }
+  .battle-active canvas { touch-action: none; }
+  #campaign .rehearsal { grid-auto-rows: minmax(58px,1fr); }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  .toolbar button { min-height: 44px; }
+  .battle-active:not(.sideways-on) #touch {
+    position: relative;
+    z-index: 10;
+    overflow: visible;
+  }
+  .battle-active:not(.sideways-on) .touch-hints {
+    position: absolute;
+    inset: 100% 5px auto;
+    display: grid;
+    justify-items: end;
+    gap: 3px;
+    pointer-events: none;
+  }
+  .battle-active .touch-tactic {
+    margin: 3px 0 0;
+    padding: 3px 7px;
+    border-radius: 6px;
+    background: #102036ea;
+    text-align: right;
+  }
+  .battle-active .touch-combos {
+    flex-wrap: nowrap;
+    justify-content: start;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    pointer-events: auto;
+  }
+  .battle-active .touch-combos button { flex: 0 0 auto; min-height: 44px; }
+  .battle-active #touch-pause { min-height: 38px; }
+  .battle-active #touch-stats { flex-basis: 92px; }
+  .battle-active:not(.sideways-on) .touch-cards { grid-template-columns: repeat(auto-fit,minmax(min(54px,19%),1fr)); }
+  #campaign .rehearsal { grid-template-rows: none; }
+  #campaign .operation-card { min-height: 58px; }
+}

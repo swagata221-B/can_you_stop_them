@@ -1044,9 +1044,12 @@ by('share').onclick=async()=>{
   catch{const area=by('share-text');area.hidden=false;area.focus();area.select();}
 };
 const format=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+// The portrait board has taller lanes. Compensate the horizontal draw scale for sprites.
+let portraitArtScale=1;
+const portraitBoard=matchMedia('(max-width:700px) and (orientation:portrait)');
 function image(key,x,y,height){
   const im=art[key];if(!im?.naturalWidth)return;
-  const width=im.naturalWidth*height/im.naturalHeight;
+  const width=im.naturalWidth*height/im.naturalHeight*portraitArtScale;
   ctx.drawImage(im,x-width/2,y-height,width,height);
 }
 function text(value,x,y,size=19,color='#e1edff',align='left',bold=650){
@@ -1346,6 +1349,8 @@ function fitCanvas(){
   }
   const cw=canvas.clientWidth;
   if(!cw)return;
+  portraitArtScale=portraitBoard.matches&&!sideways&&game?.status!=='result'&&document.body.classList.contains('battle-active')
+    ? Math.max(1,Math.min(2.35,canvas.clientHeight/cw*W/H)) : 1;
   const want=Math.min(maxScale,Math.max(1,Math.ceil(cw*(window.devicePixelRatio||1)/W*4)/4));
   if(want!==scale||canvas.width!==Math.round(W*want)){scale=want;canvas.width=Math.round(W*want);canvas.height=Math.round(H*want);}
 }
@@ -1385,15 +1390,20 @@ function render(){
   const map=painted||(view?.mode==='drill'?null:scale>1.2&&hiRes[key].naturalWidth?hiRes[key]:art[key]);
   if(painted&&view&&CURBS[arenaArt]){
     const {naturalWidth:w,naturalHeight:h}=painted, curb=Math.round(h*CURBS[arenaArt]);
-    ctx.drawImage(painted,0,0,w,curb,0,0,W,ROAD);
+    drawPaintedBand(painted,w,0,curb,0,ROAD);
     if(arenaArt==='central-library')drawLibraryFloor();
-    else ctx.drawImage(painted,0,curb,w,h-curb,0,ROAD,W,H-ROAD);
+    else drawPaintedBand(painted,w,curb,h-curb,ROAD,H-ROAD);
   }else if(map?.naturalWidth)drawCover(map);
   const arena=view?view.arenaId:arenaIndex(date), season=seasonOf(date), clock=view?view.t:performance.now()/1000;
   sceneBack(ctx,arena,clock,season,view,map,Boolean(painted));
   if(!view){sceneFront(ctx,arena,clock,season,null,true);return;} // calm: lighter weather behind the menu
   const real=game;game=view; // the demo battle is drawn with the same code as a real game
   try{drawField(!real,season);}finally{game=real;}
+}
+// Crop each scenery band around the center when the envelope gets taller.
+function drawPaintedBand(paint,width,sourceY,sourceHeight,y,height){
+  const visibleWidth=width/Math.sqrt(portraitArtScale);
+  ctx.drawImage(paint,(width-visibleWidth)/2,sourceY,visibleWidth,sourceHeight,0,y,W,height);
 }
 // a polished floor under the lanes for indoor places, lit by the painting's own floor colour
 function drawLibraryFloor(){
@@ -1751,6 +1761,7 @@ radioCaption.className='speech-bubble';
 radioCaption.setAttribute('role','status');
 battlefield.append(radioCaption);
 const touchHints=document.createElement('div'), touchAlert=document.createElement('p'), touchCombos=document.createElement('div');
+touchHints.className='touch-hints';
 touchAlert.className='touch-tactic';
 touchAlert.setAttribute('role','status');
 touchAlert.hidden=true;
@@ -1943,9 +1954,12 @@ function point(event){
 canvas.addEventListener('pointermove',e=>{[mx,my]=point(e);});
 canvas.addEventListener('pointerleave',()=>{mx=-1;my=-1;});
 canvas.addEventListener('pointerdown',e=>{
-  if(!game||game.status!=='play')return;
+  if(!game||game.status!=='play'||!e.isPrimary||e.button!==0)return;
+  if(e.pointerType==='touch')e.preventDefault();
   canvas.focus({preventScroll:true});[mx,my]=point(e);
-  game.click(mx,my,e.pointerType==='touch'&&compact.matches?65:36);
+  const finger=e.pointerType==='touch'&&compact.matches;
+  const orbRadius=finger?Math.min(94,Math.max(65,18*W/canvas.clientWidth)):36;
+  game.click(mx,my,orbRadius);
   updateTouch();
 });
 canvas.addEventListener('keydown',e=>{
