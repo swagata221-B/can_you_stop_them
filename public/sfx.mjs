@@ -2,7 +2,7 @@ import { RADIO_LINES } from './radio-lines.mjs';
 
 // Live battle effects plus short audio clips for radio and applause.
 let ac = null, master = null, noiseBuf = null, enabled = true;
-let radioBuffer, radioLoad, radioSource;
+let radioBuffer, radioLoad, radioSource, radioRequest;
 let applause;
 const last = {};
 
@@ -59,7 +59,8 @@ export function stopVictoryClaps() { applause?.pause(); }
 
 // One short local audio file keeps radio calls available inside the Reddit webview.
 export function loadRadio() {
-  if (!enabled || radioLoad || radioBuffer || !ensure()) return;
+  if (!enabled || radioBuffer || !ensure()) return;
+  if (radioLoad) return radioLoad;
   radioLoad = fetch(new URL('./assets/squad-radio.mp3', import.meta.url))
     .then(response => {
       if (!response.ok) throw new Error('Squad radio unavailable');
@@ -69,14 +70,29 @@ export function loadRadio() {
     .then(buffer => { radioBuffer = buffer; })
     .catch(() => {})
     .finally(() => { radioLoad = null; });
+  return radioLoad;
 }
-export function playRadio(key) {
-  if (!enabled || !radioBuffer || radioSource || ac.state !== 'running') return;
+export async function playRadio(key) {
+  if (!enabled || document.hidden || radioRequest || radioSource || !ensure()) return;
   const [offset, duration] = RADIO_LINES[key] ?? [];
   if (offset === undefined) return;
+  const request = {};
+  radioRequest = request;
+  try {
+    await loadRadio();
+    if (radioRequest !== request || !radioBuffer) return;
+    if (ac.state === 'suspended') await ac.resume().catch(() => {});
+    if (radioRequest !== request || ac.state !== 'running') return;
+    startRadio(offset, duration);
+  } finally {
+    if (radioRequest === request) radioRequest = null;
+  }
+}
+
+function startRadio(offset, duration) {
   const source = ac.createBufferSource(), gain = ac.createGain();
   source.buffer = radioBuffer;
-  gain.gain.value = .65;
+  gain.gain.value = 1.15;
   source.connect(gain);
   gain.connect(master);
   source.onended = () => {
@@ -88,6 +104,7 @@ export function playRadio(key) {
   source.start(0, offset, duration);
 }
 export function stopRadio() {
+  radioRequest = null;
   radioSource?.stop();
   radioSource = null;
 }

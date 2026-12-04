@@ -309,6 +309,7 @@ function battleTrack(g){
   return [1,2,4].includes(g.arenaId)?'approach':'anthem';
 }
 let fadeFrame=0, musicKey=null, previousKey=null, musicLevel=MUSIC_LEVEL, audioActivated=false;
+let radioDucking=false;
 const attempts=new Set();
 function playTrack(player){
   if(!player.paused||attempts.has(player))return;
@@ -322,7 +323,8 @@ function sound(){
     :status==='result'?won?'anthem':null
     :dispatch?dispatch.info.track:game?battleTrack(game):'approach';
   const celebrating=!dispatch&&status==='result'&&won&&game.heroes.length&&!shownResult;
-  const level=celebrating?.035:game?.warmup?.17:MUSIC_LEVEL;
+  const level=celebrating?.035:radioDucking?.085:game?.warmup?.17:MUSIC_LEVEL;
+  if(!audio||document.hidden||status==='pause')stopRadio();
   if(key===musicKey&&level===musicLevel)return;
   const oldKey=musicKey;
   musicLevel=level;
@@ -450,7 +452,8 @@ function show(id){
   document.body.classList.toggle('battle-active',!id&&Boolean(game));
   document.body.classList.toggle('timed-mission',!id&&Boolean(game?.lvl?.timedMission));
   document.body.classList.toggle('training-drill',!id&&Boolean(game?.warmup));
-  warmupPanel.hidden=Boolean(id)||!game?.warmup;
+  warmupPanel.hidden=Boolean(id)||!game?.warmup||game.step==='defend';
+  warmupSkip.hidden=Boolean(id)||!game?.warmup;
   warmupStart.hidden=Boolean(id)||!game?.warmup||game.step!=='ready';
   document.body.classList.toggle('mission-active',id==='dispatch');
   by('touch').hidden=Boolean(id)||!game;
@@ -701,7 +704,7 @@ function launch(mode,levelIdx=null,practice=false,startRanked=false){
   if(missions[id]){game=null;openDispatch(id,date,levelIdx);return;}
   const options=L?{level:L,arena:ZONES[L.zone].arena}:{bonus:reddit&&community?.date===date&&community.shield&&mode!=='classic'?community.bonus:0};
   const training=mode==='drill'&&!startRanked&&!warmupSeen;
-  drillPowerTip=false;
+  drillPowerTip=false;warmupPanel.dataset.step='';
   demo=null;parts=[];decals=[];bolts=[];meteorMarks=[];
   game=training?new DrillWarmup(date):new Defense(date,mode,options);
   game.levelIndex=levelIdx;game.practice=practice;
@@ -710,7 +713,9 @@ function launch(mode,levelIdx=null,practice=false,startRanked=false){
   parts=[];decals=[];shake=0;slow=0;flash=0;callout=null;
   accumulator=0;shownResult=false;outcomeAt=null;dock.inert=false;
   raftHelp.hidden=true;
-  show('');canvas.focus({preventScroll:true});sound();
+  show('');
+  if(training)fitCanvas();
+  canvas.focus({preventScroll:true});sound();
   if(game.endless){zoneImage(game.endlessSite.art);zoneImage(game.nextEndlessSite.art);}
   previousCombos='';touchCombos.replaceChildren();touchCombos.hidden=true;
   if(training||startRanked)updateTouch();
@@ -1066,7 +1071,6 @@ const ROLE=['BEAM','FREEZE','AREA','TANK','PUSH','HEX','FLYER','FLYER'];
 const CHATTER_START=22;
 const DRILL_CHATTER_START=2;
 const FIELD_CHATTER_START=6;
-const FOLLOWUP_LINES=['Hold this lane. I’ve got it.','We can do this. Keep the line steady.','Stay alert. They’re still coming.'];
 let radioUntil=-Infinity, captionUntil=-Infinity, spokeThisRound=false;
 const campaignSpeakers=new Set();
 const drillSpeakers=new Set();
@@ -1079,6 +1083,7 @@ function clearSquadRadio(){
   battleSpeaker=null;
   missionPanel.setCaption('');
   captionUntil=-Infinity;
+  if(radioDucking){radioDucking=false;sound();}
 }
 function resetSquadRadio(){
   clearSquadRadio();
@@ -1090,20 +1095,24 @@ function quietSquadRadio(time){
   clearSquadRadio();
   radioUntil=Math.max(radioUntil,time+4);
 }
-function squadRadio(speaker,time,line){
+function squadRadio(speaker,time){
   if(time<radioUntil)return false;
   const {name}=HERO[speaker.type];
-  const duration=line?0:RADIO_LINES[name]?.[1]??0;
+  const duration=RADIO_LINES[name][1];
   radioUntil=time+Math.max(4.5,duration+.5);
   captionUntil=time+Math.max(2.5,duration+.35);
-  const message=`${name}: ${line??WARRIOR_LINES[name]}`;
+  const message=`${name}: ${WARRIOR_LINES[name]}`;
   if(dispatch)missionPanel.setCaption(message);
   else {
     battleSpeaker=speaker;
     radioCaption.textContent=message;
     positionBattleCaption();
   }
-  if(audio&&!line)playRadio(name);
+  if(audio&&audioActivated){
+    radioDucking=true;
+    sound();
+    void playRadio(name);
+  }
   return true;
 }
 function teammateChatter(time,speakers,rotation=0){
@@ -1122,8 +1131,9 @@ function campaignChatter(time,speakers){
 function drillChatter(time){
   if(time<nextDrillLine||time<radioUntil||drillLineCount>=6)return;
   const fresh=game.heroes.find(h=>!drillSpeakers.has(h.type));
-  const hero=fresh??game.heroes[drillLineCount%game.heroes.length];
-  if(!hero||!squadRadio(hero,time,fresh?undefined:FOLLOWUP_LINES[drillLineCount%FOLLOWUP_LINES.length]))return;
+  const available=[...new Map(game.heroes.map(hero=>[hero.type,hero])).values()];
+  const hero=fresh??available[drillLineCount%available.length];
+  if(!hero||!squadRadio(hero,time))return;
   drillSpeakers.add(hero.type);
   drillLineCount++;
   nextDrillLine=time+6.5;
@@ -1323,6 +1333,13 @@ function drawBolts(){
 const minScale=.75;
 let scale=1, maxScale=2, slowTime=0;
 function fitCanvas(){
+  if(game?.warmup){
+    battlefield.style.setProperty('--warmup-board-left',canvas.offsetLeft+'px');
+    battlefield.style.setProperty('--warmup-board-top',`${canvas.offsetTop}px`);
+    battlefield.style.setProperty('--warmup-board-right',`${battlefield.clientWidth-canvas.offsetLeft-canvas.offsetWidth}px`);
+    battlefield.style.setProperty('--warmup-board-width',`${canvas.offsetWidth}px`);
+    battlefield.style.setProperty('--warmup-board-height',`${canvas.offsetHeight}px`);
+  }
   const cw=canvas.clientWidth;
   if(!cw)return;
   const want=Math.min(maxScale,Math.max(1,Math.ceil(cw*(window.devicePixelRatio||1)/W*4)/4));
@@ -1561,9 +1578,9 @@ function drawField(attract,season){
   drawAmbience();
   const lane=Math.floor((my-ROAD)/ROW),col=Math.floor((mx-GRID)/COL);
   if(game.warmup&&game.placing){
-    box(GRID+game.targetColumn*COL+3,ROAD+game.lane*ROW+3,COL-6,ROW-6,'#ffe68544','#fff09c');
+    box(GRID+game.column*COL+3,ROAD+game.lane*ROW+3,COL-6,ROW-6,'#ffe68544','#fff09c');
   }
-  if(game.warmup&&game.step==='collect'){
+  if(game.warmup&&game.collecting){
     const {x,y}=game.trainingOrb;
     glow(x,y,'#ffe084a5',67);
     ctx.save();
@@ -1754,12 +1771,14 @@ const warmupPanel=document.createElement('div');
 warmupPanel.className='drill-warmup';
 warmupPanel.hidden=true;
 warmupPanel.innerHTML=`<div class="prof-avatar" aria-hidden="true">${PROF_SVG}</div>
-  <div class="warmup-dialogue"><strong>Prof. Rafi</strong><p role="status"></p>
-    <button type="button" data-skip>Skip warm-up</button>
-  </div>`;
+  <div class="prof-bubble warmup-dialogue"><strong>Prof. Rafi</strong><p role="status"></p></div>`;
 const warmupHint=warmupPanel.querySelector('p');
-warmupPanel.querySelector('[data-skip]').onclick=startRankedDrill;
-by('touch-cards').before(warmupPanel);
+battlefield.append(warmupPanel);
+const warmupSkip=document.createElement('button');
+warmupSkip.type='button';warmupSkip.className='warmup-skip';
+warmupSkip.innerHTML='<span aria-hidden="true">››</span> Skip warm-up';warmupSkip.hidden=true;
+warmupSkip.onclick=startRankedDrill;
+battlefield.append(warmupSkip);
 const warmupStart=document.createElement('button');
 warmupStart.type='button';warmupStart.className='warmup-start prime';
 warmupStart.textContent='Start Daily Drill';warmupStart.hidden=true;
@@ -1809,15 +1828,32 @@ function updateTouch(){
   by('touch-pause').hidden=Boolean(game.lvl?.timedMission||game.warmup);
   if(game.warmup){
     const text={
-      card:`Pick ${HERO[game.trainingType].name} to cover the middle lane.`,
+      card:`Tether costs ${game.cost(1)} purple. You have ${game.energy[0]}. Pick Tether.`,
       place:'Tap the glowing tile to deploy.',
-      defend:'Your warrior attacks the scout automatically.',
-      collect:'Tap the glowing purple orb to collect energy.',
-      reinforce:`Nice! Pick ${HERO[game.trainingType].name} to add another warrior.`,
-      'place-reinforcement':'Tap the next glowing tile to place your second warrior.',
-      ready:'Good work! Press Start below to begin the 60-second Drill.',
+      defend:'',
+      collect:'Fahim costs 100 purple. You have 75. Tap the glowing purple orb to add 25.',
+      reinforce:'100 purple now. You can buy a card when its matching energy meets or exceeds its cost. Pick Fahim.',
+      'place-reinforcement':'Place Fahim in lane 4. Covering a second lane stops robots there too.',
+      'collect-cyan':'Cyan cards use cyan energy. Tap the cyan orb to go from 50 to 75.',
+      power:'75 cyan is enough for Portal. Powers charge over time. Tap glowing Fahim to fire Pulse Beam.',
+      'pick-friend':'Practice refill! Pick Zub, Fahim’s Friend Combo partner.',
+      'place-friend':'Place Zub beside Fahim in the same lane. Only matching friends can combo.',
+      combo:'Both warriors are charged! Tap 🤝 or Thunder Beam to use their Friend Combo.',
+      ready:'You used a Power Mode and a Friend Combo. Press Start below.',
     }[game.step];
-    if(warmupHint.textContent!==text){warmupHint.textContent=text;profVoice();}
+    if(warmupPanel.dataset.step!==game.step){
+      warmupPanel.dataset.step=game.step;
+      warmupHint.textContent=text;
+      warmupPanel.hidden=!text;
+      for(const entrance of warmupPanel.getAnimations())entrance.cancel();
+      if(text){
+        profVoice();
+        if(!reducedMotion.matches)warmupPanel.animate(
+          [{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'translateY(0)'}],
+          {duration:220,easing:'ease-out'},
+        );
+      }
+    }
     const ready=game.step==='ready';
     if(ready&&warmupStart.hidden){
       warmupStart.hidden=false;
