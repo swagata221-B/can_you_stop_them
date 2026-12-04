@@ -4,7 +4,7 @@ import {Defense, HERO, ENEMY, STONES, stoneColor, W, H, ROAD, ROW, GATE, GRID, C
 import {CampusMission, campaignMissions, missionBriefs, missions, opKinds} from './missions.mjs';
 import {createMissionPanel} from './mission-ui.mjs';
 import {RADIO_LINES, WARRIOR_LINES} from './radio-lines.mjs';
-import {ZONES, LEVELS, loadProgress, saveStars, isUnlocked, totalStars} from './campaign.mjs';
+import {ZONES, LEVELS, levelIndex, loadProgress, saveStars, isUnlocked, totalStars} from './campaign.mjs';
 import {back as sceneBack, front as sceneFront, seasonOf, SEASONS, fogEnemyOpacity} from './scene.mjs';
 import {PROF_SVG, roundBriefing, eventLine, resultLine, finaleLine, speaker, drillDialog} from './prof.mjs';
 import {placeFor} from './places.mjs';
@@ -97,6 +97,8 @@ try { audio = localStorage.getItem('mist-sound') !== 'off'; } catch {}
 const { platform, launchMode } = document.documentElement.dataset;
 const reddit = platform === 'reddit';
 let redditPost = null;
+let postInfoDate = null;
+const siegeNumber = day=>Math.floor((Date.parse(day+'T00:00:00Z')-Date.parse('2026-11-11T00:00:00Z'))/86_400_000)+1;
 let community = null, champion = null, seasonLeader = null;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Reddit only: the subreddit's shared siege meter, tomorrow's reward and yesterday's champion.
@@ -209,8 +211,7 @@ function displayDate(){
   renderBadgeChip();
   const now=Date.now()+clockOffset;
   date=utcDay(new Date(now));
-  const siege=Math.floor((Date.parse(date+'T00:00:00Z')-Date.parse('2026-11-11T00:00:00Z'))/86_400_000)+1;
-  by('date-menu').textContent='Daily Siege #'+siege;
+  by('date-menu').textContent='Daily Siege #'+siegeNumber(date);
   const tw=TWISTS[twistIndex(date)], ar=ARENAS[arenaIndex(date)], season=SEASONS[seasonOf(date)];
   by('arena-card').dataset.arena=ar.id;
   const place=placeFor(date);
@@ -241,9 +242,12 @@ function displayDate(){
   renderCommunity();
   refreshBriefing(date,now);
 }
-if(reddit){
-  fetch('/api/daily',{cache:'no-store'}).then(response=>response.ok?response.json():null).then(data=>{
-    if(Number.isFinite(data?.now))clockOffset=data.now-Date.now();
+function loadRedditDaily(){
+  return fetch('/api/daily',{cache:'no-store'}).then(response=>response.ok?response.json():null).then(data=>{
+    if(Number.isFinite(data?.now)){
+      clockOffset=data.now-Date.now();
+      postInfoDate=utcDay(new Date(data.now));
+    }
     if(/^t3_[a-z0-9]+$/.test(data?.postId))redditPost=data.postId.slice(3);
     if(typeof data?.subreddit==='string')subredditName=data.subreddit;
     if(data?.community)community=data.community;
@@ -253,8 +257,12 @@ if(reddit){
     displayDate();
   }).catch(()=>{});
 }
+const dailyInfoReady=reddit?loadRedditDaily():Promise.resolve();
 displayDate();
-setInterval(displayDate,30_000);
+setInterval(()=>{
+  displayDate();
+  if(reddit&&postInfoDate!==date)void loadRedditDaily();
+},30_000);
 
 const frame=canvas.parentElement;
 const battlefield=document.createElement('div');
@@ -367,7 +375,27 @@ audioButton.onclick=()=>{
 };
 let coached = false;
 try { coached = localStorage.getItem('mist-defense-coached') === '1'; } catch {}
-const panels=['menu','notice','result','campaign'];
+const panels=['menu','notice','result','campaign','daily-info'];
+const infoPanel=document.createElement('section');
+infoPanel.id='daily-info';
+infoPanel.className='overlay';
+infoPanel.hidden=true;
+infoPanel.setAttribute('aria-label','Daily record and community');
+const infoBack=document.createElement('button');
+infoBack.type='button';
+infoBack.textContent='‹ Main menu';
+infoPanel.append(infoBack,by('briefing'));
+by('menu').after(infoPanel);
+const infoButton=document.createElement('button');
+infoButton.type='button';
+infoButton.className='menu-help';
+infoButton.textContent='Daily record';
+const menuLinks=document.createElement('div');
+menuLinks.className='menu-links';
+by('menu-help').before(menuLinks);
+menuLinks.append(by('menu-help'),infoButton);
+infoButton.onclick=()=>{show('daily-info');infoPanel.scrollTop=0;infoBack.focus({preventScroll:true});};
+infoBack.onclick=()=>{show('menu');infoButton.focus({preventScroll:true});};
 by('prof-result').before(by('board'));
 const resultPanel=by('result');
 const resultNav=document.createElement('nav');
@@ -394,6 +422,7 @@ badgeToggle.onclick=()=>badgeToggle.setAttribute('aria-expanded',String(badgeTog
 by('new-badges').before(badgeToggle);
 function selectResultView(view){
   resultPanel.dataset.view=view;
+  resultPanel.scrollTop=0;
   for(const button of resultButtons)button.setAttribute('aria-pressed',String(button.dataset.view===view));
 }
 function show(id){
@@ -402,14 +431,14 @@ function show(id){
   if(sideways&&['menu','result','campaign'].includes(id))setSideways(false);
   window.scrollTo(0,0);
   for(const panel of panels)by(panel).hidden=panel!==id;
-  by('briefing').hidden=id!=='menu';
+  by('briefing').hidden=id!=='daily-info';
   if(id==='result'){
     by('prof-result').hidden=true;
     selectResultView('score');
     badgeToggle.setAttribute('aria-expanded','false');
-    resultPanel.scrollTop=0;
   }
   document.body.classList.toggle('battle-active',!id&&Boolean(game));
+  document.body.classList.toggle('mission-active',id==='dispatch');
   by('touch').hidden=Boolean(id)||!game;
   by('coach').hidden=Boolean(id || !game || coached);
   nextOperation.hidden=!(id==='result'&&dispatch?.practice&&dispatch.result?.won&&nextPracticeId(dispatch.id));
@@ -494,7 +523,7 @@ function endBriefing(){
   profBriefing=false;profGame.stop();by('prof-step').textContent='';
   const root=by('prof-game');root.classList.remove('dialog');root.hidden=true;
   if(game?.status==='brief'){game.status='play';updateTouch();canvas.focus({preventScroll:true});sound();}
-  if(dispatch?.status==='ready'){dispatch.start();missionPanel.update();sound();}
+  if(dispatch?.status==='ready'){dispatch.start();missionPanel.update();missionPanel.focus();sound();}
   if(game?.lvl)callOut(`LEVEL ${game.lvl.id}`,`📍 ${ZONES[game.lvl.zone].name} · ${game.lvl.goal}`,'#9fdcff',3);
   profNext=performance.now()+5000;
 }
@@ -518,7 +547,7 @@ function profLine(line,mood,urgent=false){
 }
 const duoSeen=()=>{try{return localStorage.getItem('mist-duo-used')==='1';}catch{return false;}};
 function profSay(kind,urgent=false){
-  const line=eventLine(kind,game?.lvl?.id==='5-3');
+  const line=eventLine(kind);
   if(line)profLine(line[0],line[1],urgent);
 }
 
@@ -577,12 +606,13 @@ function openDispatch(id, day, levelIdx=null, practice=false){
 }
 function leaveDispatch(){
   const inCampaign=dispatch.level!==null||dispatch.practice;
+  const view=dispatch.practice?'practice':activeZone===null?'map':'zone';
   if(profBriefing){profBriefing=false;profGame.stop();by('prof-game').classList.remove('dialog');by('prof-game').hidden=true;}
   clearSquadRadio();
   dispatch=null;
   dispatchGuidePause=false;
   missionPanel.close();
-  if(inCampaign){openCampaign();return;}
+  if(inCampaign){openCampaign(view);return;}
   show('menu');displayDate();sound();
 }
 function finishDispatch(run){
@@ -597,9 +627,7 @@ function finishDispatch(run){
   by('stars').innerHTML=[0,1,2].map(i=>`<span class="${i<result.stars?'on':''}">★</span>`).join('');
   const stats=`${result.progress}/${run.info.target} ${run.info.unit} · ${result.remaining}s remaining`;
   by('numbers').textContent=stats+(daily?` · ${result.score.toLocaleString()} points`:'');
-  const routes=run.routeHistory.join(' → ');
-  const detail=run.id==='hall'?`Spotted ${run.sightings} time${run.sightings===1?'':'s'}${routes?' · '+routes:''}`
-    :routes?`Routes: ${routes}`:run.info.goal;
+  const detail=result.won?run.info.goal:run.message||run.info.goal;
   by('mission-result').textContent=detail;
   by('mission-result').hidden=false;
   for(const id of ['new-badges','board','share-text'])by(id).hidden=true;
@@ -645,8 +673,9 @@ function tickDispatch(elapsed){
   sound();
 }
 function launch(mode,levelIdx=null){
+  displayDate();
   stopVictoryClaps();
-  displayDate();unlockSfx();resetSquadRadio();loadRadio();
+  unlockSfx();resetSquadRadio();loadRadio();
   clearTimeout(profResultTimer);clearTimeout(profHide);profResult.stop();
   said={};profNext=0;
   dispatch=null;missionPanel.close();
@@ -667,25 +696,69 @@ function launch(mode,levelIdx=null){
   startRoundBriefing();
 }
 for(const [button,mode,entry] of [['drill','drill','drill'],['daily','daily','daily']]){
-  by(button).onclick=event=>window.mistReddit&&!launchMode?window.mistReddit.expand(event,entry):launch(mode);
+  by(button).onclick=event=>{
+    if(window.mistReddit&&!launchMode)window.mistReddit.expand(event,entry);
+    else launch(mode);
+  };
 }
 // ---------------------------------------------------------------- the campaign map
 const esc2=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const campaign = by('campaign');
+const mapBoard = by('zones');
+const mapBox = mapBoard.parentElement;
+const mapHeader = document.createElement('nav');
+mapHeader.className = 'map-nav';
+mapHeader.setAttribute('aria-label','Campus modes');
+const mapButton = document.createElement('button');
+mapButton.type = 'button';
+mapButton.textContent = 'Campaign map';
+const practiceButton = document.createElement('button');
+practiceButton.type = 'button';
+practiceButton.textContent = 'Practice missions';
+mapHeader.append(by('campaign-back'),mapButton,practiceButton);
+mapBox.prepend(mapHeader);
+const zoneDetails = document.createElement('section');
+zoneDetails.className = 'map-detail';
+mapBoard.after(zoneDetails);
+let activeZone = null;
 function renderCampaign(){
-  const p=loadProgress();
-  by('campaign-stars').textContent=`★ ${totalStars(p)} / ${LEVELS.length*3} stars`;
-  by('zones').innerHTML=ZONES.map((z,zi)=>{
-    const levels=LEVELS.map((l,i)=>[l,i]).filter(([l])=>l.zone===zi), open=isUnlocked(levels[0][1],p);
-    return `<div class="zone${open?'':' locked'}" data-zone="${z.id}">
-      <div class="zone-scene" aria-hidden="true"><img src="./assets/${z.art}.webp" alt="" decoding="async"></div>
-      <div class="zone-head"><span class="zone-icon">${z.icon}</span><div><p class="zone-name">Zone ${zi+1} · ${esc2(z.name)}</p><p class="zone-text">${esc2(z.text)}</p>${z.villain?`<p class="zone-villain">New villain: ${esc2(z.villain)}</p>`:''}</div></div>
-      <div class="zone-levels">${levels.map(([l,i])=>{const ok=isUnlocked(i,p),st=p[l.id]??0;
-        return `<button type="button" class="lvl${st?' done':''}" data-level="${i}"${ok?'':' disabled'}><b>${l.id}</b><span>${esc2(l.name)}</span><i>${ok?'★'.repeat(st)+'☆'.repeat(3-st):'🔒'}</i></button>`;}).join('')}</div>
-      <p class="zone-unlock">${open?'Unlocks':'Locked'} · ${esc2(z.unlock)}</p></div>`;
+  const progress=loadProgress(), stars=totalStars(progress);
+  const next=LEVELS.findIndex((level,index)=>!progress[level.id]&&isUnlocked(index,progress));
+  by('campaign-stars').textContent=`★ ${stars} / ${LEVELS.length*3}`;
+  by('practice-info').textContent=`${LEVELS.length} levels · ★ ${stars}/${LEVELS.length*3}`;
+  mapBoard.innerHTML=ZONES.map((zone,index)=>{
+    const levels=LEVELS.filter(level=>level.zone===index);
+    const unlocked=isUnlocked(levelIndex(levels[0].id),progress);
+    const complete=levels.every(level=>progress[level.id]);
+    const current=LEVELS[next]?.zone===index;
+    const status=complete?'Cleared':current?'Next stop':unlocked?'Open':'Locked';
+    return `<button type="button" class="map-stop" data-stop="${index}" data-status="${status}" aria-label="${esc2(zone.name)} · ${status}">
+      <span class="map-pin" aria-hidden="true">${unlocked?zone.icon:'🔒'}</span>
+      <span class="map-stop-name">${esc2(zone.name)}</span>
+      <small>${status}</small></button>`;
   }).join('');
-  by('zones').querySelectorAll('.lvl').forEach(b=>b.onclick=()=>launch('level',+b.dataset.level));
-  const st=totalStars(p);by('practice-info').textContent=`${LEVELS.length} levels · ★ ${st}/${LEVELS.length*3}`;
+  zoneDetails.innerHTML='';
+  if(activeZone===null)return;
+  const zone=ZONES[activeZone];
+  const levels=LEVELS.filter(level=>level.zone===activeZone);
+  const entries=levels.map(level=>{
+    const index=levelIndex(level.id), ok=isUnlocked(index,progress), stars=progress[level.id]??0;
+    return `<button type="button" class="lvl" data-level="${index}"${ok?'':' disabled'}><b>${level.id}</b><span>${esc2(level.name)}</span><i>${ok?'★'.repeat(stars)+'☆'.repeat(3-stars):'🔒'}</i></button>`;
+  });
+  zoneDetails.style.setProperty('--zone-card',`url("./assets/${zone.art}.webp")`);
+  zoneDetails.innerHTML=`<header><button type="button" data-map-return>‹ All zones</button><h3>${esc2(zone.name)}</h3></header><div class="map-levels">${entries.join('')}</div>`;
 }
+mapBoard.addEventListener('click',event=>{
+  const stop=event.target.closest('[data-stop]');
+  if(!stop)return;
+  activeZone=Number(stop.dataset.stop);
+  selectCampusView('zone');
+});
+zoneDetails.addEventListener('click',event=>{
+  const button=event.target.closest('button');
+  if(button?.hasAttribute('data-map-return'))selectCampusView('map');
+  if(button?.hasAttribute('data-level'))launch('level',Number(button.dataset.level));
+});
 const rehearsal=document.createElement('div');
 rehearsal.className='rehearsal';
 rehearsal.setAttribute('aria-label','Practice campus missions');
@@ -710,28 +783,39 @@ for(const id of practiceOrder){
   button.onclick=()=>openDispatch(id,date,null,true);
   rehearsal.append(button);
 }
-const rehearsalTitle=document.createElement('h3');
-rehearsalTitle.className='operation-title';
-rehearsalTitle.textContent='Practice a mission';
-const levelsTitle=document.createElement('h3');
-levelsTitle.className='operation-title';
-levelsTitle.textContent='Campaign levels';
-by('zones').before(rehearsalTitle,rehearsal,levelsTitle);
-function openCampaign(){
-  profGame.stop();by('prof-game').hidden=true;game=null;renderCampaign();
-  for(const card of rehearsal.children){
+mapBoard.after(rehearsal);
+by('campaign-stars').parentElement.replaceChildren(by('campaign-stars'));
+function selectCampusView(view){
+  if(view==='map')activeZone=null;
+  campaign.dataset.campusView=view;
+  mapButton.setAttribute('aria-pressed',String(view!=='practice'));
+  practiceButton.setAttribute('aria-pressed',String(view==='practice'));
+  mapBoard.hidden=view!=='map';
+  zoneDetails.hidden=view!=='zone';
+  rehearsal.hidden=view!=='practice';
+  by('endless').hidden=view!=='map';
+  by('campaign-stars').hidden=view==='practice';
+  mapBox.querySelector('.campaign-title').textContent=view==='practice'?'Practice missions':'Campus Siege';
+  if(view!=='practice')renderCampaign();
+  else for(const card of rehearsal.children){
     const {id,variant}=new CampusMission(card.dataset.practice,date);
     const best=practiceBest({id,variant,duration:60}), badge=card.querySelector('.operation-best');
     badge.hidden=best===null;
-    badge.textContent=best===null?'':`Best for this layout · ${best}s`;
+    badge.textContent=best===null?'':`Best · ${best}s`;
   }
+  const focus=view==='zone'?zoneDetails.querySelector('[data-map-return]'):view==='practice'?practiceButton:mapButton;
+  focus.focus({preventScroll:true});
+}
+mapButton.onclick=()=>selectCampusView('map');
+practiceButton.onclick=()=>selectCampusView('practice');
+function openCampaign(view=activeZone===null?'map':'zone'){
+  profGame.stop();by('prof-game').hidden=true;game=null;
   show('campaign');
-  by('campaign').scrollTop=0;
-  by('campaign-back').focus({preventScroll:true});
+  selectCampusView(view);
   sound();
 }
 by('practice').onclick=event=>window.mistReddit&&!launchMode?window.mistReddit.expand(event,'campaign'):openCampaign();
-by('campaign-back').onclick=()=>{show('menu');displayDate();sound();};
+by('campaign-back').onclick=()=>{activeZone=null;show('menu');displayDate();sound();};
 by('endless').onclick=()=>launch('classic');
 by('next-level').onclick=()=>{const i=(dispatch?.level??game?.levelIndex??-1)+1;if(LEVELS[i])launch('level',i);};
 by('replay').onclick=()=>{
@@ -1576,25 +1660,29 @@ const touchCards=HERO.map(({name},i)=>{
   portrait.src=url('hero'+i+'.webp');portrait.alt='';portrait.draggable=false;portrait.decoding='async';
   button.append(portrait,label);
   const activate=()=>{
-    if(!game||game.selected===i)return;
-    game.select(i);updateTouch();
+    if(!game)return;
+    if(game.selected===i||game.select(i))canvas.focus({preventScroll:true});
+    updateTouch();
   };
   // Respond at first contact, even if the browser never delivers a click after release.
-  button.onpointerdown=event=>{if(event.isPrimary&&event.button===0)activate();};
+  button.onpointerdown=event=>{
+    if(!event.isPrimary||event.button!==0)return;
+    event.preventDefault();
+    activate();
+  };
   button.onclick=activate; // Also supports keyboard and assistive activation.
   by('touch-cards').append(button);
   return button;
 });
 by('touch-pause').onclick=()=>{if(game?.status==='play'){game.status='pause';halt('pause');sound();}};
-by('touch-rally').onclick=()=>game?.useRally();
-by('touch-sell').onclick=()=>{game.sell=!game.sell;game.selected=null;};
+dock.addEventListener('dragstart',event=>event.preventDefault());
 let previousTouch='', previousCombos='';
 function updateTouch(){
   if(dock.hidden||!['play','brief'].includes(game.status))return;
   const block=HERO.map((_,i)=>game.cardBlock(i));
   const friend=game.selectedFriend();
   const threats=game.drillThreats();
-  const readyPairs=game.sell?[]:game.duoPairs().filter(pair=>pair.ready);
+  const readyPairs=game.duoPairs().filter(pair=>pair.ready);
   const comboKey=readyPairs.map(({duo,a,b})=>`${duo.name}:${a.lane}:${a.col}:${b.col}`).join('|');
   if(comboKey!==previousCombos){
     previousCombos=comboKey;
@@ -1603,7 +1691,7 @@ function updateTouch(){
       button.type='button';
       button.textContent=`🤝 ${duo.name} · Lane ${a.lane+1}`;
       button.onclick=()=>{
-        if(!game||game.sell)return;
+        if(!game)return;
         const current=game.duoPairs().find(pair=>pair.a===a&&pair.b===b);
         if(current)game.duoPower(current);
       };
@@ -1612,17 +1700,16 @@ function updateTouch(){
     touchCombos.hidden=!readyPairs.length;
   }
   const warning=threats.length?`${threats[0].label} · ${threats.length>1?'Lanes':'Lane'} ${threats.map(({lane})=>lane+1).join(' + ')}`:'';
-  const pairing=friend?`🤝 Pair with ${HERO[friend.type].name} for ${friend.combo.name}.`:'';
   const remaining=game.drillClosing?game.drillRemaining():0;
   const cleanup=remaining?`Clear the remaining robots · ${remaining} left`:'';
-  const hint=[cleanup,warning,pairing].filter(Boolean).join(' · ');
+  const hint=cleanup||warning;
   if(touchAlert.textContent!==hint)touchAlert.textContent=hint;
   touchAlert.hidden=!hint;
   const time=Number.isFinite(game.duration)?format(Math.max(0,Math.ceil(game.duration-Math.max(0,game.t)))):'boss';
   const stage=game.mode==='drill'?Math.max(1,game.stage):game.lvl?.id??game.level;
   const drones=game.drones.filter(d=>d.available).length;
   const points=game.mode==='drill'?game.defenderKills:game.score;
-  const key=JSON.stringify([game.mode,game.status,stage,drones,points,game.energy,game.sell,game.rally>=1,game.selected,friend?.type,block,time]);
+  const key=JSON.stringify([game.mode,game.status,stage,drones,points,game.energy,game.selected,friend?.type,block,time]);
   if(key===previousTouch)return;
   previousTouch=key;
   dock.style.setProperty('--battle-art',`url("${url(artFor(game)+'.webp')}")`);
@@ -1631,8 +1718,6 @@ function updateTouch(){
   by('cyan-counter').classList.toggle('inactive',game.single||(game.mode!=='drill'&&game.level===1));
   by('cyan-counter').title=game.single?'Purple powers the whole squad in this mode':'Cyan energy';
   by('touch-stats').textContent=`${time} · ${game.mode==='drill'?'Wave':'Level'} ${stage}${game.mode==='drill'?'/3':''} · Drones ${drones}/5 · ${points} ${game.mode==='drill'?'KOs':'pts'}`;
-  by('touch-rally').disabled=game.rally<1;
-  by('touch-sell').setAttribute('aria-pressed',String(game.sell));
   touchCards.forEach((button,i)=>{
     const {name}=HERO[i];
     button.disabled=game.status!=='play';
@@ -1640,7 +1725,8 @@ function updateTouch(){
     button.setAttribute('aria-pressed',String(game.selected===i&&!block[i]&&!button.disabled));
     button.hidden=block[i]==='squad';
     button.classList.toggle('friend-card',friend?.type===i);
-    button.lastElementChild.textContent=`${friend?.type===i?'🤝 ':''}${name} · ${game.mode==='drill'?(game.pool(i)?'🔹 ':'🟣 '):''}${block[i]==='locked'?'Lv 2':block[i]==='squad'?'Off duty':game.cost(i)}`;
+    const label=`${name} · ${game.mode==='drill'?(game.pool(i)?'🔹 ':'🟣 '):''}${block[i]==='locked'?'Lv 2':game.cost(i)}`;
+    if(button.lastElementChild.textContent!==label)button.lastElementChild.textContent=label;
   });
 }
 
@@ -1661,9 +1747,20 @@ canvas.addEventListener('keydown',e=>{
   if(!game||game.status!=='play')return;
   const key=e.key.toLowerCase();
   if(/^[1-8]$/.test(key)){if(game.select(Number(key)-1))updateTouch();}
-  else if(key==='a')game.useRally();
-  else if(key==='r'){game.sell=!game.sell;game.selected=null;}
-  else if(key==='f'){const hero=game.heroes.find(h=>game.canFly(h)&&Math.abs(h.x-mx)<50&&Math.abs(h.y-60-my)<100);if(hero)game.fly(hero);}
+  else if(['arrowup','arrowdown','arrowleft','arrowright'].includes(key)){
+    const lane=my<ROAD?2:Math.max(0,Math.min(4,Math.floor((my-ROAD)/ROW)));
+    const col=mx<GRID?0:Math.max(0,Math.min(COLS-1,Math.floor((mx-GRID)/COL)));
+    mx=center(Math.max(0,Math.min(COLS-1,col+(key==='arrowright'?1:key==='arrowleft'?-1:0))));
+    my=ROAD+(Math.max(0,Math.min(4,lane+(key==='arrowdown'?1:key==='arrowup'?-1:0)))+.5)*ROW;
+  }
+  else if(key==='enter'&&game.selected!==null){
+    game.place(Math.floor((my-ROAD)/ROW),Math.floor((mx-GRID)/COL));updateTouch();
+  }
+  else if(key==='f'&&!e.repeat){
+    const ready=game.heroes.filter(h=>game.canFly(h));
+    const hero=ready.find(h=>Math.abs(h.x-mx)<50&&Math.abs(h.y-60-my)<100)??ready[0];
+    if(hero)game.fly(hero);
+  }
   else if(key==='escape'){
     if(game.selected!==null){game.selected=null;updateTouch();}
     else{game.status='pause';halt('pause');sound();}
@@ -1744,5 +1841,5 @@ document.addEventListener('visibilitychange',()=>{
   sound();
 });
 if (launchMode==='campaign') openCampaign();
-else if (launchMode) launch(launchMode);
+else if (launchMode) void dailyInfoReady.then(()=>launch(launchMode));
 requestAnimationFrame(frameLoop);

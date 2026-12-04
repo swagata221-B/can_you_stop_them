@@ -21,21 +21,21 @@ Prof. Rafi explains it in a short chat (Next, then Start):
 | Hold the Gate (Daily Drill) | The main daily game: 60 seconds, 3 stages (Scouts, the day's twist, the Last Assault with a Mega Maul), shared by everyone on the same UTC day. Starts with 200 purple and 200 cyan energy. At 0:00 reinforcements stop, and the run continues until the field is clear or the gate is breached. |
 | Full Daily Defense | The full siege with today's waves and twist. |
 | Campaign: Campus Siege | 15 levels across 5 places on campus, each with its own rule, exclusive villain and a student to unlock. Halfway through regular defense levels a **campus event** hits (Power Surge, Robot Overdrive, Campus Cheer, EMP Blast or Robot Backup). Stars are saved on the device. |
-| Practice a mission | Replay a mission from the Campaign map, track your best time for that layout, and try the next mission after a win. |
+| Practice missions | Open the Practice missions tab at the top of Campaign. Play any of the six missions, track your best time for the layout, and try the next mission after a win. |
 | Endless | Fresh random waves every run (inside the campaign screen). |
 
-## Campus missions (in the Campaign)
+## Campus missions
 Prof. Rafi explains each one in two short lines before Start.
 
-- **Monpura Rescue:** Bring 4 survey drones across the lake. Take a slow outer lane, or use Tether’s Net to clear the Diver from the fast channel.
-- **Rooftop Blackout:** Link each of 3 lights to a nearby battery and keep them all on for 20 seconds. Time Mushi’s Shield against the Jet Drones.
-- **Osmany Hall Night Watch:** Carry a spare power cell through five checkpoints. Read the Shade patrol, choose an open lane, and use Portal’s decoy to cross a watched route.
-- **Library Signal Lock:** Rotate signal relays to reconnect backups at three library terminals. Zub can interrupt the Indexer’s sweep.
-- **Monsoon Supply Run:** Steer Aj across the sports field to catch 7 of 8 crates. Time Lift Off to pass the Sweeper. Supports touch and keyboard.
-- **Breaker Containment:** Set three conveyor switches to steer Breaker into a bay. Cast Swag’s Hex while he is inside, then seal the gate.
+- **Osmany Hall Safe Passage:** Escort two cadets to the exit, one at a time. Read the next patrol step or use Portal’s Decoy.
+- **Twin Towers Intercept:** Select the marked relay and choose the counter for the incoming strike before it lands.
+- **Monpura Buoy Rescue:** Preview where a net will land in the shifting wind. Save four pods with six throws.
+- **Library Access Codes:** Memorize each access code, then tap the same symbols in order to open three doors. Scan shows the current code again.
+- **Storm Circuit:** Take Aj through three beacons and reach the flag. Use the four arrow keys or adjacent tiles to move. Press F to fly over hazards.
+- **Breaker Core Overload:** Link two live sockets in one lane. Pulse when Breaker is between them.
 
 ## Campaign zones
-The zones are real places at MIST. Each lane has a campus signpost (Tower A, Plaza Steps, Skybridge, Jetty…). Prof. Rafi helps you all campaign… until level 5-3, where he reveals he sent the robots himself.
+The zones are real places at MIST. Each lane has a campus signpost (Tower A, Plaza Steps, Skybridge, Jetty…). Prof. Rafi guides the students through all five zones, including the final fight against Breaker.
 
 | Zone | Rule | Exclusive villain | Unlocks |
 |---|---|---|---|
@@ -69,17 +69,17 @@ The real MIST campus at night (Twin Towers, skybridge, flags and brick stairs) w
 
 ## Campus artwork
 
-Osmany Hall at Night draws on the exterior stairs and balconies shown in [MIST’s hall references](https://icmeas2024.mist.ac.bd/page/hostels). The exterior illustration references [Osmany Hall, MIST by Rasaka (CC BY-SA 4.0)](https://commons.wikimedia.org/wiki/File:Osmany_Hall,_MIST.jpg). The adapted exterior backdrop is shared under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The indoor Night Watch mission is inspired by the residence courtyard used for [badminton](https://commons.wikimedia.org/wiki/File:Military_Institute_of_Science_of_Technology_Osmany_Hall_Inside.jpg). Monsoon Supply Run uses an illustrated campus sports field inspired by the [MIST sports complex](https://ispr.gov.bd/en/23rd-council-meeting-of-mist-19th-graduation-ceremony-and-inauguration-of-newly-constructed-sports-complex/). The Central Library backdrop draws on its [reading areas](https://www.library.mist.ac.bd/about/secondfloor) and [timber and central staircase](https://thirdvisionltd.com/projects/mist-central-library/). The arenas and walkable lanes are fictional game layouts. Monpura Rescue takes place at the neighboring BUP waterfront.
+Osmany Hall at Night draws on the exterior stairs and balconies shown in [MIST’s hall references](https://icmeas2024.mist.ac.bd/page/hostels). The exterior illustration references [Osmany Hall, MIST by Rasaka (CC BY-SA 4.0)](https://commons.wikimedia.org/wiki/File:Osmany_Hall,_MIST.jpg). The adapted exterior backdrop is shared under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The Safe Passage mission is inspired by the residence courtyard used for [badminton](https://commons.wikimedia.org/wiki/File:Military_Institute_of_Science_of_Technology_Osmany_Hall_Inside.jpg). Storm Circuit uses an illustrated campus sports field inspired by the [MIST sports complex](https://ispr.gov.bd/en/23rd-council-meeting-of-mist-19th-graduation-ceremony-and-inauguration-of-newly-constructed-sports-complex/). The Central Library backdrop draws on its [reading areas](https://www.library.mist.ac.bd/about/secondfloor) and [timber and central staircase](https://thirdvisionltd.com/projects/mist-central-library/). The arenas and walkable lanes are fictional game layouts. Monpura Buoy Rescue takes place at the neighboring BUP waterfront.
 
 ## Reddit features
 - **Your name:** players are greeted by their Reddit username and their row is highlighted on the leaderboard.
-- **Daily post:** a new "Daily Siege #N" post is created automatically every day at 00:05 UTC. Moderators can also create one from the subreddit menu ("Can You Stop Them? · New daily siege post").
+- **Permanent Reddit post:** "Can You Stop Them? · Daily Siege" stays at one URL. The number, arena, twist, and daily leaderboard reset at 00:00 UTC inside the game. On an existing installation, select "Can You Stop Them? · Open game post" in the moderator menu to create the permanent post once.
 - **Leaderboard:** your best Drill and Defense score of the day is saved. You see your rank, "better than X% of defenders" and today's top 5.
 - **Siege meter:** every robot anyone in the subreddit stops fills a shared daily meter. Reach 600 and everyone starts tomorrow with a Campus Shield (+50 energy).
 - **Season leaderboard:** each player's best Drill score of every day adds up over the season. Switch between Today and Season on the result screen.
 - **Yesterday's champion** is shown on the menu, and players' daily streaks (🔥) appear on the leaderboard.
 - **Poll:** before playing, vote on "Who would you deploy first?" and see how the subreddit voted.
-- **Share:** post your result (stars, score, campus location, and your opening student or Friend Combo when used) as a comment on the day's thread, once per day.
+- **Share:** post your result (stars, score, campus location, and your opening student or Friend Combo when used) as a dated reply under the pinned score comment, once per day.
 - **Snoovatars** next to the names on the leaderboard.
 - **Join the subreddit** from the result card, so tomorrow's attack shows up in your feed.
 
@@ -97,7 +97,7 @@ npm run upload            # upload a new version
 Project layout:
 - `public/`: the game (HTML, CSS, JS modules, art, music). `index.html` is the in-feed view; `drill.html`, `daily.html` and `campaign.html` open in the expanded view.
 - `src/client/bridge.ts`: connects the game to Reddit (expanded view, opening the thread).
-- `src/server/server.ts`: the API (daily info, poll, leaderboard, comments) and the daily post scheduler.
+- `src/server/server.ts`: the API (daily info, poll, leaderboard, comments) and the permanent game post.
 - `src/shared/rules.ts`: the twist and siege-number rules, shared with the game.
 
 ## Credits

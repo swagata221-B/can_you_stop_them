@@ -10,10 +10,11 @@ function readBests() {
 }
 
 let bests = readBests();
+const layoutKey = mission => `v3:${mission.id}:${mission.variant}`;
 
 // Layouts vary in difficulty, so records compare attempts on the same layout.
 export function practiceBest(mission) {
-  const best = bests[`${mission.id}:${mission.variant}`];
+  const best = bests[layoutKey(mission)];
   return Number.isInteger(best) && best >= 0 && best <= mission.duration ? best : null;
 }
 
@@ -22,7 +23,7 @@ export function recordPractice(mission, result) {
   const elapsed = mission.duration - result.remaining;
   const personalBest = result.won && (previous === null || elapsed < previous);
   if (personalBest) {
-    bests = {...bests, [`${mission.id}:${mission.variant}`]:elapsed};
+    bests = {...bests, [layoutKey(mission)]:elapsed};
     try { localStorage.setItem(storageKey,JSON.stringify(bests)); } catch {}
   }
   return {best:personalBest ? elapsed : previous, personalBest};

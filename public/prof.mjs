@@ -97,16 +97,11 @@ const EVENT_LINES = {
   drone: [['A drone saved the gate. Cover that lane!', 'worried']],
   last10: [['Ten seconds. Hold the gate!', 'shock']],
 };
-const VILLAIN_LINES = {
-  boss: [['Breaker, show them what you can do.', 'evil']],
-  reactor: [['Now, Breaker. Let it rip!', 'evil']],
-  drone: [['How many drones do you have left?', 'evil']],
-};
-export const eventLine = (kind, villain = false) => (villain && VILLAIN_LINES[kind]) ? pick(VILLAIN_LINES[kind]) : EVENT_LINES[kind] ? pick(EVENT_LINES[kind]) : null;
+export const eventLine = kind => EVENT_LINES[kind] ? pick(EVENT_LINES[kind]) : null;
 /** The ending of the campaign. */
 export const finaleLine = won => won
-  ? ['You beat Breaker. Fine. I’ll build toasters.', 'shock']
-  : ['Breaker wins this round.', 'evil'];
+  ? ['You stopped Breaker. The campus is safe. Well done, team!', 'happy']
+  : ['We’ll regroup. Keep Aj or Raks ready for his last phase.', 'worried'];
 
 export function resultLine({ won, stars, streak = 0, tip = '' }) {
   if (!won) return [tip || 'Try a different lane next time.', 'worried'];

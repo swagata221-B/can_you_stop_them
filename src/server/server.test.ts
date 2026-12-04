@@ -404,14 +404,35 @@ test('every affordable card tap keeps the warrior selected and newly collected e
   assert.equal(run.energy[0], 0)
 })
 
-test('daily post is created once per day', async () => {
-  await post('/internal/scheduler/daily-post', {})
-  await post('/internal/scheduler/daily-post', {})
-  assert.equal(posts.length, 1)
-  assert.match(
-    posts[0] ?? '',
-    /^Can You Stop Them\? · Daily Siege #\d+ · [A-Za-z ]+ · (Clear Day|Night Raid|Monsoon Storm|Heatwave|Winter Fog) · (Twist|Double twist): /,
+test('install and moderator requests reuse one game post across daily resets', async t => {
+  const now = t.mock.method(Date, 'now', () =>
+    Date.parse('2026-12-03T23:59:00Z'),
   )
+  await post('/internal/scheduler/daily-post', {})
+  assert.equal(posts.length, 0)
+  await Promise.all([
+    post('/internal/on/app/install', {}),
+    post('/internal/menu/new-post', {}),
+  ])
+  const first = await (await fetch(`${url}/api/daily`)).json()
+  now.mock.mockImplementation(() => Date.parse('2026-12-04T00:01:00Z'))
+  await post('/internal/scheduler/daily-post', {})
+  const response = await post('/internal/menu/new-post', {})
+  const second = await (await fetch(`${url}/api/daily`)).json()
+  assert.deepEqual(posts, ['Can You Stop Them? · Daily Siege'])
+  assert.equal(first.postId, 't3_new')
+  assert.equal(second.postId, first.postId)
+  assert.equal(first.community.date, '2026-12-03')
+  assert.equal(second.community.date, '2026-12-04')
+  assert.equal(
+    (await response.json()).navigateTo,
+    'https://www.reddit.com/comments/new',
+  )
+
+  who = {userId: 't2_rollover', username: 'rollover'}
+  const text = 'Can You Stop Them? · Daily Drill · 2026-12-04'
+  assert.equal((await post('/api/comment', {text})).status, 200)
+  assert.equal(comments.at(-1)?.id, kv.get('score-thread:t3_new'))
 })
 
 test('final Drill formations warn the exact lanes before the robots spawn', async () => {

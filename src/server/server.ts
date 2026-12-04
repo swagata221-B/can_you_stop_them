@@ -3,7 +3,6 @@ import type {IncomingMessage, ServerResponse} from 'node:http'
 import {context, reddit, redis} from '@devvit/web/server'
 import {
   COMMUNITY_GOAL,
-  postTitle,
   previousDay,
   SHIELD_BONUS,
   STARTERS,
@@ -14,6 +13,7 @@ import {
 type Json = null | boolean | number | string | Json[] | {[key: string]: Json}
 const DAY_S = 86_400
 const KEEP_S = 30 * DAY_S
+const GAME_POST_KEY = 'game-post:v1'
 const MODES = ['drill', 'daily'] as const
 type Mode = (typeof MODES)[number]
 type Scope = 'day' | 'season'
@@ -38,18 +38,21 @@ async function route(
 ): Promise<{status?: number; body: Json}> {
   const key = `${req.method} ${url.pathname}`
   switch (key) {
-    case 'GET /api/daily':
+    case 'GET /api/daily': {
+      const now = Date.now()
+      const date = utcDay(now)
       return {
         body: {
-          now: Date.now(),
-          postId: context.postId ?? null,
+          now,
+          postId: (await redis.get(GAME_POST_KEY)) ?? context.postId ?? null,
           username: context.username ?? null,
           subreddit: context.subredditName ?? null,
           community: await communityInfo(),
-          champion: await champion(previousDay(utcDay())),
-          seasonLeader: await champion(utcDay(), 'season'),
+          champion: await champion(previousDay(date)),
+          seasonLeader: await champion(date, 'season'),
         },
       }
+    }
     case 'GET /api/tactics':
       return {body: await tactics()}
     case 'POST /api/tactics':
@@ -67,20 +70,27 @@ async function route(
       return postComment(await readJson(req))
     case 'POST /api/subscribe':
       return subscribe()
-    case 'POST /internal/on/app/install':
     case 'POST /internal/scheduler/daily-post':
-      await ensureDailyPost()
+      return {body: {}} // An already queued job from an older version may still arrive.
+    case 'POST /internal/on/app/install':
+      await ensureGamePost()
       return {body: {}}
     case 'POST /internal/menu/new-post': {
-      const post = await createPost(utcDay())
+      const postId = await ensureGamePost()
       return {
-        body: {
-          showToast: {
-            text: 'Today’s siege post created.',
-            appearance: 'success',
-          },
-          navigateTo: post.url,
-        },
+        body: postId
+          ? {
+              showToast: {
+                text: 'Opening the game post.',
+                appearance: 'success',
+              },
+              navigateTo: `https://www.reddit.com/comments/${postId.slice(3)}`,
+            }
+          : {
+              showToast: {
+                text: 'The game post is being created. Try again shortly.',
+              },
+            },
       }
     }
     default:
@@ -88,16 +98,15 @@ async function route(
   }
 }
 
-// ---------------------------------------------------------------- daily post
-async function createPost(date: string): Promise<{id: string; url: string}> {
+// ---------------------------------------------------------------- permanent game post
+async function createGamePost(): Promise<string> {
   const post = await reddit.submitCustomPost({
-    title: postTitle(date),
+    title: 'Can You Stop Them? · Daily Siege',
     textFallback: {
       text: 'Can You Stop Them? is a daily 60-second campus defense and rescue game. Open this post in the Reddit app or on reddit.com to play.',
     },
   })
-  await redis.set(`post:${date}`, post.id)
-  await redis.expire(`post:${date}`, KEEP_S)
+  await redis.set(GAME_POST_KEY, post.id)
   try {
     await ensureScoreThread(post.id)
   } catch (error) {
@@ -106,14 +115,25 @@ async function createPost(date: string): Promise<{id: string; url: string}> {
       error,
     )
   }
-  return {id: post.id, url: post.url}
+  return post.id
 }
 
-/** One post per UTC day: made when the app is installed, then every night by the scheduler. */
-async function ensureDailyPost(): Promise<void> {
-  const date = utcDay()
-  if (await redis.get(`post:${date}`)) return
-  await createPost(date)
+/** Reuse the same post and URL across daily challenge resets. */
+async function ensureGamePost(): Promise<string | undefined> {
+  const key = GAME_POST_KEY
+  const published = await redis.get(key)
+  if (published) return published
+  const lock = `${key}:lock`
+  const acquired = await redis.set(lock, '1', {
+    nx: true,
+    expiration: new Date(Date.now() + 60_000),
+  })
+  if (acquired !== 'OK') return redis.get(key)
+  try {
+    return (await redis.get(key)) ?? (await createGamePost())
+  } finally {
+    await redis.del(lock)
+  }
 }
 
 // ---------------------------------------------------------------- poll: who would you deploy first?
@@ -336,7 +356,13 @@ async function postComment(
   if (!text.startsWith('Can You Stop Them?'))
     return {status: 400, body: {error: 'bad comment'}}
 
-  const key = `commented:${utcDay()}:${userId}`
+  const date = utcDay()
+  const mainPost = await redis.get(GAME_POST_KEY)
+  const threadPost = mainPost?.startsWith('t3_')
+    ? (mainPost as `t3_${string}`)
+    : postId
+
+  const key = `commented:${date}:${userId}`
   const reserved = await redis.set(key, '1', {
     nx: true,
     expiration: new Date(Date.now() + 2 * DAY_S * 1000),
@@ -345,7 +371,7 @@ async function postComment(
     return {status: 429, body: {error: 'you already shared a result today'}}
 
   try {
-    const thread = await ensureScoreThread(postId)
+    const thread = await ensureScoreThread(threadPost)
     if (!thread) {
       await redis.del(key)
       return {
