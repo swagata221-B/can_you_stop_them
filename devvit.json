@@ -31,8 +31,8 @@
   "menu": {
     "items": [
       {
-        "label": "Can You Stop Them? \u00b7 New daily siege post",
-        "description": "Open today's siege post, or create it if needed.",
+        "label": "Can You Stop Them? · Open game post",
+        "description": "Open the permanent game post, or create it once.",
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/new-post"
@@ -41,14 +41,6 @@
   },
   "triggers": {
     "onAppInstall": "/internal/on/app/install"
-  },
-  "scheduler": {
-    "tasks": {
-      "daily-post": {
-        "endpoint": "/internal/scheduler/daily-post",
-        "cron": "0 0,1 * * *"
-      }
-    }
   },
   "scripts": {
     "dev": "npm run watch",

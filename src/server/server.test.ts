@@ -3,7 +3,7 @@ import {createServer} from 'node:http'
 import type {AddressInfo, Server} from 'node:net'
 import {after, before, test} from 'node:test'
 import {type Context, reddit, redis, runWithContext} from '@devvit/web/server'
-import {postTitle, previousDay, siegeNumber, utcDay} from '../shared/rules.ts'
+import {utcDay} from '../shared/rules.ts'
 import {onReq} from './server.ts'
 
 // --- in-memory stand-ins for Redis and the Reddit API
@@ -404,43 +404,35 @@ test('every affordable card tap keeps the warrior selected and newly collected e
   assert.equal(run.energy[0], 0)
 })
 
-test('scheduled and moderator requests reuse today’s post', async () => {
+test('install and moderator requests reuse one game post across daily resets', async t => {
+  const now = t.mock.method(Date, 'now', () =>
+    Date.parse('2026-12-03T23:59:00Z'),
+  )
+  await post('/internal/scheduler/daily-post', {})
+  assert.equal(posts.length, 0)
   await Promise.all([
-    post('/internal/scheduler/daily-post', {}),
+    post('/internal/on/app/install', {}),
     post('/internal/menu/new-post', {}),
   ])
+  const first = await (await fetch(`${url}/api/daily`)).json()
+  now.mock.mockImplementation(() => Date.parse('2026-12-04T00:01:00Z'))
+  await post('/internal/scheduler/daily-post', {})
   const response = await post('/internal/menu/new-post', {})
-  assert.equal(posts.length, 1)
-  assert.equal(posts[0], postTitle(utcDay()))
+  const second = await (await fetch(`${url}/api/daily`)).json()
+  assert.deepEqual(posts, ['Can You Stop Them? · Daily Siege'])
+  assert.equal(first.postId, 't3_new')
+  assert.equal(second.postId, first.postId)
+  assert.equal(first.community.date, '2026-12-03')
+  assert.equal(second.community.date, '2026-12-04')
   assert.equal(
     (await response.json()).navigateTo,
     'https://www.reddit.com/comments/new',
   )
-})
 
-test('yesterday’s post reports its own siege and links to today’s post', async () => {
-  const date = utcDay()
-  rd.getPostById = async () => ({title: postTitle(previousDay(date))})
-  const todayKey = `post:${date}`
-  kv.delete(todayKey)
-  const pending = await (await fetch(`${url}/api/daily`)).json()
-  assert.equal(pending.postNumber, siegeNumber(previousDay(date)))
-  assert.equal(pending.todayPostId, null)
-  kv.set(todayKey, 't3_new')
-  try {
-    const data = await (await fetch(`${url}/api/daily`)).json()
-    assert.equal(data.postId, 't3_post')
-    assert.equal(data.postNumber, siegeNumber(previousDay(date)))
-    assert.equal(data.todayPostId, 't3_new')
-    assert.equal(
-      (await post('/api/comment', {text: 'Can You Stop Them?'})).status,
-      409,
-    )
-  } finally {
-    kv.delete(todayKey)
-    kv.delete('post-number:t3_post')
-    delete rd.getPostById
-  }
+  who = {userId: 't2_rollover', username: 'rollover'}
+  const text = 'Can You Stop Them? · Daily Drill · 2026-12-04'
+  assert.equal((await post('/api/comment', {text})).status, 200)
+  assert.equal(comments.at(-1)?.id, kv.get('score-thread:t3_new'))
 })
 
 test('final Drill formations warn the exact lanes before the robots spawn', async () => {

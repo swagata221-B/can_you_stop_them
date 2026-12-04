@@ -73,13 +73,13 @@ Osmany Hall at Night draws on the exterior stairs and balconies shown in [MIST�
 
 ## Reddit features
 - **Your name:** players are greeted by their Reddit username and their row is highlighted on the leaderboard.
-- **Daily post:** a new "Daily Siege #N" post is created automatically every day at 00:05 UTC. Moderators can also create one from the subreddit menu ("Can You Stop Them? · New daily siege post").
+- **Permanent Reddit post:** "Can You Stop Them? · Daily Siege" stays at one URL. The number, arena, twist, and daily leaderboard reset at 00:00 UTC inside the game. On an existing installation, select "Can You Stop Them? · Open game post" in the moderator menu to create the permanent post once.
 - **Leaderboard:** your best Drill and Defense score of the day is saved. You see your rank, "better than X% of defenders" and today's top 5.
 - **Siege meter:** every robot anyone in the subreddit stops fills a shared daily meter. Reach 600 and everyone starts tomorrow with a Campus Shield (+50 energy).
 - **Season leaderboard:** each player's best Drill score of every day adds up over the season. Switch between Today and Season on the result screen.
 - **Yesterday's champion** is shown on the menu, and players' daily streaks (🔥) appear on the leaderboard.
 - **Poll:** before playing, vote on "Who would you deploy first?" and see how the subreddit voted.
-- **Share:** post your result (stars, score, campus location, and your opening student or Friend Combo when used) as a comment on the day's thread, once per day.
+- **Share:** post your result (stars, score, campus location, and your opening student or Friend Combo when used) as a dated reply under the pinned score comment, once per day.
 - **Snoovatars** next to the names on the leaderboard.
 - **Join the subreddit** from the result card, so tomorrow's attack shows up in your feed.
 
@@ -97,7 +97,7 @@ npm run upload            # upload a new version
 Project layout:
 - `public/`: the game (HTML, CSS, JS modules, art, music). `index.html` is the in-feed view; `drill.html`, `daily.html` and `campaign.html` open in the expanded view.
 - `src/client/bridge.ts`: connects the game to Reddit (expanded view, opening the thread).
-- `src/server/server.ts`: the API (daily info, poll, leaderboard, comments) and the daily post scheduler.
+- `src/server/server.ts`: the API (daily info, poll, leaderboard, comments) and the permanent game post.
 - `src/shared/rules.ts`: the twist and siege-number rules, shared with the game.
 
 ## Credits

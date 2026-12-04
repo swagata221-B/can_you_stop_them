@@ -97,21 +97,8 @@ try { audio = localStorage.getItem('mist-sound') !== 'off'; } catch {}
 const { platform, launchMode } = document.documentElement.dataset;
 const reddit = platform === 'reddit';
 let redditPost = null;
-let postNumber = null, todayPost = null, postInfoDate = null;
-const pastSiege = document.createElement('div');
-pastSiege.className = 'past-siege';
-pastSiege.hidden = true;
-const pastSiegeText = document.createElement('p');
-pastSiegeText.setAttribute('role','status');
-const todayButton = document.createElement('button');
-todayButton.type = 'button';
-todayButton.className = 'prime';
-todayButton.onclick = ()=>window.mistReddit?.openThread(todayPost);
-pastSiege.append(pastSiegeText,todayButton);
-by('drill').before(pastSiege);
+let postInfoDate = null;
 const siegeNumber = day=>Math.floor((Date.parse(day+'T00:00:00Z')-Date.parse('2026-11-11T00:00:00Z'))/86_400_000)+1;
-const differentPost = ()=>reddit && (postNumber!==null&&postNumber!==siegeNumber(date) ||
-  Boolean(postInfoDate===date && todayPost && redditPost && todayPost!==redditPost));
 let community = null, champion = null, seasonLeader = null;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Reddit only: the subreddit's shared siege meter, tomorrow's reward and yesterday's champion.
@@ -224,20 +211,7 @@ function displayDate(){
   renderBadgeChip();
   const now=Date.now()+clockOffset;
   date=utcDay(new Date(now));
-  const siege=siegeNumber(date);
-  const archived=differentPost();
-  by('date-menu').textContent='Daily Siege #'+(archived&&postNumber!==null?postNumber:siege);
-  by('menu').toggleAttribute('data-past-siege',archived);
-  by('drill').hidden=by('daily').hidden=archived;
-  pastSiege.hidden=!archived;
-  if(archived){
-    const available=Boolean(postInfoDate===date&&todayPost&&todayPost!==redditPost);
-    todayButton.hidden=!available;
-    todayButton.textContent='Open Daily Siege #'+siege;
-    pastSiegeText.textContent=available
-      ? 'Today’s challenge is in a new Reddit post.'
-      : 'This siege has ended. The Daily Siege #'+siege+' post is not available yet.';
-  }
+  by('date-menu').textContent='Daily Siege #'+siegeNumber(date);
   const tw=TWISTS[twistIndex(date)], ar=ARENAS[arenaIndex(date)], season=SEASONS[seasonOf(date)];
   by('arena-card').dataset.arena=ar.id;
   const place=placeFor(date);
@@ -273,8 +247,6 @@ function loadRedditDaily(){
     if(Number.isFinite(data?.now)){
       clockOffset=data.now-Date.now();
       postInfoDate=utcDay(new Date(data.now));
-      postNumber=Number.isInteger(data.postNumber)?data.postNumber:null;
-      todayPost=/^t3_[a-z0-9]+$/.test(data.todayPostId)?data.todayPostId.slice(3):null;
     }
     if(/^t3_[a-z0-9]+$/.test(data?.postId))redditPost=data.postId.slice(3);
     if(typeof data?.subreddit==='string')subredditName=data.subreddit;
@@ -289,7 +261,7 @@ const dailyInfoReady=reddit?loadRedditDaily():Promise.resolve();
 displayDate();
 setInterval(()=>{
   displayDate();
-  if(reddit&&(postInfoDate!==date||!todayPost))void loadRedditDaily();
+  if(reddit&&postInfoDate!==date)void loadRedditDaily();
 },30_000);
 
 const frame=canvas.parentElement;
@@ -702,7 +674,6 @@ function tickDispatch(elapsed){
 }
 function launch(mode,levelIdx=null){
   displayDate();
-  if((mode==='drill'||mode==='daily')&&differentPost())return;
   stopVictoryClaps();
   unlockSfx();resetSquadRadio();loadRadio();
   clearTimeout(profResultTimer);clearTimeout(profHide);profResult.stop();
@@ -726,7 +697,6 @@ function launch(mode,levelIdx=null){
 }
 for(const [button,mode,entry] of [['drill','drill','drill'],['daily','daily','daily']]){
   by(button).onclick=event=>{
-    if(differentPost())return;
     if(window.mistReddit&&!launchMode)window.mistReddit.expand(event,entry);
     else launch(mode);
   };

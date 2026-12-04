@@ -1597,15 +1597,3 @@ main:has(#daily-info:not([hidden])) .frame:has(#daily-info) { min-height: 0; }
   #campaign .map-nav { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
   #campaign .map-nav button { min-width: 0; white-space: normal; line-height: 1.15; }
 }
-
-#menu[data-past-siege] :is(.conditions, #drill-objective, #countdown-chip, .tagline, .kicker) { display: none !important; }
-#menu[data-past-siege] .mode-actions { grid-template-columns: 1fr; }
-#menu .past-siege {
-  max-width: 36rem;
-  padding: 8px 14px;
-  border: 1px solid #8aa3c0;
-  border-radius: 10px;
-  background: #101a2a;
-  color: #f7e7c7;
-}
-.past-siege button { min-height: 40px; }
