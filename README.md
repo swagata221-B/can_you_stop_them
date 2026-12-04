@@ -27,12 +27,12 @@ Prof. Rafi explains it in a short chat (Next, then Start):
 ## Campus missions (in the Campaign)
 Prof. Rafi explains each one in two short lines before Start.
 
-- **Monpura Rescue:** Bring 4 survey drones across the lake. Take a slow outer lane, or use Tether’s Net to clear the Diver from the fast channel.
-- **Rooftop Blackout:** Link each of 3 lights to a nearby battery and keep them all on for 20 seconds. Time Mushi’s Shield against the Jet Drones.
-- **Osmany Hall Night Watch:** Carry a spare power cell through five checkpoints. Read the Shade patrol, choose an open lane, and use Portal’s decoy to cross a watched route.
-- **Library Signal Lock:** Rotate signal relays to reconnect backups at three library terminals. Zub can interrupt the Indexer’s sweep.
-- **Monsoon Supply Run:** Steer Aj across the sports field to catch 7 of 8 crates. Time Lift Off to pass the Sweeper. Supports touch and keyboard.
-- **Breaker Containment:** Set three conveyor switches to steer Breaker into a bay. Cast Swag’s Hex while he is inside, then seal the gate.
+- **Osmany Hall Safe Passage:** Escort two cadets to the exit, one at a time. Read the next patrol step or use Portal’s Decoy.
+- **Twin Towers Intercept:** Select the marked relay and choose the counter for the incoming strike before it lands.
+- **Monpura Buoy Rescue:** Preview where a net will land in the shifting wind. Save four pods with six throws.
+- **Library Echo Vault:** Remember three symbol sequences. Spend a Scan to see a code again.
+- **Storm Circuit:** Take Aj through three beacons and reach the flag. Use the four arrow keys or adjacent tiles to move. Press F to fly over hazards.
+- **Breaker Core Overload:** Link two live sockets in one lane. Pulse when Breaker is between them.
 
 ## Campaign zones
 The zones are real places at MIST. Each lane has a campus signpost (Tower A, Plaza Steps, Skybridge, Jetty…). Prof. Rafi helps you all campaign… until level 5-3, where he reveals he sent the robots himself.
@@ -69,7 +69,7 @@ The real MIST campus at night (Twin Towers, skybridge, flags and brick stairs) w
 
 ## Campus artwork
 
-Osmany Hall at Night draws on the exterior stairs and balconies shown in [MIST’s hall references](https://icmeas2024.mist.ac.bd/page/hostels). The exterior illustration references [Osmany Hall, MIST by Rasaka (CC BY-SA 4.0)](https://commons.wikimedia.org/wiki/File:Osmany_Hall,_MIST.jpg). The adapted exterior backdrop is shared under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The indoor Night Watch mission is inspired by the residence courtyard used for [badminton](https://commons.wikimedia.org/wiki/File:Military_Institute_of_Science_of_Technology_Osmany_Hall_Inside.jpg). Monsoon Supply Run uses an illustrated campus sports field inspired by the [MIST sports complex](https://ispr.gov.bd/en/23rd-council-meeting-of-mist-19th-graduation-ceremony-and-inauguration-of-newly-constructed-sports-complex/). The Central Library backdrop draws on its [reading areas](https://www.library.mist.ac.bd/about/secondfloor) and [timber and central staircase](https://thirdvisionltd.com/projects/mist-central-library/). The arenas and walkable lanes are fictional game layouts. Monpura Rescue takes place at the neighboring BUP waterfront.
+Osmany Hall at Night draws on the exterior stairs and balconies shown in [MIST’s hall references](https://icmeas2024.mist.ac.bd/page/hostels). The exterior illustration references [Osmany Hall, MIST by Rasaka (CC BY-SA 4.0)](https://commons.wikimedia.org/wiki/File:Osmany_Hall,_MIST.jpg). The adapted exterior backdrop is shared under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The Safe Passage mission is inspired by the residence courtyard used for [badminton](https://commons.wikimedia.org/wiki/File:Military_Institute_of_Science_of_Technology_Osmany_Hall_Inside.jpg). Storm Circuit uses an illustrated campus sports field inspired by the [MIST sports complex](https://ispr.gov.bd/en/23rd-council-meeting-of-mist-19th-graduation-ceremony-and-inauguration-of-newly-constructed-sports-complex/). The Central Library backdrop draws on its [reading areas](https://www.library.mist.ac.bd/about/secondfloor) and [timber and central staircase](https://thirdvisionltd.com/projects/mist-central-library/). The arenas and walkable lanes are fictional game layouts. Monpura Buoy Rescue takes place at the neighboring BUP waterfront.
 
 ## Reddit features
 - **Your name:** players are greeted by their Reddit username and their row is highlighted on the leaderboard.

@@ -598,9 +598,7 @@ function finishDispatch(run){
   by('stars').innerHTML=[0,1,2].map(i=>`<span class="${i<result.stars?'on':''}">★</span>`).join('');
   const stats=`${result.progress}/${run.info.target} ${run.info.unit} · ${result.remaining}s remaining`;
   by('numbers').textContent=stats+(daily?` · ${result.score.toLocaleString()} points`:'');
-  const routes=run.routeHistory.join(' → ');
-  const detail=run.id==='hall'?`Spotted ${run.sightings} time${run.sightings===1?'':'s'}${routes?' · '+routes:''}`
-    :routes?`Routes: ${routes}`:run.info.goal;
+  const detail=result.won?run.info.goal:run.message||run.info.goal;
   by('mission-result').textContent=detail;
   by('mission-result').hidden=false;
   for(const id of ['new-badges','board','share-text'])by(id).hidden=true;

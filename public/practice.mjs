@@ -10,7 +10,7 @@ function readBests() {
 }
 
 let bests = readBests();
-const layoutKey = mission => `v2:${mission.id}:${mission.variant}`;
+const layoutKey = mission => `v3:${mission.id}:${mission.variant}`;
 
 // Layouts vary in difficulty, so records compare attempts on the same layout.
 export function practiceBest(mission) {
