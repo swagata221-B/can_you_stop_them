@@ -245,7 +245,9 @@ function displayDate(){
   refreshBriefing(date,now);
 }
 function loadRedditDaily(){
-  return fetch('/api/daily',{cache:'no-store'}).then(response=>response.ok?response.json():null).then(data=>{
+  const request=new AbortController();
+  const timeout=setTimeout(()=>request.abort(),1800);
+  return fetch('/api/daily',{cache:'no-store',signal:request.signal}).then(response=>response.ok?response.json():null).then(data=>{
     if(Number.isFinite(data?.now)){
       clockOffset=data.now-Date.now();
       postInfoDate=utcDay(new Date(data.now));
@@ -257,7 +259,7 @@ function loadRedditDaily(){
     if(data?.seasonLeader!==undefined)seasonLeader=data.seasonLeader;
     if(typeof data?.username==='string'&&data.username)playerName='u/'+data.username;
     displayDate();
-  }).catch(()=>{});
+  }).catch(()=>{}).finally(()=>clearTimeout(timeout));
 }
 const dailyInfoReady=reddit?loadRedditDaily():Promise.resolve();
 displayDate();
@@ -283,6 +285,7 @@ function syncSideways(){by('sideways').hidden=!portraitPhone.matches;if(sideways
 by('sideways').onclick=()=>setSideways(!sideways);by('sideways-hint').onclick=()=>setSideways(true);by('sideways-exit').onclick=()=>setSideways(false);
 portraitPhone.addEventListener?.('change',syncSideways);syncSideways();
 const TRACK_FILES={
+  warmup:'drill-scouts.mp3',
   approach:'clash-defiant.mp3',
   anthem:'five-armies.mp3',
   final:'volatile-reaction.mp3',
@@ -298,6 +301,7 @@ function track(name){
   return trackCache[name];
 }
 function battleTrack(g){
+  if(g.warmup)return 'warmup';
   if(g.mode==='drill')return g.stage===3?'final':'anthem';
   if(g.endless)return ['anthem','approach','final'][(g.endlessStage-1)%3];
   if(g.bossShown||g.lvl?.boss&&g.t>=g.lvl.boss)return 'final';
@@ -318,7 +322,7 @@ function sound(){
     :status==='result'?won?'anthem':null
     :dispatch?dispatch.info.track:game?battleTrack(game):'approach';
   const celebrating=!dispatch&&status==='result'&&won&&game.heroes.length&&!shownResult;
-  const level=celebrating?.035:MUSIC_LEVEL;
+  const level=celebrating?.035:game?.warmup?.17:MUSIC_LEVEL;
   if(key===musicKey&&level===musicLevel)return;
   const oldKey=musicKey;
   musicLevel=level;
@@ -447,6 +451,7 @@ function show(id){
   document.body.classList.toggle('timed-mission',!id&&Boolean(game?.lvl?.timedMission));
   document.body.classList.toggle('training-drill',!id&&Boolean(game?.warmup));
   warmupPanel.hidden=Boolean(id)||!game?.warmup;
+  warmupStart.hidden=Boolean(id)||!game?.warmup||game.step!=='ready';
   document.body.classList.toggle('mission-active',id==='dispatch');
   by('touch').hidden=Boolean(id)||!game;
   by('coach').hidden=Boolean(id || !game || coached || game.warmup);
@@ -687,6 +692,8 @@ function launch(mode,levelIdx=null,practice=false,startRanked=false){
   stopVictoryClaps();
   unlockSfx();resetSquadRadio();loadRadio();
   clearTimeout(profResultTimer);clearTimeout(profHide);profResult.stop();
+  profBriefing=false;profGame.stop();
+  by('prof-game').classList.remove('dialog');by('prof-game').hidden=true;
   said={};profNext=0;
   dispatch=null;missionPanel.close();
   const L=mode==='level'?LEVELS[levelIdx]:null;
@@ -698,6 +705,7 @@ function launch(mode,levelIdx=null,practice=false,startRanked=false){
   demo=null;parts=[];decals=[];bolts=[];meteorMarks=[];
   game=training?new DrillWarmup(date):new Defense(date,mode,options);
   game.levelIndex=levelIdx;game.practice=practice;
+  zoneImage(artFor(game));
   try{if(localStorage.getItem('mist-fly-hint')==='1')game.flyHint=true;}catch{} // the flying tip shows only once ever
   parts=[];decals=[];shake=0;slow=0;flash=0;callout=null;
   accumulator=0;shownResult=false;outcomeAt=null;dock.inert=false;
@@ -709,7 +717,8 @@ function launch(mode,levelIdx=null,practice=false,startRanked=false){
   else startRoundBriefing();
 }
 function startRankedDrill() {
-  const completed=game?.warmup&&game.step==='ready';
+  if(!game?.warmup)return;
+  const completed=game.step==='ready';
   warmupSeen=true;
   try{localStorage.setItem(warmupKey,'1');}catch{}
   launch('drill',null,false,true);
@@ -1055,12 +1064,14 @@ function glow(x,y,color,radius){
 let meteorMarks=[], bolts=[], parts=[], decals=[], shake=0, slow=0, flash=0, flashColor='#fff';
 const ROLE=['BEAM','FREEZE','AREA','TANK','PUSH','HEX','FLYER','FLYER'];
 const CHATTER_START=22;
-const DRILL_CHATTER_START=9;
+const DRILL_CHATTER_START=2;
+const FIELD_CHATTER_START=6;
+const FOLLOWUP_LINES=['Hold this lane. I’ve got it.','We can do this. Keep the line steady.','Stay alert. They’re still coming.'];
 let radioUntil=-Infinity, captionUntil=-Infinity, spokeThisRound=false;
 const campaignSpeakers=new Set();
 const drillSpeakers=new Set();
-let nextCampaignLine=10;
-let nextDrillLine=DRILL_CHATTER_START, battleSpeaker=null;
+let nextCampaignLine=FIELD_CHATTER_START;
+let nextDrillLine=DRILL_CHATTER_START, drillLineCount=0, battleSpeaker=null;
 function clearSquadRadio(){
   if(captionUntil===-Infinity)return;
   stopRadio();
@@ -1072,27 +1083,27 @@ function clearSquadRadio(){
 function resetSquadRadio(){
   clearSquadRadio();
   radioUntil=-Infinity;spokeThisRound=false;
-  campaignSpeakers.clear();nextCampaignLine=10;
-  drillSpeakers.clear();nextDrillLine=DRILL_CHATTER_START;
+  campaignSpeakers.clear();nextCampaignLine=FIELD_CHATTER_START;
+  drillSpeakers.clear();nextDrillLine=DRILL_CHATTER_START;drillLineCount=0;
 }
 function quietSquadRadio(time){
   clearSquadRadio();
   radioUntil=Math.max(radioUntil,time+4);
 }
-function squadRadio(speaker,time){
+function squadRadio(speaker,time,line){
   if(time<radioUntil)return false;
   const {name}=HERO[speaker.type];
-  const duration=RADIO_LINES[name]?.[1]??0;
+  const duration=line?0:RADIO_LINES[name]?.[1]??0;
   radioUntil=time+Math.max(4.5,duration+.5);
   captionUntil=time+Math.max(2.5,duration+.35);
-  const message=`${name}: ${WARRIOR_LINES[name]}`;
+  const message=`${name}: ${line??WARRIOR_LINES[name]}`;
   if(dispatch)missionPanel.setCaption(message);
   else {
     battleSpeaker=speaker;
     radioCaption.textContent=message;
     positionBattleCaption();
   }
-  if(audio)playRadio(name);
+  if(audio&&!line)playRadio(name);
   return true;
 }
 function teammateChatter(time,speakers,rotation=0){
@@ -1109,11 +1120,13 @@ function campaignChatter(time,speakers){
   nextCampaignLine=campaignSpeakers.size===2?Math.max(34,time+14):time+5;
 }
 function drillChatter(time){
-  if(time<nextDrillLine||time<radioUntil||drillSpeakers.size>=3)return;
-  const hero=game.heroes.find(h=>!drillSpeakers.has(h.type));
-  if(!hero||!squadRadio(hero,time))return;
+  if(time<nextDrillLine||time<radioUntil||drillLineCount>=6)return;
+  const fresh=game.heroes.find(h=>!drillSpeakers.has(h.type));
+  const hero=fresh??game.heroes[drillLineCount%game.heroes.length];
+  if(!hero||!squadRadio(hero,time,fresh?undefined:FOLLOWUP_LINES[drillLineCount%FOLLOWUP_LINES.length]))return;
   drillSpeakers.add(hero.type);
-  nextDrillLine=time+9;
+  drillLineCount++;
+  nextDrillLine=time+6.5;
 }
 function positionBattleCaption(){
   if(!battleSpeaker)return;
@@ -1124,16 +1137,14 @@ function positionBattleCaption(){
   placeSpeechBubble(radioCaption,bounds,bounds.left+x*bounds.width/W,bounds.top+above*canvas.offsetHeight/H);
 }
 function battleChatter(){
-  if(spokeThisRound||!game.heroes.length||game.endAt!==null||callout||!by('prof-game').hidden)return;
-  const drill=game.mode==='drill', time=game.t;
-  const campaign=game.lvl!==null;
-  if(time<(campaign?10:drill?DRILL_CHATTER_START:CHATTER_START)||game.duration-time<=(campaign||drill?10:15))return;
-  if(currentWarning(time)||game.drillThreats().length||game.stageDeadline()-time<=5)return;
-  const dangerLine=campaign||drill?GATE+COL:GRID+COL;
-  if(game.enemies.some(v=>v.dead===undefined&&v.x<dangerLine))return;
-  if(drill){drillChatter(time);return;}
-  if(campaign)campaignChatter(time,game.heroes);
-  else teammateChatter(time,game.heroes,Number(game.date.slice(-2)));
+  if(!game.heroes.length||game.endAt!==null||!by('prof-game').hidden)return;
+  const time=game.t;
+  if(game.mode==='drill'){
+    if(time>=DRILL_CHATTER_START&&game.duration-time>4)drillChatter(time);
+    return;
+  }
+  if(callout||currentWarning(time)||game.duration-time<=5||time<FIELD_CHATTER_START)return;
+  campaignChatter(time,game.heroes);
 }
 function burst(x,y,n,colors,speed=420,size=5,life=.7,gravity=900){
   for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=speed*(.35+Math.random()*.65);
@@ -1164,7 +1175,14 @@ function handleEvents(){
       case 'poof': smoke(e.x,e.y-60,4,30,.8,'200,160,255'); break;
       case 'hit': if(Math.random()<.6)burst(e.x,e.y,3,['#fff2c4','#ffb36b'],260,3,.3,600);
         if(e.boss||e.amount>=3)floatText(e.x+(Math.random()-.5)*30,e.y-20,'-'+e.amount,e.boss?'#e2b8ff':'#ffd1c4',e.boss?26:20); break;
-      case 'deploy': ring(e.x,e.y-8,HERO[e.type].color,70); smoke(e.x,e.y-6,3,18,.6,'170,160,140'); break;
+      case 'deploy':
+        ring(e.x,e.y-8,HERO[e.type].color,70);smoke(e.x,e.y-6,3,18,.6,'170,160,140');
+        if(game.warmup){
+          const speaker=game.heroes.at(-1), practice=game;
+          clearSquadRadio();radioUntil=-Infinity;squadRadio(speaker,game.t);
+          setTimeout(()=>{if(game===practice&&battleSpeaker===speaker)clearSquadRadio();},3000);
+        }
+        break;
       case 'heroLost': burst(e.x,e.y-60,16,['#8fd8ff','#ffffff','#ff8f8f'],380,5); smoke(e.x,e.y-40,4,30); shake=Math.max(shake,6); break;
       case 'sell': ring(e.x,e.y-40,'#ffd36b',60); break;
       case 'power': ring(e.x,e.y,HERO[e.type].color,130); ring(e.x,e.y,'#ffffff',80); burst(e.x,e.y,14,[HERO[e.type].color,'#ffffff'],380,4,.5,200);
@@ -1343,13 +1361,13 @@ function render(){
   const arenaArt=artFor(view);
   const backdrop=zoneImage(arenaArt);
   const painted=backdrop.naturalWidth?backdrop:null;
-  const map=painted||(scale>1.2&&hiRes[key].naturalWidth?hiRes[key]:art[key]);
+  const map=painted||(view?.mode==='drill'?null:scale>1.2&&hiRes[key].naturalWidth?hiRes[key]:art[key]);
   if(painted&&view&&CURBS[arenaArt]){
     const {naturalWidth:w,naturalHeight:h}=painted, curb=Math.round(h*CURBS[arenaArt]);
     ctx.drawImage(painted,0,0,w,curb,0,0,W,ROAD);
     if(arenaArt==='central-library')drawLibraryFloor();
     else ctx.drawImage(painted,0,curb,w,h-curb,0,ROAD,W,H-ROAD);
-  }else if(map.naturalWidth)drawCover(map);
+  }else if(map?.naturalWidth)drawCover(map);
   const arena=view?view.arenaId:arenaIndex(date), season=seasonOf(date), clock=view?view.t:performance.now()/1000;
   sceneBack(ctx,arena,clock,season,view,map,Boolean(painted));
   if(!view){sceneFront(ctx,arena,clock,season,null,true);return;} // calm: lighter weather behind the menu
@@ -1542,8 +1560,8 @@ function drawField(attract,season){
   }
   drawAmbience();
   const lane=Math.floor((my-ROAD)/ROW),col=Math.floor((mx-GRID)/COL);
-  if(game.warmup&&game.step==='place'){
-    box(GRID+game.column*COL+3,ROAD+game.lane*ROW+3,COL-6,ROW-6,'#ffe68544','#fff09c');
+  if(game.warmup&&game.placing){
+    box(GRID+game.targetColumn*COL+3,ROAD+game.lane*ROW+3,COL-6,ROW-6,'#ffe68544','#fff09c');
   }
   if(game.warmup&&game.step==='collect'){
     const {x,y}=game.trainingOrb;
@@ -1735,13 +1753,18 @@ dock.append(raftHelp);
 const warmupPanel=document.createElement('div');
 warmupPanel.className='drill-warmup';
 warmupPanel.hidden=true;
-const warmupHint=document.createElement('p');
-warmupHint.setAttribute('role','status');
-const warmupNext=document.createElement('button');
-warmupNext.type='button';
-warmupNext.onclick=startRankedDrill;
-warmupPanel.append(warmupHint,warmupNext);
+warmupPanel.innerHTML=`<div class="prof-avatar" aria-hidden="true">${PROF_SVG}</div>
+  <div class="warmup-dialogue"><strong>Prof. Rafi</strong><p role="status"></p>
+    <button type="button" data-skip>Skip warm-up</button>
+  </div>`;
+const warmupHint=warmupPanel.querySelector('p');
+warmupPanel.querySelector('[data-skip]').onclick=startRankedDrill;
 by('touch-cards').before(warmupPanel);
+const warmupStart=document.createElement('button');
+warmupStart.type='button';warmupStart.className='warmup-start prime';
+warmupStart.textContent='Start Daily Drill';warmupStart.hidden=true;
+warmupStart.onclick=startRankedDrill;
+battlefield.append(warmupStart);
 const replayWarmup=document.createElement('button');
 replayWarmup.type='button';replayWarmup.textContent='Replay Drill tutorial';
 replayWarmup.onclick=event=>{
@@ -1786,15 +1809,20 @@ function updateTouch(){
   by('touch-pause').hidden=Boolean(game.lvl?.timedMission||game.warmup);
   if(game.warmup){
     const text={
-      card:`Prof. Rafi: Pick ${HERO[game.trainingType].name}.`,
+      card:`Pick ${HERO[game.trainingType].name} to cover the middle lane.`,
       place:'Tap the glowing tile to deploy.',
       defend:'Your warrior attacks the scout automatically.',
       collect:'Tap the glowing purple orb to collect energy.',
-      ready:'Match purple and cyan orbs to cards of the same color.',
+      reinforce:`Nice! Pick ${HERO[game.trainingType].name} to add another warrior.`,
+      'place-reinforcement':'Tap the next glowing tile to place your second warrior.',
+      ready:'Good work! Press Start below to begin the 60-second Drill.',
     }[game.step];
-    if(warmupHint.textContent!==text)warmupHint.textContent=text;
-    const label=game.step==='ready'?'Start Daily Drill':'Skip warm-up';
-    if(warmupNext.textContent!==label)warmupNext.textContent=label;
+    if(warmupHint.textContent!==text){warmupHint.textContent=text;profVoice();}
+    const ready=game.step==='ready';
+    if(ready&&warmupStart.hidden){
+      warmupStart.hidden=false;
+      warmupStart.focus({preventScroll:true});
+    }
   }
   raftCard.hidden=!raftMission;
   if(raftMission){
@@ -1845,12 +1873,12 @@ function updateTouch(){
   by('touch-stats').textContent=game.warmup?'Drill warm-up':game.endless?`${time} · ${game.endlessSite.name} · Site ${stage} · Drones ${drones}/5`:`${time} · ${game.mode==='drill'?'Wave':'Level'} ${stage}${game.mode==='drill'?'/3':''} · Drones ${drones}/5 · ${points} ${game.mode==='drill'?'KOs':'pts'}`;
   touchCards.forEach((button,i)=>{
     const {name}=HERO[i];
-    button.disabled=game.status!=='play'||Boolean(game.warmup&&(i!==game.trainingType||!['card','place'].includes(game.step)));
+    button.disabled=game.status!=='play'||Boolean(game.warmup&&(i!==game.trainingType||(!game.picking&&!game.placing)));
     button.setAttribute('aria-disabled',String(Boolean(block[i])||button.disabled));
     button.setAttribute('aria-pressed',String(game.selected===i&&!block[i]&&!button.disabled));
     button.hidden=block[i]==='squad';
     button.classList.toggle('friend-card',friend?.type===i);
-    button.classList.toggle('training-card',game.warmup&&i===game.trainingType&&game.step==='card');
+    button.classList.toggle('training-card',game.warmup&&i===game.trainingType&&game.picking);
     const label=`${name} · ${game.mode==='drill'?(game.pool(i)?'🔹 ':'🟣 '):''}${block[i]==='locked'?'Lv 2':game.cost(i)}`;
     if(button.lastElementChild.textContent!==label)button.lastElementChild.textContent=label;
   });
@@ -1939,6 +1967,7 @@ function frameLoop(now){
   }
   if(game){handleEvents();updateFx(real*(slow>0?.4:1));}
   else {demo=null;if(!by('menu').hidden){laneTick(real);menuFx(real);}} // the menu: today's arena, plus the little battle at the bottom
+  if(game?.warmup&&battleSpeaker)positionBattleCaption();
   if(game?.status==='play'&&!game.warmup){
     if(game.t>=captionUntil)clearSquadRadio();
     if(game.t>=0&&!said.opening){
@@ -1975,10 +2004,11 @@ function frameLoop(now){
   if(game||by('menu').hidden)render();
 }
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden&&game?.status==='play'&&!game.warmup&&!game.lvl?.timedMission){game.status='pause';halt('pause');}
+  if(document.hidden&&game?.status==='play'&&game.t>=0&&!game.warmup&&!game.lvl?.timedMission){game.status='pause';halt('pause');}
   if(document.hidden){setAmbience(null);stopVictoryClaps();}
   sound();
 });
+zoneImage(placeFor(date).art);
 if (launchMode==='campaign') openCampaign();
 else if (launchMode) void dailyInfoReady.then(()=>launch(launchMode));
 requestAnimationFrame(frameLoop);

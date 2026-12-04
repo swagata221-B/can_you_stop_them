@@ -1779,3 +1779,23 @@ main:has(#daily-info:not([hidden])) .frame:has(#daily-info) { min-height: 0; }
   body.training-drill.battle-active:not(.sideways-on) .battlefield { display: grid; container-type: size; }
   body.training-drill.battle-active:not(.sideways-on) #field { width: min(100cqw,177.778cqh); }
 }
+
+.drill-warmup {
+  justify-content: center;
+  width: min(100%, 550px);
+  margin-inline: auto;
+  padding: 3px 8px;
+  background: #12243bf0;
+}
+.drill-warmup .prof-avatar { width: clamp(36px, 5vw, 61px); }
+.warmup-dialogue { min-width: 0; }
+.warmup-dialogue strong { display: block; color: #f5d98b; font-size: .73rem; }
+.battle-active .warmup-dialogue button { min-height: 31px; margin-top: 4px; }
+.warmup-start { position: absolute; left: 50%; bottom: 9px; translate: -50% 0; z-index: 6; white-space: nowrap; min-height: 40px; }
+.speech-bubble { z-index: 5; border-color: #d6d2a3; background: #121e2df7; }
+.speech-bubble::after { border-color: #d6d2a3; background: #121e2d; }
+@media (max-height: 460px) {
+  .drill-warmup .prof-avatar { width: 34px; }
+  .warmup-dialogue { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 6px; }
+  .battle-active .warmup-dialogue button { margin-top: 0; }
+}

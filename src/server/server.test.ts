@@ -631,7 +631,12 @@ test('first Drill practice follows the guided steps without advancing the daily 
     assert.equal(practice.orbs.length, 1)
     assert.equal(practice.stage, 0)
     practice.confirmTarget()
+    assert.equal(practice.step, 'reinforce')
+    assert(practice.select(practice.trainingType))
+    assert.equal(practice.place(practice.lane, practice.column), false)
+    practice.confirmTarget()
     assert.equal(practice.step, 'ready')
+    assert.equal(practice.heroes.length, 2)
 
     const ranked = new Defense(date, 'drill')
     assert.equal(ranked.duration, 60)
