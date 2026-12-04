@@ -1754,3 +1754,28 @@ main:has(#daily-info:not([hidden])) .frame:has(#daily-info) { min-height: 0; }
 #endless .endless-icon { padding-inline: .3em; border: 1px solid #8abcc2; border-radius: 6px; font-size: 1.25rem; }
 #endless .endless-arrow { color: #9ff6ec; font-size: 1.4rem; }
 #campaign #endless:hover, #campaign #endless:focus-visible { border-color: #b6fff3; background: #205068; }
+
+.drill-warmup {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 5px;
+  padding: 4px 6px;
+  border: 1px solid #a8905b;
+  border-radius: 6px;
+  background: #12243b;
+}
+.drill-warmup p { flex: 1; margin: 0; font-size: .78rem; line-height: 1.24; color: #fff0c0; }
+.battle-active .drill-warmup button { flex: none; min-height: 36px; padding: 3px 7px; font-size: .73rem; }
+.battle-active .touch-cards .training-card {
+  border-color: #ffdd83;
+  box-shadow: inset 0 0 0 1px #ffdd83, 0 0 9px #ffdd8355;
+  background: #3a3729;
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  body.training-drill.battle-active:not(.sideways-on) { overflow: hidden; }
+  body.training-drill.battle-active:not(.sideways-on) main { height: 100dvh; grid-template-rows: auto minmax(0,1fr); }
+  body.training-drill.battle-active:not(.sideways-on) .frame { grid-template-rows: auto minmax(0,1fr); }
+  body.training-drill.battle-active:not(.sideways-on) .battlefield { display: grid; container-type: size; }
+  body.training-drill.battle-active:not(.sideways-on) #field { width: min(100cqw,177.778cqh); }
+}

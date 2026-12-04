@@ -607,3 +607,36 @@ test('Endless visits a new campus site only after the current wave is clear', as
   assert(run.t > 240)
   assert.equal(run.result().sites, 7)
 })
+
+test('first Drill practice follows the guided steps without advancing the daily waves', async () => {
+  const warmupPath: string = '../../public/drill-warmup.mjs'
+  const enginePath: string = '../../public/engine.mjs'
+  const {DrillWarmup} = await import(warmupPath)
+  const {Defense} = await import(enginePath)
+  for (const date of ['2026-12-03', '2026-12-04']) {
+    const practice = new DrillWarmup(date)
+    assert.equal(practice.step, 'card')
+    practice.tick(120)
+    assert.equal(practice.t, 0)
+    assert.equal(practice.select((practice.trainingType + 1) % 8), false)
+    assert(practice.select(practice.trainingType))
+    assert.equal(practice.place(practice.lane - 1, practice.column), false)
+    practice.confirmTarget()
+    assert.equal(practice.step, 'defend')
+    assert.equal(practice.enemies.length, 1)
+    for (let i = 0; i < 180 && practice.step === 'defend'; i++) {
+      practice.tick(1 / 60)
+    }
+    assert.equal(practice.step, 'collect')
+    assert.equal(practice.orbs.length, 1)
+    assert.equal(practice.stage, 0)
+    practice.confirmTarget()
+    assert.equal(practice.step, 'ready')
+
+    const ranked = new Defense(date, 'drill')
+    assert.equal(ranked.duration, 60)
+    assert.deepEqual(ranked.energy, [200, 200])
+    assert.deepEqual(ranked.heroes, [])
+    assert.equal(ranked.score, 0)
+  }
+})

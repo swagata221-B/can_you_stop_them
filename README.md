@@ -24,6 +24,8 @@ Prof. Rafi explains it in a short chat (Next, then Start):
 | Practice missions | Open the Practice missions tab at the top of Campaign. Play any of the six missions, track your best time for the layout, and try the next mission after a win. |
 | Endless | Start at MIST Plaza, then defend a new site after each 45-second wave and cleanup. The enemy roster and random twist change. Carry your squad and energy between sites. |
 
+The first Daily Drill opens an untimed practice board. Place a warrior, stop one scout, and collect an orb before starting the ranked challenge. Skip it at any point or replay it from How to play.
+
 ## Campus missions
 Prof. Rafi explains each one in two short lines before Start.
 
