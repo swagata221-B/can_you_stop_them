@@ -30,11 +30,11 @@ export const missions = {
     intro: 'Four pods are stranded. Aim upwind before you throw.',
   },
   archive: {
-    name: 'Library Echo Vault', arena: 'MIST Central Library', art: 'central-library',
-    track: 'approach', hero: 2, target: 3, unit: 'codes recovered',
-    goal: 'Recover three vault codes.',
-    guide: 'Watch the short sequence, then enter the symbols in order. You get two Scans to replay a code. Three wrong entries lock the vault.',
-    intro: 'The vault can broadcast each code briefly. Remember the order.',
+    name: 'Library Access Codes', arena: 'MIST Central Library', art: 'central-library',
+    track: 'approach', hero: 2, target: 3, unit: 'doors unlocked',
+    goal: 'Unlock three library doors.',
+    guide: 'Read the symbols from left to right. When they disappear, tap those same symbols in order. Scan shows the current code again.',
+    intro: 'Three doors are locked. Memorize each access code to open its door.',
   },
   sprint: {
     name: 'Storm Circuit', arena: 'MIST Sports Field', art: 'mist-field',
@@ -95,7 +95,7 @@ export class CampusMission {
     this.selected = null;
     this.scans = 2;
     this.codeIndex = 0;
-    this.revealUntil = 3;
+    this.revealUntil = 5;
     this.anchors = [null,null];
     this.lastPulse = -1;
     this.burnedSockets = new Set();
@@ -218,7 +218,7 @@ export class CampusMission {
     this.events.push('place');
     if (this.codeIndex === this.code.length) {
       this.codeIndex = 0;
-      this.revealUntil = this.time + 2.8;
+      this.revealUntil = this.time + 4;
       this.advance('Code recovered. Watch the next pattern.');
     }
   }
@@ -250,11 +250,11 @@ export class CampusMission {
       this.effectUntil = this.time + (action === 'decoy' ? 4 : 2.2);
       this.cooldown = this.time + (action === 'decoy' ? 9 : 4);
       this.events.push('power');
-      this.message = action === 'decoy' ? 'Patrol distracted.' : 'Aj airborne.';
+      this.message = action === 'decoy' ? 'Patrol distracted.' : 'Aj airborne · move with arrows or tap.';
     } else if (action === 'scan') {
       this.scans--;
       this.codeIndex = 0;
-      this.revealUntil = this.time + 3;
+      this.revealUntil = this.time + 4;
       this.events.push('power');
     } else if (action === 'pulse') {
       this.lastPulse = this.phase;
@@ -308,8 +308,8 @@ export class CampusMission {
       case 'rescue': return 'Wind ' + this.wind[2] + ' · ' + this.throws + ' nets left';
       case 'restore': return this.strike + ' incoming · ' + Math.max(1,Math.ceil(this.attackAt - this.time)) + 's';
       case 'archive': return this.time < this.revealUntil
-        ? 'Code: ' + this.code.map(i=>symbols[i][1]).join(' → ')
-        : 'Enter the code · ' + this.codeIndex + '/' + this.code.length;
+        ? 'Memorize: ' + this.code.map(i=>symbols[i][0]).join('  →  ')
+        : 'Tap the symbols in order · ' + this.codeIndex + '/' + this.code.length;
       case 'sprint': return this.flying ? 'Airborne' : this.progress >= this.info.target ? 'Reach the flag' : 'Find the beacons · F flies over hazards';
       case 'contain': return 'Breaker in lane ' + (this.bossLane + 1) + ' · Next: ' + (this.nextBossLane + 1);
     }
@@ -336,7 +336,7 @@ export class CampusMission {
         break;
       }
       case 'sprint':
-        if (cell === this.position) return tile('●',this.flying?'Aj flying':'Aj','player','hero6');
+        if (cell === this.position) return tile('',this.flying?'Aj flying':'Aj','player','hero6');
         if (cell === this.finishTile) return tile('⚑','Finish',this.progress===this.info.target?'goal':'');
         if (this.beacons.has(cell)) return tile('◆','Beacon','goal');
         if (cell === this.lightning) return tile('⚡','Lightning','danger');

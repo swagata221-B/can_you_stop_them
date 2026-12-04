@@ -21,21 +21,21 @@ Prof. Rafi explains it in a short chat (Next, then Start):
 | Hold the Gate (Daily Drill) | The main daily game: 60 seconds, 3 stages (Scouts, the day's twist, the Last Assault with a Mega Maul), shared by everyone on the same UTC day. Starts with 200 purple and 200 cyan energy. At 0:00 reinforcements stop, and the run continues until the field is clear or the gate is breached. |
 | Full Daily Defense | The full siege with today's waves and twist. |
 | Campaign: Campus Siege | 15 levels across 5 places on campus, each with its own rule, exclusive villain and a student to unlock. Halfway through regular defense levels a **campus event** hits (Power Surge, Robot Overdrive, Campus Cheer, EMP Blast or Robot Backup). Stars are saved on the device. |
-| Practice a mission | Replay a mission from the Campaign map, track your best time for that layout, and try the next mission after a win. |
+| Practice missions | Open the Practice missions tab at the top of Campaign. Play any of the six missions, track your best time for the layout, and try the next mission after a win. |
 | Endless | Fresh random waves every run (inside the campaign screen). |
 
-## Campus missions (in the Campaign)
+## Campus missions
 Prof. Rafi explains each one in two short lines before Start.
 
 - **Osmany Hall Safe Passage:** Escort two cadets to the exit, one at a time. Read the next patrol step or use Portal’s Decoy.
 - **Twin Towers Intercept:** Select the marked relay and choose the counter for the incoming strike before it lands.
 - **Monpura Buoy Rescue:** Preview where a net will land in the shifting wind. Save four pods with six throws.
-- **Library Echo Vault:** Remember three symbol sequences. Spend a Scan to see a code again.
+- **Library Access Codes:** Memorize each access code, then tap the same symbols in order to open three doors. Scan shows the current code again.
 - **Storm Circuit:** Take Aj through three beacons and reach the flag. Use the four arrow keys or adjacent tiles to move. Press F to fly over hazards.
 - **Breaker Core Overload:** Link two live sockets in one lane. Pulse when Breaker is between them.
 
 ## Campaign zones
-The zones are real places at MIST. Each lane has a campus signpost (Tower A, Plaza Steps, Skybridge, Jetty…). Prof. Rafi helps you all campaign… until level 5-3, where he reveals he sent the robots himself.
+The zones are real places at MIST. Each lane has a campus signpost (Tower A, Plaza Steps, Skybridge, Jetty…). Prof. Rafi guides the students through all five zones, including the final fight against Breaker.
 
 | Zone | Rule | Exclusive villain | Unlocks |
 |---|---|---|---|

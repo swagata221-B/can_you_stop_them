@@ -4,7 +4,7 @@ import {Defense, HERO, ENEMY, STONES, stoneColor, W, H, ROAD, ROW, GATE, GRID, C
 import {CampusMission, campaignMissions, missionBriefs, missions, opKinds} from './missions.mjs';
 import {createMissionPanel} from './mission-ui.mjs';
 import {RADIO_LINES, WARRIOR_LINES} from './radio-lines.mjs';
-import {ZONES, LEVELS, loadProgress, saveStars, isUnlocked, totalStars} from './campaign.mjs';
+import {ZONES, LEVELS, levelIndex, loadProgress, saveStars, isUnlocked, totalStars} from './campaign.mjs';
 import {back as sceneBack, front as sceneFront, seasonOf, SEASONS, fogEnemyOpacity} from './scene.mjs';
 import {PROF_SVG, roundBriefing, eventLine, resultLine, finaleLine, speaker, drillDialog} from './prof.mjs';
 import {placeFor} from './places.mjs';
@@ -367,7 +367,27 @@ audioButton.onclick=()=>{
 };
 let coached = false;
 try { coached = localStorage.getItem('mist-defense-coached') === '1'; } catch {}
-const panels=['menu','notice','result','campaign'];
+const panels=['menu','notice','result','campaign','daily-info'];
+const infoPanel=document.createElement('section');
+infoPanel.id='daily-info';
+infoPanel.className='overlay';
+infoPanel.hidden=true;
+infoPanel.setAttribute('aria-label','Daily record and community');
+const infoBack=document.createElement('button');
+infoBack.type='button';
+infoBack.textContent='‹ Main menu';
+infoPanel.append(infoBack,by('briefing'));
+by('menu').after(infoPanel);
+const infoButton=document.createElement('button');
+infoButton.type='button';
+infoButton.className='menu-help';
+infoButton.textContent='Daily record';
+const menuLinks=document.createElement('div');
+menuLinks.className='menu-links';
+by('menu-help').before(menuLinks);
+menuLinks.append(by('menu-help'),infoButton);
+infoButton.onclick=()=>{show('daily-info');infoPanel.scrollTop=0;infoBack.focus({preventScroll:true});};
+infoBack.onclick=()=>{show('menu');infoButton.focus({preventScroll:true});};
 by('prof-result').before(by('board'));
 const resultPanel=by('result');
 const resultNav=document.createElement('nav');
@@ -403,7 +423,7 @@ function show(id){
   if(sideways&&['menu','result','campaign'].includes(id))setSideways(false);
   window.scrollTo(0,0);
   for(const panel of panels)by(panel).hidden=panel!==id;
-  by('briefing').hidden=id!=='menu';
+  by('briefing').hidden=id!=='daily-info';
   if(id==='result'){
     by('prof-result').hidden=true;
     selectResultView('score');
@@ -578,12 +598,13 @@ function openDispatch(id, day, levelIdx=null, practice=false){
 }
 function leaveDispatch(){
   const inCampaign=dispatch.level!==null||dispatch.practice;
+  const view=dispatch.practice?'practice':activeZone===null?'map':'zone';
   if(profBriefing){profBriefing=false;profGame.stop();by('prof-game').classList.remove('dialog');by('prof-game').hidden=true;}
   clearSquadRadio();
   dispatch=null;
   dispatchGuidePause=false;
   missionPanel.close();
-  if(inCampaign){openCampaign();return;}
+  if(inCampaign){openCampaign(view);return;}
   show('menu');displayDate();sound();
 }
 function finishDispatch(run){
@@ -670,21 +691,62 @@ for(const [button,mode,entry] of [['drill','drill','drill'],['daily','daily','da
 }
 // ---------------------------------------------------------------- the campaign map
 const esc2=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const campaign = by('campaign');
+const mapBoard = by('zones');
+const mapBox = mapBoard.parentElement;
+const mapHeader = document.createElement('nav');
+mapHeader.className = 'map-nav';
+mapHeader.setAttribute('aria-label','Campus modes');
+const mapButton = document.createElement('button');
+mapButton.type = 'button';
+mapButton.textContent = 'Campaign map';
+const practiceButton = document.createElement('button');
+practiceButton.type = 'button';
+practiceButton.textContent = 'Practice missions';
+mapHeader.append(by('campaign-back'),mapButton,practiceButton);
+mapBox.prepend(mapHeader);
+const zoneDetails = document.createElement('section');
+zoneDetails.className = 'map-detail';
+mapBoard.after(zoneDetails);
+let activeZone = null;
 function renderCampaign(){
-  const p=loadProgress();
-  by('campaign-stars').textContent=`★ ${totalStars(p)} / ${LEVELS.length*3} stars`;
-  by('zones').innerHTML=ZONES.map((z,zi)=>{
-    const levels=LEVELS.map((l,i)=>[l,i]).filter(([l])=>l.zone===zi), open=isUnlocked(levels[0][1],p);
-    return `<div class="zone${open?'':' locked'}" data-zone="${z.id}">
-      <div class="zone-scene" aria-hidden="true"><img src="./assets/${z.art}.webp" alt="" decoding="async"></div>
-      <div class="zone-head"><span class="zone-icon">${z.icon}</span><div><p class="zone-name">Zone ${zi+1} · ${esc2(z.name)}</p><p class="zone-text">${esc2(z.text)}</p>${z.villain?`<p class="zone-villain">New villain: ${esc2(z.villain)}</p>`:''}</div></div>
-      <div class="zone-levels">${levels.map(([l,i])=>{const ok=isUnlocked(i,p),st=p[l.id]??0;
-        return `<button type="button" class="lvl${st?' done':''}" data-level="${i}"${ok?'':' disabled'}><b>${l.id}</b><span>${esc2(l.name)}</span><i>${ok?'★'.repeat(st)+'☆'.repeat(3-st):'🔒'}</i></button>`;}).join('')}</div>
-      <p class="zone-unlock">${open?'Unlocks':'Locked'} · ${esc2(z.unlock)}</p></div>`;
+  const progress=loadProgress(), stars=totalStars(progress);
+  const next=LEVELS.findIndex((level,index)=>!progress[level.id]&&isUnlocked(index,progress));
+  by('campaign-stars').textContent=`★ ${stars} / ${LEVELS.length*3}`;
+  by('practice-info').textContent=`${LEVELS.length} levels · ★ ${stars}/${LEVELS.length*3}`;
+  mapBoard.innerHTML=ZONES.map((zone,index)=>{
+    const levels=LEVELS.filter(level=>level.zone===index);
+    const unlocked=isUnlocked(levelIndex(levels[0].id),progress);
+    const complete=levels.every(level=>progress[level.id]);
+    const current=LEVELS[next]?.zone===index;
+    const status=complete?'Cleared':current?'Next stop':unlocked?'Open':'Locked';
+    return `<button type="button" class="map-stop" data-stop="${index}" data-status="${status}" aria-label="${esc2(zone.name)} · ${status}">
+      <span class="map-pin" aria-hidden="true">${unlocked?zone.icon:'🔒'}</span>
+      <span class="map-stop-name">${esc2(zone.name)}</span>
+      <small>${status}</small></button>`;
   }).join('');
-  by('zones').querySelectorAll('.lvl').forEach(b=>b.onclick=()=>launch('level',+b.dataset.level));
-  const st=totalStars(p);by('practice-info').textContent=`${LEVELS.length} levels · ★ ${st}/${LEVELS.length*3}`;
+  zoneDetails.innerHTML='';
+  if(activeZone===null)return;
+  const zone=ZONES[activeZone];
+  const levels=LEVELS.filter(level=>level.zone===activeZone);
+  const entries=levels.map(level=>{
+    const index=levelIndex(level.id), ok=isUnlocked(index,progress), stars=progress[level.id]??0;
+    return `<button type="button" class="lvl" data-level="${index}"${ok?'':' disabled'}><b>${level.id}</b><span>${esc2(level.name)}</span><i>${ok?'★'.repeat(stars)+'☆'.repeat(3-stars):'🔒'}</i></button>`;
+  });
+  zoneDetails.style.setProperty('--zone-card',`url("./assets/${zone.art}.webp")`);
+  zoneDetails.innerHTML=`<header><button type="button" data-map-return>‹ All zones</button><h3>${esc2(zone.name)}</h3></header><div class="map-levels">${entries.join('')}</div>`;
 }
+mapBoard.addEventListener('click',event=>{
+  const stop=event.target.closest('[data-stop]');
+  if(!stop)return;
+  activeZone=Number(stop.dataset.stop);
+  selectCampusView('zone');
+});
+zoneDetails.addEventListener('click',event=>{
+  const button=event.target.closest('button');
+  if(button?.hasAttribute('data-map-return'))selectCampusView('map');
+  if(button?.hasAttribute('data-level'))launch('level',Number(button.dataset.level));
+});
 const rehearsal=document.createElement('div');
 rehearsal.className='rehearsal';
 rehearsal.setAttribute('aria-label','Practice campus missions');
@@ -709,29 +771,39 @@ for(const id of practiceOrder){
   button.onclick=()=>openDispatch(id,date,null,true);
   rehearsal.append(button);
 }
-const rehearsalTitle=document.createElement('h3');
-rehearsalTitle.className='operation-title';
-rehearsalTitle.textContent='Practice a mission';
-const levelsTitle=document.createElement('h3');
-levelsTitle.className='operation-title';
-levelsTitle.textContent='Campaign levels';
-by('zones').before(levelsTitle);
-by('zones').after(rehearsalTitle,rehearsal);
-function openCampaign(){
-  profGame.stop();by('prof-game').hidden=true;game=null;renderCampaign();
-  for(const card of rehearsal.children){
+mapBoard.after(rehearsal);
+by('campaign-stars').parentElement.replaceChildren(by('campaign-stars'));
+function selectCampusView(view){
+  if(view==='map')activeZone=null;
+  campaign.dataset.campusView=view;
+  mapButton.setAttribute('aria-pressed',String(view!=='practice'));
+  practiceButton.setAttribute('aria-pressed',String(view==='practice'));
+  mapBoard.hidden=view!=='map';
+  zoneDetails.hidden=view!=='zone';
+  rehearsal.hidden=view!=='practice';
+  by('endless').hidden=view!=='map';
+  by('campaign-stars').hidden=view==='practice';
+  mapBox.querySelector('.campaign-title').textContent=view==='practice'?'Practice missions':'Campus Siege';
+  if(view!=='practice')renderCampaign();
+  else for(const card of rehearsal.children){
     const {id,variant}=new CampusMission(card.dataset.practice,date);
     const best=practiceBest({id,variant,duration:60}), badge=card.querySelector('.operation-best');
     badge.hidden=best===null;
-    badge.textContent=best===null?'':`Best for this layout · ${best}s`;
+    badge.textContent=best===null?'':`Best · ${best}s`;
   }
+  const focus=view==='zone'?zoneDetails.querySelector('[data-map-return]'):view==='practice'?practiceButton:mapButton;
+  focus.focus({preventScroll:true});
+}
+mapButton.onclick=()=>selectCampusView('map');
+practiceButton.onclick=()=>selectCampusView('practice');
+function openCampaign(view=activeZone===null?'map':'zone'){
+  profGame.stop();by('prof-game').hidden=true;game=null;
   show('campaign');
-  by('campaign').scrollTop=0;
-  by('campaign-back').focus({preventScroll:true});
+  selectCampusView(view);
   sound();
 }
 by('practice').onclick=event=>window.mistReddit&&!launchMode?window.mistReddit.expand(event,'campaign'):openCampaign();
-by('campaign-back').onclick=()=>{show('menu');displayDate();sound();};
+by('campaign-back').onclick=()=>{activeZone=null;show('menu');displayDate();sound();};
 by('endless').onclick=()=>launch('classic');
 by('next-level').onclick=()=>{const i=(dispatch?.level??game?.levelIndex??-1)+1;if(LEVELS[i])launch('level',i);};
 by('replay').onclick=()=>{

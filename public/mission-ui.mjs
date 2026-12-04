@@ -22,6 +22,7 @@ export function createMissionPanel(frame, onExit) {
       <p class="operation-cue"></p>
       <div class="operation-grid" role="group" aria-label="Mission board">
         ${Array.from({length:size},(_,i)=>`<button type="button" class="operation-tile" data-cell="${i}"><span aria-hidden="true"></span></button>`).join('')}
+        <span class="flight-actor" aria-hidden="true"><span class="flight-shadow"></span><img src="./assets/hero6.webp" alt=""><img src="./assets/hero6-flight.webp" alt=""></span>
       </div>
     </div>
     <div class="operation-footer">
@@ -31,7 +32,8 @@ export function createMissionPanel(frame, onExit) {
   frame.append(panel);
   const find = selector=>panel.querySelector(selector);
   const board = find('.operation-grid');
-  const tiles = [...board.children];
+  const tiles = [...board.querySelectorAll('[data-cell]')];
+  const flight = find('.flight-actor');
   const goal = find('.dispatch-goal'), cue = find('.operation-cue'), message = find('.operation-message');
   const clock = find('#dispatch-clock'), count = find('#dispatch-count'), bar = find('#dispatch-bar');
   const pause = find('[data-pause]'), actions = find('.operation-actions'), caption = find('.mission-radio');
@@ -70,7 +72,17 @@ export function createMissionPanel(frame, onExit) {
     clock.classList.toggle('low', playing && timeLeft <= 10);
     setText(count, `${run.progress}/${run.info.target} ${run.info.unit}`);
     bar.style.width = run.progress / run.info.target * 100 + '%';
-    setText(cue, paused ? 'Paused' : run.cue());
+    const sequence = !paused && run.id === 'archive' && run.time < run.revealUntil && playing;
+    const cueText = paused ? 'Paused' : run.cue();
+    setText(cue, cueText);
+    cue.dataset.reveal = String(sequence);
+    if (run.id === 'sprint') {
+      const cell = run.position;
+      flight.style.setProperty('--column', String(cell % boardSize));
+      flight.style.setProperty('--lane', String(Math.floor(cell / boardSize)));
+      flight.dataset.airborne = String(run.flying);
+      flight.dataset.paused = String(paused);
+    }
     setText(message, playing ? run.message : '');
     pause.disabled = run.status === 'ready';
     setText(pause, paused ? '▶' : 'Ⅱ');
@@ -85,6 +97,10 @@ export function createMissionPanel(frame, onExit) {
       button.classList.toggle('aimed',run.id==='rescue'&&run.selected===index);
       button.classList.toggle('projected',projected===index);
       const token = button.firstElementChild;
+      if (run.id === 'sprint' && actor) {
+        setText(token,'');
+        return;
+      }
       if (token.dataset.actor !== actor) {
         token.dataset.actor = actor;
         token.replaceChildren();
