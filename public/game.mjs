@@ -1,3 +1,4 @@
+import {placeSpeechBubble} from './speech-bubble.mjs';
 import {practiceBest, recordPractice} from './practice.mjs';
 import {BADGES, loadBadges, awardBadges} from './badges.mjs';
 import {Defense, HERO, ENEMY, STONES, stoneColor, W, H, ROAD, ROW, GATE, GRID, COL, foot, center, COLS, utcDay, TWISTS, twistIndex, twistsFor, squadFor, ARENAS, arenaIndex, SHADE, JET, DIVER, SHIELD} from './engine.mjs';
@@ -670,10 +671,10 @@ function tickDispatch(elapsed){
   const inCampaign=dispatch.level!==null;
   const urgent=left<=(inCampaign?10:15)||(dispatch.id==='restore'&&dispatch.attackAt-dispatch.time<=3);
   if(dispatch.status!=='play'||urgent||dispatch.time>=captionUntil)clearSquadRadio();
-  if(dispatch.status==='play'&&!urgent){
-    const hero=dispatch.info.hero;
-    if(inCampaign)campaignChatter(dispatch.time,[hero,hero===0?1:0]);
-    else if(dispatch.time>=CHATTER_START)teammateChatter(dispatch.time,[hero]);
+  if(dispatch.status==='play'&&!urgent&&missionPanel.hasSpeaker()){
+    const speakers=[{type:dispatch.info.hero}];
+    if(inCampaign)campaignChatter(dispatch.time,speakers);
+    else if(dispatch.time>=CHATTER_START)teammateChatter(dispatch.time,speakers);
   }
   dispatchTimer=left;
   missionPanel.update();
@@ -698,10 +699,6 @@ function launch(mode,levelIdx=null,practice=false){
   show('');canvas.focus({preventScroll:true});sound();
   if(game.endless){zoneImage(game.endlessSite.art);zoneImage(game.nextEndlessSite.art);}
   previousCombos='';touchCombos.replaceChildren();touchCombos.hidden=true;
-  radioCaption.textContent='';
-  radioCaption.classList.toggle('on-field',mode==='drill');
-  if(mode==='drill')battlefield.append(radioCaption);
-  else by('touch-cards').after(radioCaption);
   startRoundBriefing();
 }
 for(const [button,mode,entry] of [['drill','drill','drill'],['daily','daily','daily']]){
@@ -1049,12 +1046,12 @@ let radioUntil=-Infinity, captionUntil=-Infinity, spokeThisRound=false;
 const campaignSpeakers=new Set();
 const drillSpeakers=new Set();
 let nextCampaignLine=10;
-let nextDrillLine=DRILL_CHATTER_START, drillSpeaker=null;
+let nextDrillLine=DRILL_CHATTER_START, battleSpeaker=null;
 function clearSquadRadio(){
   if(captionUntil===-Infinity)return;
   stopRadio();
   radioCaption.textContent='';
-  drillSpeaker=null;
+  battleSpeaker=null;
   missionPanel.setCaption('');
   captionUntil=-Infinity;
 }
@@ -1068,51 +1065,49 @@ function quietSquadRadio(time){
   clearSquadRadio();
   radioUntil=Math.max(radioUntil,time+4);
 }
-function squadRadio(clip,message,time){
+function squadRadio(speaker,time){
   if(time<radioUntil)return false;
-  const duration=RADIO_LINES[clip]?.[1]??0;
+  const {name}=HERO[speaker.type];
+  const duration=RADIO_LINES[name]?.[1]??0;
   radioUntil=time+Math.max(4.5,duration+.5);
   captionUntil=time+Math.max(2.5,duration+.35);
+  const message=`${name}: ${WARRIOR_LINES[name]}`;
   if(dispatch)missionPanel.setCaption(message);
-  else radioCaption.textContent=message;
-  if(audio)playRadio(clip);
+  else {
+    battleSpeaker=speaker;
+    radioCaption.textContent=message;
+    positionBattleCaption();
+  }
+  if(audio)playRadio(name);
   return true;
 }
-function teammateChatter(time,roster,rotation=0){
-  if(spokeThisRound||time<radioUntil||!roster.length)return;
-  const available=[...new Set(roster)];
-  const {name}=HERO[available[rotation%available.length]];
-  spokeThisRound=squadRadio(name,`${name}: ${WARRIOR_LINES[name]}`,time);
+function teammateChatter(time,speakers,rotation=0){
+  if(spokeThisRound||time<radioUntil||!speakers.length)return;
+  const available=[...new Map(speakers.map(hero=>[hero.type,hero])).values()];
+  spokeThisRound=squadRadio(available[rotation%available.length],time);
 }
-function campaignChatter(time,roster){
+function campaignChatter(time,speakers){
   if(time<nextCampaignLine||time<radioUntil||campaignSpeakers.size>=4)return;
-  const type=roster.find(candidate=>!campaignSpeakers.has(candidate));
-  if(type===undefined)return;
-  const {name}=HERO[type];
-  if(!squadRadio(name,`${name}: ${WARRIOR_LINES[name]}`,time))return;
-  campaignSpeakers.add(type);
+  const speaker=speakers.find(hero=>!campaignSpeakers.has(hero.type));
+  if(!speaker||!squadRadio(speaker,time))return;
+  campaignSpeakers.add(speaker.type);
   // Two short exchanges, separated by a longer break.
   nextCampaignLine=campaignSpeakers.size===2?Math.max(34,time+14):time+5;
 }
 function drillChatter(time){
   if(time<nextDrillLine||time<radioUntil||drillSpeakers.size>=3)return;
   const hero=game.heroes.find(h=>!drillSpeakers.has(h.type));
-  if(!hero)return;
-  const {name}=HERO[hero.type];
-  if(!squadRadio(name,`${name}: ${WARRIOR_LINES[name]}`,time))return;
+  if(!hero||!squadRadio(hero,time))return;
   drillSpeakers.add(hero.type);
-  drillSpeaker=hero;
   nextDrillLine=time+9;
 }
-function positionDrillCaption(){
-  if(!drillSpeaker)return;
-  if(!game.heroes.includes(drillSpeaker)){clearSquadRadio();return;}
-  const {x,y,lift,type}=drillSpeaker;
-  const half=radioCaption.offsetWidth/2, width=canvas.offsetWidth;
-  const left=canvas.offsetLeft+Math.max(half+4,Math.min(width-half-4,x*width/W));
-  const above=(y-lift*185-HERO[type].height)*canvas.offsetHeight/H;
-  radioCaption.style.left=`${left}px`;
-  radioCaption.style.top=`${canvas.offsetTop+Math.max(4,above-radioCaption.offsetHeight-5)}px`;
+function positionBattleCaption(){
+  if(!battleSpeaker)return;
+  if(!game.heroes.includes(battleSpeaker)){clearSquadRadio();return;}
+  const {x,y,lift,type}=battleSpeaker;
+  const bounds={left:canvas.offsetLeft,top:canvas.offsetTop,width:canvas.offsetWidth};
+  const above=y-lift*185-HERO[type].height;
+  placeSpeechBubble(radioCaption,bounds,bounds.left+x*bounds.width/W,bounds.top+above*canvas.offsetHeight/H);
 }
 function battleChatter(){
   if(spokeThisRound||!game.heroes.length||game.endAt!==null||callout||!by('prof-game').hidden)return;
@@ -1123,9 +1118,8 @@ function battleChatter(){
   const dangerLine=campaign||drill?GATE+COL:GRID+COL;
   if(game.enemies.some(v=>v.dead===undefined&&v.x<dangerLine))return;
   if(drill){drillChatter(time);return;}
-  const deployed=game.heroes.map(h=>h.type);
-  if(campaign)campaignChatter(time,[...deployed,...game.lvl.roster]);
-  else teammateChatter(time,deployed,Number(game.date.slice(-2)));
+  if(campaign)campaignChatter(time,game.heroes);
+  else teammateChatter(time,game.heroes,Number(game.date.slice(-2)));
 }
 function burst(x,y,n,colors,speed=420,size=5,life=.7,gravity=900){
   for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=speed*(.35+Math.random()*.65);
@@ -1689,9 +1683,9 @@ function drawField(attract,season){
 }
 const compact=matchMedia('(max-width: 650px)');
 const radioCaption=document.createElement('p');
-radioCaption.className='radio-caption';
+radioCaption.className='speech-bubble';
 radioCaption.setAttribute('role','status');
-by('touch-cards').after(radioCaption);
+battlefield.append(radioCaption);
 const touchHints=document.createElement('div'), touchAlert=document.createElement('p'), touchCombos=document.createElement('div');
 touchAlert.className='touch-tactic';
 touchAlert.setAttribute('role','status');
@@ -1891,7 +1885,7 @@ function frameLoop(now){
       sfx('go');
     }
     battleChatter();
-    positionDrillCaption();
+    positionBattleCaption();
     if(game.mode==='drill'){
       const second=Math.ceil(-game.t);
       if(game.t<0&&said.countdown!==second){said.countdown=second;sfx('countdown',{second});}
