@@ -1,3 +1,4 @@
+import {placeSpeechBubble} from './speech-bubble.mjs';
 import {boardSize, missionSeconds} from './missions.mjs';
 
 const vectors = {ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1]};
@@ -17,7 +18,7 @@ export function createMissionPanel(frame, onExit) {
       <strong id="dispatch-clock" class="dh-clock"></strong>
       <div class="dh-buttons"><button type="button" data-hint aria-label="Mission instructions" aria-expanded="false">?</button><button type="button" data-exit aria-label="Leave mission">✕</button></div>
     </header>
-    <div class="dispatch-brief"><p class="dispatch-goal"></p><p class="mission-radio" role="status"></p><p class="operation-help" aria-live="polite" hidden></p></div>
+    <div class="dispatch-brief"><p class="dispatch-goal"></p><p class="operation-help" aria-live="polite" hidden></p></div>
     <div class="operation-field">
       <p class="operation-cue"></p>
       <div class="operation-grid" role="group" aria-label="Mission board">
@@ -28,7 +29,7 @@ export function createMissionPanel(frame, onExit) {
     <div class="operation-footer">
       <p class="operation-message" role="status"></p><div class="operation-actions"></div>
     </div>
-  </div>`;
+  </div><p class="speech-bubble" role="status"></p>`;
   frame.append(panel);
   const find = selector=>panel.querySelector(selector);
   const board = find('.operation-grid');
@@ -36,11 +37,26 @@ export function createMissionPanel(frame, onExit) {
   const flight = find('.flight-actor');
   const goal = find('.dispatch-goal'), cue = find('.operation-cue'), message = find('.operation-message');
   const clock = find('#dispatch-clock'), count = find('#dispatch-count'), bar = find('#dispatch-bar');
-  const hint = find('[data-hint]'), instructions = find('.operation-help'), actions = find('.operation-actions'), caption = find('.mission-radio');
+  const hint = find('[data-hint]'), instructions = find('.operation-help'), actions = find('.operation-actions'), caption = find('.speech-bubble');
   let run;
 
   function setText(element, text) {
     if (element.textContent !== text) element.textContent = text;
+  }
+
+  function speakerSprite() {
+    if(run?.id==='hall')return tiles[run.position].querySelector('img');
+    if(run?.id==='sprint')return flight.querySelector(run.flying?'img:last-child':'img:first-of-type');
+    return null;
+  }
+
+  function positionCaption() {
+    if(!caption.textContent)return;
+    const sprite=speakerSprite();
+    if(!sprite)return;
+    const anchor=sprite.getBoundingClientRect(), area=panel.getBoundingClientRect();
+    placeSpeechBubble(caption,{left:0,top:0,width:panel.clientWidth},
+      anchor.left+anchor.width/2-area.left,anchor.top-area.top);
   }
 
   function open(mission) {
@@ -122,6 +138,7 @@ export function createMissionPanel(frame, onExit) {
       setText(control, wait>0 && (action==='flight'||action==='decoy') ? `${label} · ${wait}s` : label);
       control.disabled = !run.canAct(action);
     }
+    positionCaption();
   }
 
   function toggleHint() {
@@ -164,5 +181,6 @@ export function createMissionPanel(frame, onExit) {
   });
 
   return {open,update,toggleHint,focus:()=>panel.focus({preventScroll:true}),
-    setCaption:text=>setText(caption,text),close:()=>{panel.hidden=true;}};
+    hasSpeaker:()=>Boolean(speakerSprite()),
+    setCaption:text=>{setText(caption,text);positionCaption();},close:()=>{panel.hidden=true;}};
 }
