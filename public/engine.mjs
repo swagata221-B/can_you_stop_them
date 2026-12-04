@@ -169,6 +169,7 @@ export class Defense {
     this.single=Boolean(L);
     this.roster=mode==='drill'?squadFor(date):L?L.roster:null;
     this.blocked=new Set(L?.blocked||[]);this.water=new Set(L?.water||[]);this.rafts=new Set(L?.rafts||[]);this.conveyor=new Set(L?.conveyor||[]);
+    this.raftKits=L?.raftKits??0;this.raftSelected=false;this.lastRaft=null;
     this.special=L?.special||null;this.beltT=9;this.lostHeroes=0;
     this.random=rng(seedFrom(key));
     this.twists=L?[]:mode==='classic'?[Math.floor(rng(seedFrom(key+'-twist'))()*TWISTS.length)]:twistsFor(date);
@@ -229,6 +230,28 @@ export class Defense {
     if(this.energy[this.pool(type)]<this.cost(type))return 'energy';
     return null;
   }
+  selectRaft() {
+    if (this.status !== 'play' || this.raftKits <= 0) return false;
+    this.selected = null;
+    this.raftSelected = true;
+    this.notice('Nila selected · tap an open water tile');
+    return true;
+  }
+  canRaft(lane,col) {
+    const key = lane * 9 + col;
+    return col >= 0 && col < COLS && this.water.has(lane) && !this.blocked.has(key) && !this.rafts.has(key);
+  }
+  placeRaft(lane,col) {
+    if (!this.raftSelected || this.status !== 'play' || this.raftKits <= 0) return false;
+    if (!this.canRaft(lane,col)) {this.notice('Choose open water for Nila’s raft');return false;}
+    this.rafts.add(lane * 9 + col);
+    this.raftKits--;
+    this.raftSelected = false;
+    this.lastRaft = {lane,col,until:this.t+1};
+    this.notice('Raft ready · pick a warrior and deploy on it');
+    this.ev('deploy',{type:0,x:center(col),y:foot(lane)});
+    return true;
+  }
   select(type) {
     if(this.status!=='play')return false;
     const block=this.cardBlock(type);
@@ -236,7 +259,7 @@ export class Defense {
       this.notice(block==='squad'?(this.lvl?'Not unlocked yet':'Not in today’s squad'):block==='locked'?'Unlocks in Level 2':`Need ${this.cost(type)} ${this.pool(type)?'cyan':'purple'} energy`);
       return false;
     }
-    this.sell=false; this.selected=type; return true;
+    this.raftSelected=false; this.sell=false; this.selected=type; return true;
   }
   place(lane,col) {
     const type=this.selected;
@@ -472,7 +495,7 @@ export class Defense {
   click(x,y,orbRadius=36) {
     if(this.status!=='play')return;
     const lane=Math.floor((y-ROAD)/ROW), col=Math.floor((x-GRID)/COL);
-    const placed=this.selected!==null&&this.place(lane,col);
+    const placed=this.raftSelected?this.placeRaft(lane,col):this.selected!==null&&this.place(lane,col);
     if(this.t<0)return;
     const o=this.orbs.find(o=>!o.collect&&(!o.rise||this.t-o.born>=.18)&&Math.hypot(o.x-x,o.y-y)<orbRadius);
     if(o)this.collect(o);
@@ -673,7 +696,7 @@ export class Defense {
           if(h.flyCd<=0&&!this.flyHint){
             this.flyHint=true;
             if(this.mode==='drill')this.notice('Wing icon ready · tap it to fly');
-            else this.status='flight';
+            else if(!this.lvl?.timedMission)this.status='flight';
           }
         }
       }

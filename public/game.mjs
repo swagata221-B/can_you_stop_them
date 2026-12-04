@@ -77,7 +77,7 @@ function revealTwist(){
 import { sfx, setSfx, unlockSfx, playVictoryClaps, stopVictoryClaps, setAmbience, setAmbienceLevel, loadRadio, playRadio, stopRadio } from './sfx.mjs';
 import { refreshBriefing, saveDailyResult } from './daily-ui.mjs';
 const by=id=>document.getElementById(id), canvas=by('field'), ctx=canvas.getContext('2d');
-let dispatch=null, dispatchGuidePause=false, dispatchTimer=60;
+let dispatch=null, dispatchTimer=60;
 const missionPanel=createMissionPanel(by('field').parentElement,leaveDispatch);
 const url=name=>new URL('./assets/'+name,document.baseURI);
 const names=['bg1','bg2','purple','cyan'];
@@ -438,6 +438,7 @@ function show(id){
     badgeToggle.setAttribute('aria-expanded','false');
   }
   document.body.classList.toggle('battle-active',!id&&Boolean(game));
+  document.body.classList.toggle('timed-mission',!id&&Boolean(game?.lvl?.timedMission));
   document.body.classList.toggle('mission-active',id==='dispatch');
   by('touch').hidden=Boolean(id)||!game;
   by('coach').hidden=Boolean(id || !game || coached);
@@ -466,7 +467,11 @@ function buildGuide(){
   by('guide-robots').innerHTML=ROBOTS.map(([n,t])=>`<li><b>${n}</b> ${t}</li>`).join('');
 }
 function openGuide(then=null){
-  if(dispatch?.status==='play'&&by('guide').hidden){dispatchGuidePause=true;missionPanel.setPaused(true);sound();}
+  if(dispatch?.status==='play'){missionPanel.toggleHint();return;}
+  if(game?.lvl?.timedMission&&game.status==='play'){
+    raftHelp.hidden=!raftHelp.hidden;
+    return;
+  }
   if(game?.status==='play'&&by('guide').hidden){pausedForGuide=true;game.status='pause';halt('pause');sound();}
   afterGuide=then;
   by('guide-close').textContent=then?'Got it, start!':'Got it!';
@@ -557,7 +562,6 @@ setTimeout(revealTwist,450);
 by('guide-back').onclick=()=>by('guide-close').click();
 by('guide-close').onclick=()=>{
   by('guide').hidden=true;guideSeen=true;
-  if(dispatchGuidePause){dispatchGuidePause=false;missionPanel.setPaused(false);sound();}
   if(game?.status==='pause'&&pausedForGuide)by('continue').click();
   pausedForGuide=false;
   try { localStorage.setItem('mist-guide-seen','1'); } catch {}
@@ -610,7 +614,6 @@ function leaveDispatch(){
   if(profBriefing){profBriefing=false;profGame.stop();by('prof-game').classList.remove('dialog');by('prof-game').hidden=true;}
   clearSquadRadio();
   dispatch=null;
-  dispatchGuidePause=false;
   missionPanel.close();
   if(inCampaign){openCampaign(view);return;}
   show('menu');displayDate();sound();
@@ -672,7 +675,7 @@ function tickDispatch(elapsed){
   missionPanel.update();
   sound();
 }
-function launch(mode,levelIdx=null){
+function launch(mode,levelIdx=null,practice=false){
   displayDate();
   stopVictoryClaps();
   unlockSfx();resetSquadRadio();loadRadio();
@@ -683,10 +686,11 @@ function launch(mode,levelIdx=null){
   const id=L?campaignMissions[L.id]:null;
   if(missions[id]){game=null;openDispatch(id,date,levelIdx);return;}
   const options=L?{level:L,arena:ZONES[L.zone].arena}:{bonus:reddit&&community?.date===date&&community.shield&&mode!=='classic'?community.bonus:0};
-  demo=null;parts=[];decals=[];bolts=[];meteorMarks=[];game=new Defense(date,mode,options);game.levelIndex=levelIdx;
+  demo=null;parts=[];decals=[];bolts=[];meteorMarks=[];game=new Defense(date,mode,options);game.levelIndex=levelIdx;game.practice=practice;
   try{if(localStorage.getItem('mist-fly-hint')==='1')game.flyHint=true;}catch{} // the flying tip shows only once ever
   parts=[];decals=[];shake=0;slow=0;flash=0;callout=null;
   accumulator=0;shownResult=false;outcomeAt=null;dock.inert=false;
+  raftHelp.hidden=true;
   show('');canvas.focus({preventScroll:true});sound();
   previousCombos='';touchCombos.replaceChildren();touchCombos.hidden=true;
   radioCaption.textContent='';
@@ -764,6 +768,10 @@ rehearsal.className='rehearsal';
 rehearsal.setAttribute('aria-label','Practice campus missions');
 const practiceOrder=['rescue','sprint','hall','archive','restore','contain'];
 const nextPracticeId=id=>practiceOrder[practiceOrder.indexOf(id)+1];
+function launchPractice(id){
+  if(id==='rescue')launch('level',levelIndex('4-3'),true);
+  else openDispatch(id,date,null,true);
+}
 const nextOperation=document.createElement('button');
 nextOperation.id='next-operation';
 nextOperation.type='button';nextOperation.textContent='Next mission';nextOperation.hidden=true;
@@ -780,7 +788,7 @@ for(const id of practiceOrder){
   button.innerHTML=`<span class="operation-scene" aria-hidden="true"><img src="./assets/${info.art}.webp" alt="" loading="lazy" decoding="async"></span>
     <span class="operation-copy"><small>${opKinds[id]} · ${esc2(info.arena)}</small><strong>${esc2(info.name)}</strong><span>${esc2(info.goal)}</span><span class="operation-best" hidden></span></span>`;
   button.dataset.practice=id;
-  button.onclick=()=>openDispatch(id,date,null,true);
+  button.onclick=()=>launchPractice(id);
   rehearsal.append(button);
 }
 mapBoard.after(rehearsal);
@@ -799,7 +807,7 @@ function selectCampusView(view){
   if(view!=='practice')renderCampaign();
   else for(const card of rehearsal.children){
     const {id,variant}=new CampusMission(card.dataset.practice,date);
-    const best=practiceBest({id,variant,duration:60}), badge=card.querySelector('.operation-best');
+    const best=id==='rescue'?null:practiceBest({id,variant,duration:60}), badge=card.querySelector('.operation-best');
     badge.hidden=best===null;
     badge.textContent=best===null?'':`Best · ${best}s`;
   }
@@ -820,14 +828,14 @@ by('endless').onclick=()=>launch('classic');
 by('next-level').onclick=()=>{const i=(dispatch?.level??game?.levelIndex??-1)+1;if(LEVELS[i])launch('level',i);};
 by('replay').onclick=()=>{
   if(dispatch){openDispatch(dispatch.id,dispatch.date,dispatch.level,dispatch.practice);return;}
-  launch(game.mode,game.levelIndex);
+  launch(game.mode,game.levelIndex,game.practice);
 };
 by('home').onclick=by('back').onclick=()=>{
   clearTimeout(profResultTimer);
   if(dispatch){leaveDispatch();return;}
-  const wasLevel=Boolean(game?.lvl);
+  const wasLevel=Boolean(game?.lvl), wasPractice=game?.practice;
   profBriefing=false;by('prof-game').classList.remove('dialog');game=null;profGame.stop();by('prof-game').hidden=true;profResult.stop();
-  if(wasLevel){openCampaign();return;} // from a campaign level, back to the map
+  if(wasLevel){openCampaign(wasPractice?'practice':undefined);return;} // from a campaign level, back to the map
   show('menu');displayDate();sound();
 };
 by('continue').onclick=()=>{game.status='play';show('');canvas.focus({preventScroll:true});sound();};
@@ -856,14 +864,14 @@ function finishLevel(r){
   by('result-next').classList.remove('practice-best');
   const L=game.lvl,i=game.levelIndex,next=LEVELS[i+1];
   const before=loadProgress();
-  if(r.won)saveStars(L.id,r.stars);
-  by('result-date').textContent=`Level ${L.id} · ${L.name}`;
+  if(r.won&&!game.practice)saveStars(L.id,r.stars);
+  by('result-date').textContent=`${game.practice?'Practice':'Level '+L.id} · ${L.name}`;
   by('result-title').textContent=r.won?'Level cleared!':'Campus breached';
   by('result-title').className=r.won?'win':'lose';
   by('stars').innerHTML=[0,1,2].map(k=>`<span class="${k<r.stars?'on':''}" style="animation-delay:${.25+k*.22}s">★</span>`).join('');
   by('numbers').textContent=`${r.drones}/5 drones saved · ${r.defenderKills} robots destroyed · ${r.lost} student${r.lost===1?'':'s'} lost`;
   const mission=by('mission-result');mission.hidden=false;
-  const newZone=r.won&&next&&next.zone!==L.zone&&!(before[L.id]>0);
+  const newZone=!game.practice&&r.won&&next&&next.zone!==L.zone&&!(before[L.id]>0);
   const nz=next?ZONES[next.zone]:null;
   mission.textContent=!r.won?(r.reason||'They broke through.')
     :!next?'You beat the campaign! The campus is safe.'
@@ -872,12 +880,12 @@ function finishLevel(r){
   for(const id of ['share','comment','discuss','board','share-text'])by(id).hidden=true;
   showJoin();
   by('copy-status').textContent='';by('result-next').textContent='';
-  by('next-level').hidden=!(r.won&&next);by('replay').textContent=r.won?'Replay':'Try again';by('home').textContent='Campaign map';
+  by('next-level').hidden=!(r.won&&next&&!game.practice);by('replay').textContent=r.won?'Replay':'Try again';by('home').textContent=game.practice?'Practice missions':'Campaign map';
   if(r.won)sfx('win');
   clearTimeout(profHide);profGame.stop();by('prof-game').hidden=true;
   const [rl,rm]=L.id==='5-3'?finaleLine(r.won):resultLine({won:r.won,stars:r.stars,drill:false,tip:TIPS[Math.floor(Math.random()*TIPS.length)]});
   if(!profQuiet)profResultTimer=setTimeout(()=>profResult.say(rl,rm),900);
-  showNewBadges(awardBadges({...r,mode:'level'},{level:L.id,stars:totalStars(loadProgress())}));
+  showNewBadges(game.practice?[]:awardBadges({...r,mode:'level'},{level:L.id,stars:totalStars(loadProgress())}));
   show('result');sound();
 }
 function finish(){
@@ -1393,6 +1401,11 @@ function drawZoneTiles(ms){
     ctx.fillStyle='#7a5432';ctx.fillRect(x+10,y+18+bob,COL-20,ROW-34);
     ctx.fillStyle='#9a6d42';for(let i=0;i<4;i++)ctx.fillRect(x+12,y+22+bob+i*((ROW-42)/4),COL-24,(ROW-42)/4-4);
     ctx.strokeStyle='#4a321c';ctx.lineWidth=3;ctx.strokeRect(x+10,y+18+bob,COL-20,ROW-34);
+    if(game.lvl.raftKits){
+      ctx.fillStyle='#49b4c5';ctx.fillRect(x+9,y+17+bob,8,ROW-33);ctx.fillRect(x+COL-17,y+17+bob,8,ROW-33);
+      if(game.lastRaft?.lane===lane&&game.lastRaft.col===col&&game.lastRaft.until>ms)
+        text('NILA · RAFT READY',x+COL/2,y+ROW-20,15,'#fff9bd','center',900);
+    }
   }
   for(const k of game.blocked){
     const lane=Math.floor(k/9),col=k%9,x=GRID+col*COL+10,y=ROAD+lane*ROW+12,w=COL-20,h=ROW-24;
@@ -1489,8 +1502,20 @@ function drawField(attract,season){
   if(shake>0&&!reducedMotion.matches)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
   drawZoneTiles(ms);
   if(!attract)drawLaneLines(game);
+  if(game.lvl?.raftKits){
+    const y=foot(0)-19;
+    box(18,y-34,111,58,'#103842e8','#80d9df');
+    text('NILA',73,y-13,19,'#d1fffa','center',900);
+    text('RAFT CREW',73,y+7,12,'#9edbe8','center',700);
+  }
   drawAmbience();
   const lane=Math.floor((my-ROAD)/ROW),col=Math.floor((mx-GRID)/COL);
+  if(game.raftSelected){
+    for(let l=0;l<5;l++)for(let c=0;c<COLS;c++)if(game.canRaft(l,c)){
+      ctx.strokeStyle=l===lane&&c===col?'#fff7ab':'#87e0eeb0';ctx.lineWidth=l===lane&&c===col?5:2;
+      ctx.strokeRect(GRID+c*COL+5,ROAD+l*ROW+5,COL-10,ROW-10);
+    }
+  }
   if(game.selected!==null&&lane>=0&&lane<5&&col>=0&&col<9&&!game.heroes.some(h=>h.lane===lane&&h.col===col)){
     ctx.fillStyle=game.canBuild(lane,col)?'#91c9ec41':'#ff606055';ctx.fillRect(GRID+col*COL,ROAD+lane*ROW,COL,ROW);
     ctx.save();ctx.globalAlpha=.5;image('hero'+game.selected,center(col),foot(lane),HERO[game.selected].height);ctx.restore();
@@ -1651,6 +1676,19 @@ touchCombos.className='touch-combos';
 touchCombos.hidden=true;
 touchHints.append(touchAlert,touchCombos);
 by('touch-cards').after(touchHints);
+const raftCard=document.createElement('button'), raftHelp=document.createElement('p');
+raftCard.type='button';
+raftCard.className='raft-card';
+raftCard.hidden=true;
+raftCard.onclick=()=>{
+  if(game?.selectRaft())canvas.focus({preventScroll:true});
+  updateTouch();
+};
+by('touch-cards').append(raftCard);
+raftHelp.className='raft-help';
+raftHelp.textContent='Select Nila and tap water to build a raft. Then select a warrior and tap the raft. Swag reveals submerged Divers.';
+raftHelp.hidden=true;
+dock.append(raftHelp);
 const touchCards=HERO.map(({name},i)=>{
   const button=document.createElement('button');
   button.type='button';
@@ -1679,6 +1717,15 @@ dock.addEventListener('dragstart',event=>event.preventDefault());
 let previousTouch='', previousCombos='';
 function updateTouch(){
   if(dock.hidden||!['play','brief'].includes(game.status))return;
+  const raftMission=Boolean(game.lvl?.raftKits);
+  by('touch-pause').hidden=Boolean(game.lvl?.timedMission);
+  raftCard.hidden=!raftMission;
+  if(raftMission){
+    const label=`🛟 Nila · ${game.raftKits} rafts`;
+    if(raftCard.textContent!==label)raftCard.textContent=label;
+    raftCard.disabled=game.status!=='play'||game.raftKits===0;
+    raftCard.setAttribute('aria-pressed',String(game.raftSelected));
+  }
   const block=HERO.map((_,i)=>game.cardBlock(i));
   const friend=game.selectedFriend();
   const threats=game.drillThreats();
@@ -1701,7 +1748,8 @@ function updateTouch(){
   }
   const warning=threats.length?`${threats[0].label} · ${threats.length>1?'Lanes':'Lane'} ${threats.map(({lane})=>lane+1).join(' + ')}`:'';
   const remaining=game.drillClosing?game.drillRemaining():0;
-  const cleanup=remaining?`Clear the remaining robots · ${remaining} left`:'';
+  const cleanup=remaining?`Clear the remaining robots · ${remaining} left`:
+    game.lvl?.timedMission&&game.t>=game.duration?'Reinforcements stopped · clear the remaining robots':'';
   const hint=cleanup||warning;
   if(touchAlert.textContent!==hint)touchAlert.textContent=hint;
   touchAlert.hidden=!hint;
@@ -1753,6 +1801,8 @@ canvas.addEventListener('keydown',e=>{
     mx=center(Math.max(0,Math.min(COLS-1,col+(key==='arrowright'?1:key==='arrowleft'?-1:0))));
     my=ROAD+(Math.max(0,Math.min(4,lane+(key==='arrowdown'?1:key==='arrowup'?-1:0)))+.5)*ROW;
   }
+  else if(key==='b'&&game.lvl?.raftKits){game.selectRaft();updateTouch();}
+  else if(key==='enter'&&game.raftSelected){game.placeRaft(Math.floor((my-ROAD)/ROW),Math.floor((mx-GRID)/COL));updateTouch();}
   else if(key==='enter'&&game.selected!==null){
     game.place(Math.floor((my-ROAD)/ROW),Math.floor((mx-GRID)/COL));updateTouch();
   }
@@ -1763,7 +1813,8 @@ canvas.addEventListener('keydown',e=>{
   }
   else if(key==='escape'){
     if(game.selected!==null){game.selected=null;updateTouch();}
-    else{game.status='pause';halt('pause');sound();}
+    else if(game.raftSelected){game.raftSelected=false;updateTouch();}
+    else if(!game.lvl?.timedMission){game.status='pause';halt('pause');sound();}
   }
   else return;
   e.preventDefault();
@@ -1835,8 +1886,7 @@ function frameLoop(now){
   if(game||by('menu').hidden)render();
 }
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden&&dispatch?.status==='play')missionPanel.setPaused(true);
-  if(document.hidden&&game?.status==='play'){game.status='pause';halt('pause');}
+  if(document.hidden&&game?.status==='play'&&!game.lvl?.timedMission){game.status='pause';halt('pause');}
   if(document.hidden){setAmbience(null);stopVictoryClaps();}
   sound();
 });

@@ -29,7 +29,7 @@ Prof. Rafi explains each one in two short lines before Start.
 
 - **Osmany Hall Safe Passage:** Escort two cadets to the exit, one at a time. Read the next patrol step or use Portal’s Decoy.
 - **Twin Towers Intercept:** Select the marked relay and choose the counter for the incoming strike before it lands.
-- **Monpura Buoy Rescue:** Preview where a net will land in the shifting wind. Save four pods with six throws.
+- **Monpura Raft Defense:** Select Nila, the rescue engineer, to build floating platforms on open water. Deploy warriors on the platforms and hold off submerged Divers and Jet Drones.
 - **Library Access Codes:** Memorize each access code, then tap the same symbols in order to open three doors. Scan shows the current code again.
 - **Storm Circuit:** Take Aj through three beacons and reach the flag. Use the four arrow keys or adjacent tiles to move. Press F to fly over hazards.
 - **Breaker Core Overload:** Link two live sockets in one lane. Pulse when Breaker is between them.

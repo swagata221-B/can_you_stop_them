@@ -529,3 +529,28 @@ test('winter fog starts clear and hides robots only near the entry side', async 
   assert.equal(fogEnemyOpacity(34, 1570), 0)
   assert.equal(fogEnemyOpacity(34, 1000), 1)
 })
+
+test('Monpura allows warriors on water only after Nila places a raft', async () => {
+  const enginePath: string = '../../public/engine.mjs'
+  const campaignPath: string = '../../public/campaign.mjs'
+  const {Defense, center, ROAD, ROW} = await import(enginePath)
+  const {LEVELS} = await import(campaignPath)
+  const level = LEVELS.find((entry: {id: string}) => entry.id === '4-3')
+  const run = new Defense('2026-12-04', 'level', {level, arena: 2})
+  const y = ROAD + ROW / 2
+  const kits = run.raftKits
+
+  assert(run.select(1))
+  run.click(center(1), y)
+  assert.equal(run.heroes.length, 0)
+  assert(run.selectRaft())
+  run.click(center(1), y)
+  assert.equal(run.raftKits, kits - 1)
+  assert(run.selectRaft())
+  assert.equal(run.placeRaft(0, 1), false)
+  assert.equal(run.raftKits, kits - 1)
+  assert(run.select(1))
+  run.click(center(1), y)
+  assert.equal(run.heroes.length, 1)
+  assert.equal(run.raftSelected, false)
+})

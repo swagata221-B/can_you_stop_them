@@ -1597,3 +1597,50 @@ main:has(#daily-info:not([hidden])) .frame:has(#daily-info) { min-height: 0; }
   #campaign .map-nav { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
   #campaign .map-nav button { min-width: 0; white-space: normal; line-height: 1.15; }
 }
+
+.dispatch .operation-help {
+  margin: 3px auto 0;
+  max-width: 46ch;
+  padding: 4px 8px;
+  border: 1px solid #6a8fac;
+  border-radius: 6px;
+  background: #101d31;
+  color: #e7f4fb;
+  font-size: clamp(.72rem, 2.5vw, .91rem);
+  line-height: 1.25;
+}
+.dispatch .operation-tile[data-tone="registered"],
+.dispatch .operation-tile.input-active {
+  color: #16262a;
+  background: #a9edaa;
+  border-color: #efffd3;
+}
+.dispatch .operation-tile.input-active.input-wrong {
+  color: #fff1db;
+  background: #9e322f;
+  border-color: #ffb3a3;
+}
+.dispatch .operation-tile:disabled { opacity: 1; }
+.dispatch[data-mission="archive"] .operation-grid {
+  width: min(100%, 400px);
+  aspect-ratio: auto;
+  grid-template: repeat(2, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr));
+}
+.dispatch[data-mission="archive"] .operation-tile { min-height: 44px; }
+.dispatch[data-mission="archive"] .operation-tile:not(:nth-child(n + 11):nth-child(-n + 16)) { display: none; }
+
+.battle-active .touch-cards button.raft-card {
+  --student-color: #79ddd9;
+  font-weight: 800;
+}
+.raft-help { margin: 4px 0 0; font-size: .78rem; color: #e6faff; }
+@media (max-width: 700px) and (orientation: portrait) {
+  body.timed-mission.battle-active:not(.sideways-on) { overflow: hidden; }
+  body.timed-mission.battle-active:not(.sideways-on) main {
+    height: 100dvh;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  body.timed-mission.battle-active:not(.sideways-on) .frame { grid-template-rows: auto minmax(0, 1fr); }
+  body.timed-mission.battle-active:not(.sideways-on) .battlefield { display: grid; container-type: size; }
+  body.timed-mission.battle-active:not(.sideways-on) #field { width: min(100cqw, 177.778cqh); }
+}
