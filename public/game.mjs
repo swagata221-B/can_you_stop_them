@@ -3,7 +3,7 @@ import {placeSpeechBubble} from './speech-bubble.mjs';
 import {practiceBest, recordPractice} from './practice.mjs';
 import {BADGES, loadBadges, awardBadges} from './badges.mjs';
 import {Defense, HERO, ENEMY, STONES, stoneColor, W, H, ROAD, ROW, GATE, GRID, COL, foot, center, COLS, utcDay, TWISTS, twistIndex, twistsFor, squadFor, ARENAS, arenaIndex, SHADE, JET, DIVER, SHIELD} from './engine.mjs';
-import {CampusMission, campaignMissions, missionBriefs, missions, opKinds} from './missions.mjs';
+import {CampusMission, campaignMissions, missionBriefs, missions, missionVariant, opKinds} from './missions.mjs';
 import {createMissionPanel} from './mission-ui.mjs';
 import {RADIO_LINES, WARRIOR_LINES} from './radio-lines.mjs';
 import {ZONES, LEVELS, levelIndex, loadProgress, saveStars, isUnlocked, totalStars} from './campaign.mjs';
@@ -280,7 +280,7 @@ by('expand').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen?
 // (works even where the app locks the screen to portrait). Turn the phone to play.
 const portraitPhone=matchMedia('(pointer:coarse) and (orientation:portrait) and (max-width:700px)');
 let sideways=false;
-function setSideways(on){sideways=on;frame.classList.toggle('sideways',on);document.body.classList.toggle('sideways-on',on);by('sideways').setAttribute('aria-pressed',String(on));fitCanvas();}
+function setSideways(on){sideways=on;frame.classList.toggle('sideways',on);document.body.classList.toggle('sideways-on',on);by('sideways').setAttribute('aria-pressed',String(on));syncBattleHints();fitCanvas();}
 function syncSideways(){by('sideways').hidden=!portraitPhone.matches;if(sideways&&!portraitPhone.matches)setSideways(false);}
 by('sideways').onclick=()=>setSideways(!sideways);by('sideways-hint').onclick=()=>setSideways(true);by('sideways-exit').onclick=()=>setSideways(false);
 portraitPhone.addEventListener?.('change',syncSideways);syncSideways();
@@ -382,7 +382,7 @@ audioButton.onclick=()=>{
   else sound();
   syncAudioButton();
 };
-const warmupKey='mist-drill-warmup-v1';
+const warmupKey='mist-drill-warmup-v2';
 let warmupSeen=false, drillPowerTip=false;
 try{warmupSeen=localStorage.getItem(warmupKey)==='1';}catch{}
 let coached = false;
@@ -450,10 +450,12 @@ function show(id){
     badgeToggle.setAttribute('aria-expanded','false');
   }
   document.body.classList.toggle('battle-active',!id&&Boolean(game));
+  syncBattleHints();
   document.body.classList.toggle('timed-mission',!id&&Boolean(game?.lvl?.timedMission));
   document.body.classList.toggle('training-drill',!id&&Boolean(game?.warmup));
   warmupPanel.hidden=Boolean(id)||!game?.warmup||game.step==='defend';
   warmupSkip.hidden=Boolean(id)||!game?.warmup;
+  warmupFlight.hidden=true;
   warmupStart.hidden=Boolean(id)||!game?.warmup||game.step!=='ready';
   document.body.classList.toggle('mission-active',id==='dispatch');
   by('touch').hidden=Boolean(id)||!game;
@@ -673,13 +675,13 @@ function tickDispatch(elapsed){
   dispatch.tick(elapsed);
   for(const event of dispatch.events.splice(0)){
     if(event==='shield'||event==='power'||event==='cleared')quietSquadRadio(dispatch.time);
-    sfx(dispatchSounds[event],{type:{rescue:1,restore:3,sprint:6,archive:2,hall:4,contain:5}[dispatch.id]});
+    sfx(dispatchSounds[event],{type:dispatch.info.hero});
   }
   if(dispatch.status==='result'){finishDispatch(dispatch);return;}
   const left=Math.ceil(60-dispatch.time);
   if(dispatch.status==='play'&&left!==dispatchTimer&&left<=5&&left>0)sfx('timer',{second:left});
   const inCampaign=dispatch.level!==null;
-  const urgent=left<=(inCampaign?10:15)||(dispatch.id==='restore'&&dispatch.attackAt-dispatch.time<=3);
+  const urgent=left<=(inCampaign?10:15);
   if(dispatch.status!=='play'||urgent||dispatch.time>=captionUntil)clearSquadRadio();
   if(dispatch.status==='play'&&!urgent&&missionPanel.hasSpeaker()){
     const speakers=[{type:dispatch.info.hero}];
@@ -777,7 +779,7 @@ function renderCampaign(){
   const levels=LEVELS.filter(level=>level.zone===activeZone);
   const entries=levels.map(level=>{
     const index=levelIndex(level.id), ok=isUnlocked(index,progress), stars=progress[level.id]??0;
-    const goal=level.goal??missions[campaignMissions[level.id]]?.goal??'';
+    const goal=missions[campaignMissions[level.id]]?.goal??level.goal??'';
     const action=ok?stars?'Replay level':'Play level':`Clear ${LEVELS[index-1].id} to unlock`;
     const state=!ok?'locked':stars?'cleared':index===next?'next':'ready';
     return `<button type="button" class="lvl level-card" data-level="${index}" data-state="${state}"${ok?'':' disabled'}>
@@ -808,7 +810,7 @@ zoneDetails.addEventListener('click',event=>{
 const rehearsal=document.createElement('div');
 rehearsal.className='rehearsal';
 rehearsal.setAttribute('aria-label','Practice campus missions');
-const practiceOrder=['rescue','sprint','hall','archive','restore','contain'];
+const practiceOrder=['rescue','sprint','hall','archive','library-defense','restore','contain'];
 const nextPracticeId=id=>practiceOrder[practiceOrder.indexOf(id)+1];
 function launchPractice(id){
   if(id==='rescue')launch('level',levelIndex('4-3'),true);
@@ -848,8 +850,8 @@ function selectCampusView(view){
   mapBox.querySelector('.campaign-title').textContent=view==='practice'?'Practice missions':'Campus Siege';
   if(view!=='practice')renderCampaign();
   else for(const card of rehearsal.children){
-    const {id,variant}=new CampusMission(card.dataset.practice,date);
-    const best=id==='rescue'?null:practiceBest({id,variant,duration:60}), badge=card.querySelector('.operation-best');
+    const id=card.dataset.practice, variant=missionVariant(date);
+    const best=['rescue','archive'].includes(id)?null:practiceBest({id,variant,duration:60}), badge=card.querySelector('.operation-best');
     badge.hidden=best===null;
     badge.textContent=best===null?'':`Best · ${best}s`;
   }
@@ -1043,9 +1045,12 @@ by('share').onclick=async()=>{
   catch{const area=by('share-text');area.hidden=false;area.focus();area.select();}
 };
 const format=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+// The portrait board has taller lanes. Compensate the horizontal draw scale for sprites.
+let portraitArtScale=1;
+const portraitBoard=matchMedia('(max-width:700px) and (orientation:portrait)');
 function image(key,x,y,height){
   const im=art[key];if(!im?.naturalWidth)return;
-  const width=im.naturalWidth*height/im.naturalHeight;
+  const width=im.naturalWidth*height/im.naturalHeight*portraitArtScale;
   ctx.drawImage(im,x-width/2,y-height,width,height);
 }
 function text(value,x,y,size=19,color='#e1edff',align='left',bold=650){
@@ -1105,7 +1110,9 @@ function squadRadio(speaker,time){
   if(dispatch)missionPanel.setCaption(message);
   else {
     battleSpeaker=speaker;
-    radioCaption.textContent=message;
+    const label=document.createElement('strong');
+    label.textContent=name;
+    radioCaption.replaceChildren(label, WARRIOR_LINES[name]);
     positionBattleCaption();
   }
   if(audio&&audioActivated){
@@ -1142,9 +1149,10 @@ function positionBattleCaption(){
   if(!battleSpeaker)return;
   if(!game.heroes.includes(battleSpeaker)){clearSquadRadio();return;}
   const {x,y,lift,type}=battleSpeaker;
-  const bounds={left:canvas.offsetLeft,top:canvas.offsetTop,width:canvas.offsetWidth};
+  const boardWidth=canvas.offsetWidth;
+  const bounds={left:canvas.offsetLeft,top:canvas.offsetTop,width:boardWidth*(game.warmup?.53:1)};
   const above=y-lift*185-HERO[type].height;
-  placeSpeechBubble(radioCaption,bounds,bounds.left+x*bounds.width/W,bounds.top+above*canvas.offsetHeight/H);
+  placeSpeechBubble(radioCaption,bounds,bounds.left+x*boardWidth/W,bounds.top+above*canvas.offsetHeight/H,game.warmup?.74:undefined);
 }
 function battleChatter(){
   if(!game.heroes.length||game.endAt!==null||!by('prof-game').hidden)return;
@@ -1334,7 +1342,7 @@ const minScale=.75;
 let scale=1, maxScale=2, slowTime=0;
 function fitCanvas(){
   if(game?.warmup){
-    battlefield.style.setProperty('--warmup-board-left',canvas.offsetLeft+'px');
+    battlefield.style.setProperty('--warmup-board-bottom',`${battlefield.clientHeight-canvas.offsetTop-canvas.offsetHeight}px`);
     battlefield.style.setProperty('--warmup-board-top',`${canvas.offsetTop}px`);
     battlefield.style.setProperty('--warmup-board-right',`${battlefield.clientWidth-canvas.offsetLeft-canvas.offsetWidth}px`);
     battlefield.style.setProperty('--warmup-board-width',`${canvas.offsetWidth}px`);
@@ -1342,6 +1350,8 @@ function fitCanvas(){
   }
   const cw=canvas.clientWidth;
   if(!cw)return;
+  portraitArtScale=portraitBoard.matches&&!sideways&&game?.status!=='result'&&document.body.classList.contains('battle-active')
+    ? Math.max(1,Math.min(2.35,canvas.clientHeight/cw*W/H)) : 1;
   const want=Math.min(maxScale,Math.max(1,Math.ceil(cw*(window.devicePixelRatio||1)/W*4)/4));
   if(want!==scale||canvas.width!==Math.round(W*want)){scale=want;canvas.width=Math.round(W*want);canvas.height=Math.round(H*want);}
 }
@@ -1381,15 +1391,20 @@ function render(){
   const map=painted||(view?.mode==='drill'?null:scale>1.2&&hiRes[key].naturalWidth?hiRes[key]:art[key]);
   if(painted&&view&&CURBS[arenaArt]){
     const {naturalWidth:w,naturalHeight:h}=painted, curb=Math.round(h*CURBS[arenaArt]);
-    ctx.drawImage(painted,0,0,w,curb,0,0,W,ROAD);
+    drawPaintedBand(painted,w,0,curb,0,ROAD);
     if(arenaArt==='central-library')drawLibraryFloor();
-    else ctx.drawImage(painted,0,curb,w,h-curb,0,ROAD,W,H-ROAD);
+    else drawPaintedBand(painted,w,curb,h-curb,ROAD,H-ROAD);
   }else if(map?.naturalWidth)drawCover(map);
   const arena=view?view.arenaId:arenaIndex(date), season=seasonOf(date), clock=view?view.t:performance.now()/1000;
   sceneBack(ctx,arena,clock,season,view,map,Boolean(painted));
   if(!view){sceneFront(ctx,arena,clock,season,null,true);return;} // calm: lighter weather behind the menu
   const real=game;game=view; // the demo battle is drawn with the same code as a real game
   try{drawField(!real,season);}finally{game=real;}
+}
+// Crop each scenery band around the center when the envelope gets taller.
+function drawPaintedBand(paint,width,sourceY,sourceHeight,y,height){
+  const visibleWidth=width/Math.sqrt(portraitArtScale);
+  ctx.drawImage(paint,(width-visibleWidth)/2,sourceY,visibleWidth,sourceHeight,0,y,W,height);
 }
 // a polished floor under the lanes for indoor places, lit by the painting's own floor colour
 function drawLibraryFloor(){
@@ -1747,13 +1762,20 @@ radioCaption.className='speech-bubble';
 radioCaption.setAttribute('role','status');
 battlefield.append(radioCaption);
 const touchHints=document.createElement('div'), touchAlert=document.createElement('p'), touchCombos=document.createElement('div');
+touchHints.className='touch-hints';
 touchAlert.className='touch-tactic';
 touchAlert.setAttribute('role','status');
 touchAlert.hidden=true;
 touchCombos.className='touch-combos';
 touchCombos.hidden=true;
 touchHints.append(touchAlert,touchCombos);
-by('touch-cards').after(touchHints);
+function syncBattleHints(){
+  const inBoard=portraitBoard.matches&&!sideways&&document.body.classList.contains('battle-active');
+  if(inBoard&&touchHints.parentElement!==battlefield)battlefield.append(touchHints);
+  if(!inBoard&&touchHints.parentElement!==dock)by('touch-cards').after(touchHints);
+}
+portraitBoard.addEventListener('change',syncBattleHints);
+syncBattleHints();
 const raftCard=document.createElement('button'), raftHelp=document.createElement('p');
 raftCard.type='button';
 raftCard.className='raft-card';
@@ -1776,14 +1798,19 @@ const warmupHint=warmupPanel.querySelector('p');
 battlefield.append(warmupPanel);
 const warmupSkip=document.createElement('button');
 warmupSkip.type='button';warmupSkip.className='warmup-skip';
-warmupSkip.innerHTML='<span aria-hidden="true">››</span> Skip warm-up';warmupSkip.hidden=true;
+warmupSkip.innerHTML='Skip warm-up <span aria-hidden="true">⏭</span>';warmupSkip.hidden=true;
 warmupSkip.onclick=startRankedDrill;
-battlefield.append(warmupSkip);
 const warmupStart=document.createElement('button');
 warmupStart.type='button';warmupStart.className='warmup-start prime';
 warmupStart.textContent='Start Daily Drill';warmupStart.hidden=true;
 warmupStart.onclick=startRankedDrill;
-battlefield.append(warmupStart);
+const warmupFlight=document.createElement('button');
+warmupFlight.type='button';warmupFlight.className='prime';warmupFlight.hidden=true;
+warmupFlight.onclick=()=>{game?.confirmTarget();updateTouch();};
+const warmupActions=document.createElement('div');
+warmupActions.className='warmup-actions';
+warmupActions.append(warmupFlight,warmupStart,warmupSkip);
+battlefield.append(warmupActions);
 const replayWarmup=document.createElement('button');
 replayWarmup.type='button';replayWarmup.textContent='Replay Drill tutorial';
 replayWarmup.onclick=event=>{
@@ -1828,18 +1855,21 @@ function updateTouch(){
   by('touch-pause').hidden=Boolean(game.lvl?.timedMission||game.warmup);
   if(game.warmup){
     const text={
-      card:`Tether costs ${game.cost(1)} purple. You have ${game.energy[0]}. Pick Tether.`,
-      place:'Tap the glowing tile to deploy.',
+      card:`Pick Tether. You have ${game.energy[0]} purple, more than his ${game.cost(1)} cost.`,
+      place:'Tap the glowing tile in lane 3 to deploy Tether.',
       defend:'',
       collect:'Fahim costs 100 purple. You have 75. Tap the glowing purple orb to add 25.',
-      reinforce:'100 purple now. You can buy a card when its matching energy meets or exceeds its cost. Pick Fahim.',
-      'place-reinforcement':'Place Fahim in lane 4. Covering a second lane stops robots there too.',
-      'collect-cyan':'Cyan cards use cyan energy. Tap the cyan orb to go from 50 to 75.',
+      reinforce:'Pick Fahim. Your purple count is 100, exactly his cost. You can buy a card when you have at least its cost in the matching color.',
+      'place-reinforcement':'Tap the glowing tile in lane 4, one lane below Tether.',
+      'collect-cyan':'Tap the glowing cyan orb. It adds 25 cyan energy for cyan cards like Portal.',
       power:'75 cyan is enough for Portal. Powers charge over time. Tap glowing Fahim to fire Pulse Beam.',
       'pick-friend':'Practice refill! Pick Zub, Fahim’s Friend Combo partner.',
       'place-friend':'Place Zub beside Fahim in the same lane. Only matching friends can combo.',
       combo:'Both warriors are charged! Tap 🤝 or Thunder Beam to use their Friend Combo.',
-      ready:'You used a Power Mode and a Friend Combo. Press Start below.',
+      'fly-aj':'Aj can target other lanes from the air. Tap his wings or use Lift Off below.',
+      'fly-raks':'Raks can fly too. Tap her wings or use Lift Off.',
+      'air-power':'Use Raks’s airborne Power Mode to hit robots in up to three lanes.',
+      ready:'Power, combos and flight practiced. Start the 60-second Drill when ready.',
     }[game.step];
     if(warmupPanel.dataset.step!==game.step){
       warmupPanel.dataset.step=game.step;
@@ -1854,6 +1884,9 @@ function updateTouch(){
         );
       }
     }
+    const flightAction={'fly-aj':'Lift Off · Aj','fly-raks':'Lift Off · Raks','air-power':'Air Power · Raks'}[game.step];
+    if(flightAction&&warmupFlight.textContent!==flightAction)warmupFlight.textContent=flightAction;
+    warmupFlight.hidden=!flightAction;
     const ready=game.step==='ready';
     if(ready&&warmupStart.hidden){
       warmupStart.hidden=false;
@@ -1928,9 +1961,12 @@ function point(event){
 canvas.addEventListener('pointermove',e=>{[mx,my]=point(e);});
 canvas.addEventListener('pointerleave',()=>{mx=-1;my=-1;});
 canvas.addEventListener('pointerdown',e=>{
-  if(!game||game.status!=='play')return;
+  if(!game||game.status!=='play'||!e.isPrimary||e.button!==0)return;
+  if(e.pointerType==='touch')e.preventDefault();
   canvas.focus({preventScroll:true});[mx,my]=point(e);
-  game.click(mx,my,e.pointerType==='touch'&&compact.matches?65:36);
+  const finger=e.pointerType==='touch'&&compact.matches;
+  const orbRadius=finger?Math.min(94,Math.max(65,18*W/canvas.clientWidth)):36;
+  game.click(mx,my,orbRadius);
   updateTouch();
 });
 canvas.addEventListener('keydown',e=>{
@@ -1951,8 +1987,9 @@ canvas.addEventListener('keydown',e=>{
   }
   else if(key==='f'&&!e.repeat){
     const ready=game.heroes.filter(h=>game.canFly(h));
-    const hero=ready.find(h=>Math.abs(h.x-mx)<50&&Math.abs(h.y-60-my)<100)??ready[0];
+    const hero=game.traineeFlyer??ready.find(h=>Math.abs(h.x-mx)<50&&Math.abs(h.y-60-my)<100)??ready[0];
     if(hero)game.fly(hero);
+    updateTouch();
   }
   else if(key==='escape'){
     if(game.selected!==null){game.selected=null;updateTouch();}
@@ -2046,5 +2083,6 @@ document.addEventListener('visibilitychange',()=>{
 });
 zoneImage(placeFor(date).art);
 if (launchMode==='campaign') openCampaign();
+else if (launchMode==='drill'&&!warmupSeen) launch('drill');
 else if (launchMode) void dailyInfoReady.then(()=>launch(launchMode));
 requestAnimationFrame(frameLoop);

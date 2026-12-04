@@ -2,6 +2,10 @@ export const missionSeconds = 60;
 export const boardSize = 5;
 const cells = boardSize * boardSize;
 const wrap = (value, limit) => ((value % limit) + limit) % limit;
+export const missionVariant=(date,level=null)=>{
+  const day=Math.floor(Date.parse(date+'T00:00:00Z')/86_400_000);
+  return level===null?wrap(day+Math.floor(day/6),6):1;
+};
 const row = cell => Math.floor(cell / boardSize);
 const col = cell => cell % boardSize;
 const distance = (from, to) => Math.abs(row(from) - row(to)) + Math.abs(col(from) - col(to));
@@ -15,11 +19,11 @@ export const missions = {
     intro: 'Two cadets are stranded across the hall. Bring them out one at a time.',
   },
   restore: {
-    name: 'Twin Towers Intercept', arena: 'Twin Towers Rooftop', art: 'zone3',
-    track: 'anthem', hero: 3, target: 4, unit: 'strikes intercepted',
-    goal: 'Intercept four rooftop strikes.',
-    guide: 'Pick the marked relay before the strike lands. Reflect a Beam or Ground a Surge. Three failed interceptions end the run.',
-    intro: 'The next strike is already on radar. Read the warning and respond.',
+    name: 'Twin Towers Flight Run', arena: 'Twin Towers Rooftop', art: 'zone3',
+    track: 'anthem', hero: 7, target: 6, unit: 'cores collected',
+    goal: 'Fly through six cyan cores without hitting a robot.',
+    guide: 'Raks is already airborne. Tap a lane or use Left/Right. Collect cyan cores as they reach Raks. One collision with a red robot ends the run.',
+    intro: 'Raks, sweep the rooftop for cyan cores. Watch for red patrol drones.',
   },
   rescue: {
     name: 'Monpura Raft Defense', arena: 'Monpura Lake', art: 'zone4',
@@ -32,6 +36,13 @@ export const missions = {
     guide: 'Read the symbols from left to right. When they disappear, tap those same symbols in order. Scan shows the current code again.',
     intro: 'Three doors are locked. Memorize each access code to open its door.',
   },
+  'library-defense': {
+    name: 'Library Stairwell Defense', arena: 'MIST Central Library', art: 'central-library',
+    track: 'approach', target: 8, unit: 'robots stopped',
+    goal: 'Stop eight robots before they reach the library floor.',
+    guide: 'Tap a descending robot to throw a pulse from your point of view. Hit armored robots twice. Three robots reaching the floor ends the run.',
+    intro: 'Robots are coming down the library stairs. Aim at them and throw a pulse.',
+  },
   sprint: {
     name: 'Storm Circuit', arena: 'MIST Sports Field', art: 'mist-field',
     track: 'approach', hero: 6, target: 3, unit: 'beacons checked in',
@@ -40,22 +51,41 @@ export const missions = {
     intro: 'Get to the three beacons, then reach the flag. Fly over the storm hazards.',
   },
   contain: {
-    name: 'Breaker Core Overload', arena: 'The Secret Lab', art: 'zone5',
-    track: 'final', hero: 5, target: 3, unit: 'core hits',
-    goal: 'Hit Breaker with three linked pulses.',
-    guide: 'Select one socket on each side of the same lane. Read Breaker’s next lane and Pulse when he is between your sockets. Each hit burns out both sockets.',
-    intro: 'Breaker’s core is exposed. Set two anchors and time the pulse.',
+    name: 'Breaker Shockwave', arena: 'The Secret Lab', art: 'zone5',
+    track: 'final', target: 4, unit: 'core hits',
+    goal: 'Dodge the shockwaves, then fire at Breaker’s exposed core.',
+    guide: 'Tap a lane or use Left/Right to escape the red floor warnings. After each shockwave, tap the exposed core or press Space. Three hits from Breaker end the run.',
+    intro: 'Breaker’s shockwave exposes its core. Dodge first, then fire.',
   },
 };
 
-export const opKinds = {sprint:'Traversal', rescue:'Lane defense', hall:'Evacuation', archive:'Memory', restore:'Reaction', contain:'Timing'};
+export const opKinds = {sprint:'Traversal', rescue:'Lane defense', hall:'Evacuation', archive:'Memory', 'library-defense':'First-person defense', restore:'Flight', contain:'Boss fight'};
 export const campaignMissions = {'2-3':'hall', '3-3':'restore', '5-2':'contain'};
 export const missionBriefs = Object.fromEntries(Object.entries(missions).filter(([,info])=>info.guide).map(([id, info]) =>
   [id, [[info.intro, 'happy'], [info.guide, 'worried']]]));
 
 const symbols = [['★','Star'],['◆','Diamond'],['▲','Triangle'],['●','Circle'],['☾','Moon'],['✚','Cross']];
-const codeSeeds = [[0,3,1,4,2],[2,5,1,3,0],[4,1,5,0,2]];
-const path = [2,3,1,4,0,2];
+const lastAccessCodesKey = 'mist-last-access-codes';
+let lastAccessCodes;
+function newAccessCodes() {
+  let previous=lastAccessCodes;
+  try{previous=JSON.parse(localStorage.getItem(lastAccessCodesKey))??previous;}catch{}
+  const codes=[3,4,5].map((length,index)=>{
+    const pool=symbols.map((_,i)=>i), code=[];
+    while(code.length<length)code.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
+    if(code.join(',')===previous?.[index]?.join(','))code.push(code.shift());
+    return code;
+  });
+  lastAccessCodes=codes;
+  try{localStorage.setItem(lastAccessCodesKey,JSON.stringify(codes));}catch{}
+  return codes;
+}
+
+export const actionMissions=new Set(['library-defense','restore','contain']);
+const flightRows=[
+  [1,3],[2,0],[3,1],[4,2],[2,3],[1,4],[0,2],[3,0],[2,4],[1,0],
+];
+const stairLanes=[1,2,0,1,0,2,2,1,0,2,1,0,1,2,0];
 
 const tile = (symbol, label, tone = '', actor = '') => ({symbol,label,tone,actor});
 
@@ -65,8 +95,7 @@ export class CampusMission {
     this.date = date;
     this.level = level;
     this.info = missions[id];
-    const day = Math.floor(Date.parse(date + 'T00:00:00Z') / 86_400_000);
-    this.variant = level === null ? wrap(day + Math.floor(day / 6), 6) : 1;
+    this.variant = missionVariant(date,level);
     this.time = 0;
     this.progress = 0;
     this.status = 'ready';
@@ -83,14 +112,16 @@ export class CampusMission {
     this.flood = new Set((this.variant % 2 ? [6,8,11,13,16,18,22] : [1,3,6,8,12,16,18]));
     this.beacons = new Set((this.variant % 2 ? [0,12,24] : [5,17,23]));
     this.finishTile = 4;
-    this.attackAt = 6;
-    this.selected = null;
+    if (actionMissions.has(id)) {
+      this.lane = 2;
+      this.incoming = [];
+      this.nextAt = id==='contain'?4:1.1;
+      this.shot = 0;
+    }
+    if(id==='archive')this.codes=newAccessCodes();
     this.scans = 2;
     this.codeIndex = 0;
     this.revealUntil = 5;
-    this.anchors = [null,null];
-    this.lastPulse = -1;
-    this.burnedSockets = new Set();
   }
 
   start() {
@@ -101,13 +132,79 @@ export class CampusMission {
   }
 
   get flying() { return this.time < this.effectUntil; }
-  get strikeCell() { return [6,8,12,16,18][(this.variant + this.turn * 3) % 5]; }
-  get strike() { return (this.turn + this.variant) % 2 ? 'Surge' : 'Beam'; }
-  get code() { return codeSeeds[this.progress % 3].slice(0, this.progress + 3).map(n=>wrap(n + this.variant, symbols.length)); }
+  get code() { return this.codes[Math.min(this.progress,this.codes.length-1)]; }
   get patrol() { return [10 + (this.turn + this.variant + 2) % 5, 15 + (this.turn * 2 + this.variant + 1) % 5]; }
-  get phase() { return Math.floor(this.time / 2.7); }
-  get bossLane() { return path[(this.phase + this.variant) % path.length]; }
-  get nextBossLane() { return path[(this.phase + this.variant + 1) % path.length]; }
+  get warningLanes() {
+    const primary=(this.variant+this.turn*2)%5;
+    return this.turn%3===0?[primary,(primary+1)%5]:[primary,(primary+2)%5,(primary+3)%5];
+  }
+  get coreOpen() { return this.openUntil>this.time && !this.coreHit; }
+  get warning() { return this.time>=this.nextAt-1.65; }
+
+  aim(lane) {
+    if(this.status==='play'&&Number.isInteger(lane)&&lane>=0&&lane<boardSize)this.lane=lane;
+  }
+
+  shoot(id) {
+    if(this.status!=='play'||this.time<this.cooldown)return;
+    if(this.id==='contain'){
+      if(!this.coreOpen)return;
+      this.coreHit=true;
+      this.shot++;
+      this.events.push('power');
+      this.advance('Core hit. Watch for the next wave.');
+    }
+    if(this.id==='library-defense'){
+      const target=this.incoming.find(enemy=>enemy.id===id);
+      if(!target)return;
+      this.cooldown=this.time+.24;
+      this.shot++;
+      this.events.push('power');
+      target.hp--;
+      if(target.hp===0){
+        this.incoming=this.incoming.filter(enemy=>enemy!==target);
+        this.advance('Robot stopped.');
+      }else this.message='Armor cracked. Hit it again.';
+    }
+  }
+
+  tickAction() {
+    if(this.id==='contain'){
+      if(this.time<this.nextAt)return;
+      if(this.warningLanes.includes(this.lane))this.miss('Shockwave hit. Move out of the red lanes.');
+      this.turn++;
+      this.nextAt+=4.6;
+      this.openUntil=this.time+1.55;
+      this.coreHit=false;
+      return;
+    }
+    const flying=this.id==='restore';
+    while(this.time>=this.nextAt){
+      const id=this.turn++;
+      const born=this.nextAt;
+      if(flying){
+        const [core,robot]=flightRows[(id+this.variant)%flightRows.length];
+        this.incoming.push({id:id*2,lane:core,born,arrival:born+2.7,core:true},
+          {id:id*2+1,lane:robot,born,arrival:born+2.7,core:false});
+      }else{
+        const hp=id%4===3?2:1;
+        this.incoming.push({id,lane:stairLanes[(id+this.variant)%stairLanes.length],
+          born,arrival:born+3.5,hp,armored:hp===2});
+      }
+      this.nextAt+=flying?2.3:Math.max(1.25,2.1-this.turn*.07);
+    }
+    const arriving=this.incoming.filter(object=>object.arrival<=this.time);
+    if(!arriving.length)return;
+    this.incoming=this.incoming.filter(object=>object.arrival>this.time);
+    if(flying){
+      const caught=arriving.find(object=>object.lane===this.lane);
+      if(caught?.core)this.advance('Cyan core collected.');
+      else if(caught){this.message='Raks collided with a patrol robot.';this.events.push('shield');this.finish(false);}
+    }else for(const enemy of arriving){
+      this.miss('A robot reached the floor.');
+      if(this.status!=='play')break;
+    }
+  }
   get lightning() {
     const safe = [2,7,9,14,15,19,21];
     return safe[Math.floor(this.time / 3.2 + this.variant) % safe.length];
@@ -121,15 +218,7 @@ export class CampusMission {
   choose(cell) {
     if (this.status !== 'play' || !Number.isInteger(cell) || cell < 0 || cell >= cells) return;
     if (this.id === 'hall' || this.id === 'sprint') { this.walk(cell); return; }
-    if (this.id === 'restore' && [6,8,12,16,18].includes(cell)) {
-      this.selected = cell;
-      this.events.push('place');
-    }
     if (this.id === 'archive') this.enterSymbol(cell);
-    if (this.id === 'contain' && [0,4].includes(col(cell)) && !this.burnedSockets.has(cell)) {
-      this.anchors[col(cell) === 0 ? 0 : 1] = cell;
-      this.events.push('place');
-    }
   }
 
   walk(cell) {
@@ -191,19 +280,17 @@ export class CampusMission {
   }
 
   actions() {
-    if (this.id === 'restore') return [['reflect','Reflect'],['ground','Ground']];
     if (this.id === 'hall') return [['decoy','Decoy']];
     if (this.id === 'sprint') return [['flight','Lift Off · F']];
     if (this.id === 'archive') return [['scan','Scan · ' + this.scans]];
-    if (this.id === 'contain') return [['pulse','Pulse']];
+    if (this.id === 'contain') return [['core','Fire power']];
     return [];
   }
 
   canAct(action) {
     if (this.status !== 'play') return false;
     if (action === 'scan') return this.scans > 0 && this.time >= this.revealUntil;
-    if (action === 'reflect' || action === 'ground') return this.selected !== null;
-    if (action === 'pulse') return this.anchors.every(anchor=>anchor !== null) && this.phase !== this.lastPulse;
+    if (action === 'core') return this.coreOpen;
     return this.time >= this.cooldown;
   }
 
@@ -219,26 +306,7 @@ export class CampusMission {
       this.codeIndex = 0;
       this.revealUntil = this.time + 4;
       this.events.push('power');
-    } else if (action === 'pulse') {
-      this.lastPulse = this.phase;
-      if (this.anchors.every(anchor=>row(anchor) === this.bossLane)) {
-        for (const anchor of this.anchors) this.burnedSockets.add(anchor);
-        this.anchors = [null,null];
-        this.advance('Core hit. Link a fresh pair of sockets.');
-      } else this.miss('Pulse missed. Line up with Breaker’s current lane.');
-    } else {
-      const correct = this.selected === this.strikeCell &&
-        (this.strike === 'Beam' ? action === 'reflect' : action === 'ground');
-      this.nextStrike();
-      if (correct) this.advance('Strike intercepted.');
-      else this.miss('Strike got through. Check the relay and strike type.');
-    }
-  }
-
-  nextStrike() {
-    this.turn++;
-    this.attackAt = this.time + 5;
-    this.selected = null;
+    } else if (action === 'core') this.shoot();
   }
 
   advance(message) {
@@ -258,22 +326,20 @@ export class CampusMission {
   tick(seconds) {
     if (this.status !== 'play') return;
     this.time = Math.min(missionSeconds, this.time + seconds);
-    if (this.id === 'restore' && this.time >= this.attackAt) {
-      this.nextStrike();
-      this.miss('Strike landed. React before the countdown reaches zero.');
-    }
+    if(actionMissions.has(this.id))this.tickAction();
     if (this.status === 'play' && this.time >= missionSeconds) this.finish(false);
   }
 
   cue() {
     switch(this.id) {
       case 'hall': return this.flying ? 'Decoy active' : this.carrying ? 'Escort your cadet to the exit' : 'Find a cadet · red shows the next patrol step';
-      case 'restore': return this.strike + ' incoming · ' + Math.max(1,Math.ceil(this.attackAt - this.time)) + 's';
+      case 'restore': return 'Catch cyan cores · avoid red robots';
+      case 'library-defense': return `${this.mistakes}/3 robots breached · tap to fire`;
       case 'archive': return this.time < this.revealUntil
         ? 'Memorize: ' + this.code.map(i=>symbols[i][0]).join('  →  ')
         : 'Tap the symbols in order · ' + this.codeIndex + '/' + this.code.length;
       case 'sprint': return this.flying ? 'Airborne' : this.progress >= this.info.target ? 'Reach the flag' : 'Find the beacons · F flies over hazards';
-      case 'contain': return 'Breaker in lane ' + (this.bossLane + 1) + ' · Next: ' + (this.nextBossLane + 1);
+      case 'contain': return this.coreOpen?'Core exposed · fire!':this.warning?'Shockwave incoming · reach a safe lane':`Shielded · damage ${this.mistakes}/3`;
     }
   }
 
@@ -284,10 +350,6 @@ export class CampusMission {
         if (cell === this.exit) return tile('⇥','Exit','goal');
         if (this.cadets.has(cell)) return tile('◆','Cadet','goal');
         if (!this.flying && this.patrol.includes(cell)) return tile('◉','Next patrol step','danger');
-        break;
-      case 'restore':
-        if (cell === this.strikeCell) return tile(this.strike==='Beam'?'⚡':'◉','Incoming ' + this.strike,this.selected===cell?'chosen':'danger');
-        if ([6,8,12,16,18].includes(cell)) return tile('◇','Relay',this.selected===cell?'chosen':'');
         break;
       case 'archive': {
         const symbol=symbols[cell-10];
@@ -301,12 +363,7 @@ export class CampusMission {
         if (cell === this.lightning) return tile('⚡','Lightning','danger');
         if (this.flood.has(cell)) return tile('≈','Flooded','water');
         break;
-      case 'contain':
-        if (col(cell) === 2 && row(cell) === this.bossLane) return tile('◉','Breaker','danger','foe6');
-        if (col(cell) === 2 && row(cell) === this.nextBossLane) return tile('↓','Breaker next lane','forecast');
-        if ([0,4].includes(col(cell)) && !this.burnedSockets.has(cell))
-          return tile('◇','Pulse socket',this.anchors.includes(cell)?'chosen':'symbol');
-        break;
+
     }
     return tile('·','Empty tile');
   }

@@ -662,6 +662,20 @@ test('first Drill practice follows the guided steps without advancing the daily 
     assert.equal(pair.ready, true)
     practice.confirmTarget()
     assert.equal(practice.lastDuo, 'Thunder Beam')
+    assert.equal(practice.step, 'fly-aj')
+    const aj = practice.traineeFlyer
+    practice.confirmTarget()
+    assert(aj.flyT > 0)
+    assert.equal(practice.step, 'fly-raks')
+    const raks = practice.traineeFlyer
+    practice.confirmTarget()
+    assert(raks.flyT > 0)
+    assert.equal(practice.step, 'air-power')
+    const enemies: {lane: number; dead?: number}[] = practice.enemies
+    const flightTargets = enemies.filter(enemy => enemy.dead === undefined)
+    assert.equal(new Set(flightTargets.map(enemy => enemy.lane)).size, 3)
+    practice.confirmTarget()
+    assert(flightTargets.every(enemy => enemy.dead !== undefined))
     assert.equal(practice.step, 'ready')
 
     const ranked = new Defense(date, 'drill')
@@ -670,4 +684,68 @@ test('first Drill practice follows the guided steps without advancing the daily 
     assert.deepEqual(ranked.heroes, [])
     assert.equal(ranked.score, 0)
   }
+})
+
+test('library access codes change on replay at the same location and date', async () => {
+  const path: string = '../../public/missions.mjs'
+  const {CampusMission} = await import(path)
+  const first = new CampusMission('archive', '2026-12-04')
+  const second = new CampusMission('archive', '2026-12-04')
+  first.codes.forEach((code: number[], i: number) =>
+    assert.notDeepEqual(code, second.codes[i]),
+  )
+  second.start()
+  for (const code of second.codes) {
+    second.time = second.revealUntil
+    for (const symbol of code) second.choose(10 + symbol)
+  }
+  assert.equal(second.result.won, true)
+})
+
+test('the action missions support wins, collisions, armor and boss damage', async () => {
+  const path: string = '../../public/missions.mjs'
+  const {CampusMission} = await import(path)
+  const play = (id: string) => {
+    const mission = new CampusMission(id, '2026-12-04')
+    mission.start()
+    return mission
+  }
+  const flying = play('restore')
+  while (flying.status === 'play') {
+    flying.tick(0.1)
+    const next = flying.incoming[0]
+    if (next) flying.aim(next.lane)
+  }
+  assert.equal(flying.result.won, true)
+  const crash = play('restore')
+  crash.tick(1.2)
+  crash.aim(crash.incoming[1].lane)
+  crash.tick(2.7)
+  assert.equal(crash.result.won, false)
+  const shooting = play('library-defense')
+  let doubleHit = false
+  while (shooting.status === 'play') {
+    shooting.tick(0.25)
+    const robot = shooting.incoming[0]
+    if (!robot) continue
+    const hp = robot.hp
+    shooting.shoot(robot.id)
+    if (hp > 1) {
+      assert.equal(robot.hp, 1)
+      doubleHit = true
+    }
+  }
+  assert(doubleHit)
+  assert.equal(shooting.result.won, true)
+  const boss = play('contain')
+  boss.shoot()
+  assert.equal(boss.progress, 0)
+  for (let i = 0; i < boss.info.target; i++) {
+    boss.aim([0, 1, 2, 3, 4].find(lane => !boss.warningLanes.includes(lane)))
+    boss.tick(boss.nextAt - boss.time)
+    boss.shoot()
+    boss.shoot()
+    assert.equal(boss.progress, i + 1)
+  }
+  assert.equal(boss.result.won, true)
 })
