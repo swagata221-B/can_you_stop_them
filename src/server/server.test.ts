@@ -691,9 +691,9 @@ test('library access codes change on replay at the same location and date', asyn
   const {CampusMission} = await import(path)
   const first = new CampusMission('archive', '2026-12-04')
   const second = new CampusMission('archive', '2026-12-04')
-  first.codes.forEach((code: number[], i: number) =>
-    assert.notDeepEqual(code, second.codes[i]),
-  )
+  first.codes.forEach((code: number[], i: number) => {
+    assert.notDeepEqual(code, second.codes[i])
+  })
   second.start()
   for (const code of second.codes) {
     second.time = second.revealUntil
