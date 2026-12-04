@@ -438,6 +438,7 @@ function selectResultView(view){
   for(const button of resultButtons)button.setAttribute('aria-pressed',String(button.dataset.view===view));
 }
 function show(id){
+  if(cardDrag)endCardDrag(false);
   if(id)clearSquadRadio();
   if(id==='menu'||id==='campaign')stopVictoryClaps();
   if(sideways&&['menu','result','campaign'].includes(id))setSideways(false);
@@ -895,7 +896,7 @@ function coach(){
   const instruction=portraitPhone.matches&&!sideways
     ?game.selected!==null?'Tap an empty tile.':game.energy[0]>=75?'Pick a warrior.':'Collect purple orbs.'
     :game.selected!==null?'Tap an empty square to place your hero.':
-    game.energy[0]>=75?'Tap a hero card at the top (one that is not grey).':'Tap the purple energy cores. Each one gives you energy.';
+    game.energy[0]>=75?'Choose an available warrior card.':'Tap the purple energy cores. Each one gives you energy.';
   if(note.textContent!==instruction)note.textContent=instruction;
 }
 function halt(kind){
@@ -1609,9 +1610,18 @@ function drawField(attract,season){
       ctx.strokeRect(GRID+c*COL+5,ROAD+l*ROW+5,COL-10,ROW-10);
     }
   }
-  if(game.selected!==null&&lane>=0&&lane<5&&col>=0&&col<9&&!game.heroes.some(h=>h.lane===lane&&h.col===col)){
-    ctx.fillStyle=game.canBuild(lane,col)?'#91c9ec41':'#ff606055';ctx.fillRect(GRID+col*COL,ROAD+lane*ROW,COL,ROW);
-    ctx.save();ctx.globalAlpha=.5;image('hero'+game.selected,center(col),foot(lane),HERO[game.selected].height);ctx.restore();
+  if(game.selected!==null&&lane>=0&&lane<5&&col>=0&&col<COLS){
+    const legal=validDeployment(game,lane,col);
+    if(cardDrag?.moved){
+      const x=GRID+col*COL+4,y=ROAD+lane*ROW+4;
+      box(x,y,COL-8,ROW-8,legal?'#3ca79583':'#b2303b80',legal?'#c4ffe8':'#ffadad');
+      text(legal?'↓':'×',center(col),y+22,25,legal?'#dcfff4':'#ffddd6','center',900);
+    }else if(!game.heroes.some(h=>h.lane===lane&&h.col===col)){
+      ctx.fillStyle=legal?'#91c9ec41':'#ff606055';ctx.fillRect(GRID+col*COL,ROAD+lane*ROW,COL,ROW);
+    }
+    if(legal){
+      ctx.save();ctx.globalAlpha=cardDrag?.moved?.74:.5;image('hero'+game.selected,center(col),foot(lane),HERO[game.selected].height);ctx.restore();
+    }
   }
   for(const v of game.enemies){
     const visibility=game.arenaId===4?fogEnemyOpacity(ms,v.x):1;
@@ -1823,6 +1833,38 @@ replayWarmup.onclick=event=>{
   launch('drill');
 };
 by('guide-back').after(replayWarmup);
+let cardDrag=null;
+function validDeployment(view,lane,col){
+  return lane>=0&&lane<5&&col>=0&&col<COLS&&view.canBuild(lane,col)
+    &&!view.heroes.some(hero=>hero.lane===lane&&hero.col===col)
+    &&(!view.warmup||(view.placing&&lane===view.lane&&col===view.column));
+}
+function trackCardDrag(event){
+  if(!cardDrag||event.pointerId!==cardDrag.id)return;
+  const drag=cardDrag;
+  if(!drag.moved&&Math.hypot(event.clientX-drag.x,event.clientY-drag.y)<9)return;
+  drag.moved=true;
+  const r=canvas.getBoundingClientRect();
+  if(event.clientX<r.left||event.clientX>=r.right||event.clientY<r.top||event.clientY>=r.bottom){
+    mx=my=-1;
+    return;
+  }
+  // Lift the preview above the finger, tapering the offset at the bottom edge.
+  const lift=Math.min(30,(r.bottom-event.clientY)*.42);
+  mx=(event.clientX-r.left)*W/r.width;
+  my=(event.clientY-r.top-lift)*H/r.height;
+}
+function endCardDrag(drop,event){
+  if(!cardDrag||(event&&event.pointerId!==cardDrag.id))return;
+  const {button,id,run,type,moved}=cardDrag;
+  if(drop&&moved)trackCardDrag(event);
+  const lane=Math.floor((my-ROAD)/ROW),col=Math.floor((mx-GRID)/COL);
+  cardDrag=null;
+  if(button.hasPointerCapture(id))button.releasePointerCapture(id);
+  if(drop&&moved&&game===run&&game.selected===type&&validDeployment(game,lane,col))game.place(lane,col);
+  if(moved)mx=my=-1;
+  if(drop&&game===run)updateTouch();
+}
 const touchCards=HERO.map(({name},i)=>{
   const button=document.createElement('button');
   button.type='button';
@@ -1841,8 +1883,14 @@ const touchCards=HERO.map(({name},i)=>{
     if(!event.isPrimary||event.button!==0)return;
     event.preventDefault();
     activate();
+    if(!portraitBoard.matches||sideways||game?.status!=='play'||game.selected!==i)return;
+    cardDrag={id:event.pointerId,x:event.clientX,y:event.clientY,button,run:game,type:i,moved:false};
+    button.setPointerCapture(event.pointerId);
   };
-  button.onclick=activate; // Also supports keyboard and assistive activation.
+  button.onpointermove=trackCardDrag;
+  button.onpointerup=event=>endCardDrag(true,event);
+  button.onpointercancel=button.onlostpointercapture=event=>endCardDrag(false,event);
+  button.onclick=event=>{if(event.detail===0)activate();}; // Keyboard and assistive activation.
   by('touch-cards').append(button);
   return button;
 });
@@ -1856,7 +1904,7 @@ function updateTouch(){
   if(game.warmup){
     const text={
       card:`Pick Tether. You have ${game.energy[0]} purple, more than his ${game.cost(1)} cost.`,
-      place:'Tap the glowing tile in lane 3 to deploy Tether.',
+      place:portraitBoard.matches&&!sideways?'Tap the glowing tile in lane 3, or drag Tether onto it.':'Tap the glowing tile in lane 3 to deploy Tether.',
       defend:'',
       collect:'Fahim costs 100 purple. You have 75. Tap the glowing purple orb to add 25.',
       reinforce:'Pick Fahim. Your purple count is 100, exactly his cost. You can buy a card when you have at least its cost in the matching color.',
