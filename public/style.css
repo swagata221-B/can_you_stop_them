@@ -1758,38 +1758,48 @@ main:has(#daily-info:not([hidden])) .frame:has(#daily-info) { min-height: 0; }
 /* The professor stands in front of the field while the controls stay interactive. */
 .drill-warmup {
   position: absolute;
-  inset-inline-start: 50%;
-  top: 43%;
-  translate: -50% -50%;
-  z-index: 6;
+  inset-inline-end: calc(var(--warmup-board-right, 0px) + 10px);
+  top: calc(var(--warmup-board-top, 0px) + var(--warmup-board-height, 200px) * .3);
+  translate: 0 -50%;
+  z-index: 4;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: clamp(6px,1.4vw,16px);
-  width: min(480px, calc(100% - 16px));
+  width: min(355px, calc(var(--warmup-board-width, 300px) * .48));
   pointer-events: none;
 }
-.drill-warmup .prof-avatar { width: clamp(73px, 12vw, 153px); }
+.drill-warmup .prof-avatar { width: clamp(47px, 10vw, 118px); }
 .drill-warmup .prof-avatar svg { display: block; width: 100%; }
 .drill-warmup .warmup-dialogue {
   min-width: 0;
   max-width: 300px;
   margin: 0;
   padding: 7px 11px;
-  font-size: clamp(.78rem, 1.6vw, 1.05rem);
+  font-size: clamp(.68rem, 1.55vw, 1rem);
 }
 .warmup-dialogue strong { display: block; color: #523c89; font-size: .8em; }
 .warmup-dialogue p { margin: 2px 0 0; line-height: 1.24; }
 .battle-active .warmup-skip {
-  display: block;
-  margin: 0 auto 5px;
-  min-height: 34px;
-  padding: 3px 11px;
-  border-color: #bba879;
+  position: absolute;
+  inset-inline-start: calc(var(--warmup-board-left, 0px) + 9px);
+  top: calc(var(--warmup-board-top, 0px) + 7px);
+  z-index: 9;
+  min-height: 38px;
+  padding: 4px 11px;
+  border: 1px solid #93dcd4;
+  border-radius: 22px;
+  background: linear-gradient(125deg,#1d495c,#173047);
+  color: #f0fffd;
+  box-shadow: 0 3px 9px #081626a6;
   font-size: .75rem;
+  font-weight: 800;
 }
-@media (max-height: 460px) {
-  .drill-warmup .prof-avatar { width: 70px; }
+.warmup-skip span { color: #b0fff0; margin-inline-end: 3px; }
+.battle-active .warmup-skip:hover { background: #245773; border-color: #d1fff3; }
+@media (max-height: 460px), (max-width: 520px) {
+  .drill-warmup .prof-avatar { width: 47px; }
+  .drill-warmup .warmup-dialogue { padding: 4px 6px; }
 }
 .battle-active .touch-cards .training-card {
   border-color: #ffdd83;
@@ -1805,5 +1815,13 @@ main:has(#daily-info:not([hidden])) .frame:has(#daily-info) { min-height: 0; }
 }
 
 .warmup-start { position: absolute; left: 50%; bottom: 9px; translate: -50% 0; z-index: 6; white-space: nowrap; min-height: 40px; }
-.speech-bubble { z-index: 5; border-color: #d6d2a3; background: #121e2df7; }
-.speech-bubble::after { border-color: #d6d2a3; background: #121e2d; }
+.speech-bubble {
+  z-index: 7;
+  border: 2px solid #253450;
+  border-radius: 15px;
+  background: #fff9e8;
+  color: #18273d;
+  line-height: 1.24;
+  text-wrap: balance;
+}
+.speech-bubble::after { border-color: #253450; background: #fff9e8; }

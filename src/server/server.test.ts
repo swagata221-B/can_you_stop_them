@@ -629,14 +629,26 @@ test('first Drill practice follows the guided steps without advancing the daily 
     }
     assert.equal(practice.step, 'collect')
     assert.equal(practice.orbs.length, 1)
+    assert.equal(practice.energy[0], 75)
+    assert.equal(practice.cardBlock(0), 'energy')
     assert.equal(practice.stage, 0)
     practice.confirmTarget()
     assert.equal(practice.step, 'reinforce')
-    assert(practice.select(practice.trainingType))
-    assert.equal(practice.place(practice.lane, practice.column), false)
+    assert.equal(practice.energy[0], practice.cost(0))
+    assert(practice.select(0))
+    assert.equal(
+      practice.place(practice.heroes[0].lane, practice.column),
+      false,
+    )
+    practice.confirmTarget()
+    assert.equal(practice.step, 'collect-cyan')
+    assert.equal(practice.heroes.length, 2)
+    assert.notEqual(practice.heroes[0].lane, practice.heroes[1].lane)
+    assert.equal(practice.trainingOrb.type, 1)
+    assert.equal(practice.cardBlock(4), 'energy')
     practice.confirmTarget()
     assert.equal(practice.step, 'ready')
-    assert.equal(practice.heroes.length, 2)
+    assert.equal(practice.energy[1], practice.cost(4))
 
     const ranked = new Defense(date, 'drill')
     assert.equal(ranked.duration, 60)

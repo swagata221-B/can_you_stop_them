@@ -711,7 +711,9 @@ function launch(mode,levelIdx=null,practice=false,startRanked=false){
   parts=[];decals=[];shake=0;slow=0;flash=0;callout=null;
   accumulator=0;shownResult=false;outcomeAt=null;dock.inert=false;
   raftHelp.hidden=true;
-  show('');canvas.focus({preventScroll:true});sound();
+  show('');
+  if(training)fitCanvas();
+  canvas.focus({preventScroll:true});sound();
   if(game.endless){zoneImage(game.endlessSite.art);zoneImage(game.nextEndlessSite.art);}
   previousCombos='';touchCombos.replaceChildren();touchCombos.hidden=true;
   if(training||startRanked)updateTouch();
@@ -1324,6 +1326,13 @@ function drawBolts(){
 const minScale=.75;
 let scale=1, maxScale=2, slowTime=0;
 function fitCanvas(){
+  if(game?.warmup){
+    battlefield.style.setProperty('--warmup-board-left',canvas.offsetLeft+'px');
+    battlefield.style.setProperty('--warmup-board-top',`${canvas.offsetTop}px`);
+    battlefield.style.setProperty('--warmup-board-right',`${battlefield.clientWidth-canvas.offsetLeft-canvas.offsetWidth}px`);
+    battlefield.style.setProperty('--warmup-board-width',`${canvas.offsetWidth}px`);
+    battlefield.style.setProperty('--warmup-board-height',`${canvas.offsetHeight}px`);
+  }
   const cw=canvas.clientWidth;
   if(!cw)return;
   const want=Math.min(maxScale,Math.max(1,Math.ceil(cw*(window.devicePixelRatio||1)/W*4)/4));
@@ -1562,9 +1571,9 @@ function drawField(attract,season){
   drawAmbience();
   const lane=Math.floor((my-ROAD)/ROW),col=Math.floor((mx-GRID)/COL);
   if(game.warmup&&game.placing){
-    box(GRID+game.targetColumn*COL+3,ROAD+game.lane*ROW+3,COL-6,ROW-6,'#ffe68544','#fff09c');
+    box(GRID+game.column*COL+3,ROAD+game.lane*ROW+3,COL-6,ROW-6,'#ffe68544','#fff09c');
   }
-  if(game.warmup&&game.step==='collect'){
+  if(game.warmup&&game.collecting){
     const {x,y}=game.trainingOrb;
     glow(x,y,'#ffe084a5',67);
     ctx.save();
@@ -1760,9 +1769,9 @@ const warmupHint=warmupPanel.querySelector('p');
 battlefield.append(warmupPanel);
 const warmupSkip=document.createElement('button');
 warmupSkip.type='button';warmupSkip.className='warmup-skip';
-warmupSkip.textContent='Skip warm-up';warmupSkip.hidden=true;
+warmupSkip.innerHTML='<span aria-hidden="true">››</span> Skip warm-up';warmupSkip.hidden=true;
 warmupSkip.onclick=startRankedDrill;
-by('touch-cards').before(warmupSkip);
+battlefield.append(warmupSkip);
 const warmupStart=document.createElement('button');
 warmupStart.type='button';warmupStart.className='warmup-start prime';
 warmupStart.textContent='Start Daily Drill';warmupStart.hidden=true;
@@ -1812,13 +1821,14 @@ function updateTouch(){
   by('touch-pause').hidden=Boolean(game.lvl?.timedMission||game.warmup);
   if(game.warmup){
     const text={
-      card:`Pick ${HERO[game.trainingType].name} to cover the middle lane.`,
+      card:`Tether costs ${game.cost(1)} purple. You have ${game.energy[0]}. Pick Tether.`,
       place:'Tap the glowing tile to deploy.',
       defend:'',
-      collect:'Tap the glowing purple orb to collect energy.',
-      reinforce:`Nice! Pick ${HERO[game.trainingType].name} to add another warrior.`,
-      'place-reinforcement':'Tap the next glowing tile to place your second warrior.',
-      ready:'Good work! Press Start below to begin the 60-second Drill.',
+      collect:'Fahim costs 100 purple. You have 75. Tap the glowing purple orb to add 25.',
+      reinforce:'100 purple now. You can buy a card when its matching energy meets or exceeds its cost. Pick Fahim.',
+      'place-reinforcement':'Place Fahim in lane 4. Covering a second lane stops robots there too.',
+      'collect-cyan':'Cyan cards use cyan energy. Tap the cyan orb to go from 50 to 75.',
+      ready:'You have 75 cyan. That’s enough for Portal, who costs 75 cyan. Press Start below.',
     }[game.step];
     if(warmupPanel.dataset.step!==game.step){
       warmupPanel.dataset.step=game.step;
