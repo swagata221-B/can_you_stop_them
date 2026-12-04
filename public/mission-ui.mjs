@@ -10,6 +10,7 @@ const icon = (text, label) => `<span aria-hidden="true">${text}</span><span clas
 export function createMissionPanel(frame, onExit) {
   const panel = document.createElement('section');
   panel.id = 'dispatch';
+  panel.tabIndex = -1;
   panel.className = 'overlay dispatch';
   panel.setAttribute('aria-labelledby', 'dispatch-title');
   panel.hidden = true;
@@ -30,6 +31,7 @@ export function createMissionPanel(frame, onExit) {
       <div class="dispatch-actions">
         <button type="button" class="prime" data-start>GO ▶</button>
         <button type="button" class="power-btn" data-power><img data-power-img alt=""><span data-power-label></span><i class="power-cd" aria-hidden="true"></i></button>
+        <button type="button" data-undo hidden>Undo</button>
         <button type="button" class="seal-btn" data-seal>🔒 Seal</button>
       </div>
     </div></div>`;
@@ -38,6 +40,8 @@ export function createMissionPanel(frame, onExit) {
   const start = find('[data-start]'), power = find('[data-power]'), seal = find('[data-seal]'), pause = find('[data-pause]');
   const powerLabel = find('[data-power-label]'), powerImg = find('[data-power-img]');
   const board = find('.dispatch-board'), caption = find('.mission-radio');
+  const foot = find('.dispatch-foot');
+  const undo = find('[data-undo]');
   let run;
 
   const laneRows = render => lanes.map(lane => `<div class="dispatch-lane" data-lane="${lane}"><span class="dispatch-lane-number">${lane + 1}</span>${render(lane)}</div>`).join('');
@@ -51,12 +55,14 @@ export function createMissionPanel(frame, onExit) {
     find('#dispatch-title').textContent = info.name;
     find('#dispatch-goal').textContent = '🎯 ' + info.goal;
     powerImg.src = `./assets/hero${info.hero}.webp`;
+    if (id === 'rescue') board.before(foot);
+    else board.after(foot);
     if (id === 'rescue') {
-      board.innerHTML = laneRows(lane => `<span class="dispatch-track"></span><span class="mission-marker diver" ${lane === run.fastLane ? '' : 'hidden'}>${sprite('foe9')}<small>Diver</small></span>${button(lane === run.fastLane ? '⚡ Fast' : 'Send', 'route', lane)}`);
-      board.insertAdjacentHTML('beforeend', '<span class="mission-marker mission-drone" hidden><span aria-hidden="true">🛸</span><small>Drone</small></span>');
+      board.innerHTML = laneRows(lane => `<span class="dispatch-track"></span>${button('Launch', 'route', lane)}`);
+      board.insertAdjacentHTML('beforeend', `<span class="mission-marker diver">${sprite('foe9')}<small>Diver</small></span><span class="mission-marker mission-drone" hidden><span aria-hidden="true">🛸</span><small>Drone</small></span>`);
     } else if (id === 'restore') {
       board.innerHTML = '<div class="dispatch-network-labels"><span>🔋 Batteries</span><span>Lights 💡</span></div>' +
-        laneRows(lane => `<span class="dispatch-socket">${run.feeders.includes(lane) ? button(icon('🔋', 'Battery ' + (lane + 1)), 'feeder', lane) : ''}</span><span class="dispatch-link"></span><span class="dispatch-socket">${run.beacons.includes(lane) ? button(icon('💡', 'Light ' + (lane + 1)), 'beacon', lane) : ''}</span>`);
+        laneRows(lane => `<span class="dispatch-socket">${button(icon('🔋', 'Battery ' + (lane + 1)), 'feeder', lane)}</span><span class="dispatch-link"></span><span class="dispatch-socket">${run.beacons.includes(lane) ? button(icon('💡', 'Light ' + (lane + 1)), 'beacon', lane) : ''}</span>`);
     } else if (id === 'sprint') {
       board.innerHTML = `<div class="sprint-brief" data-sprint-cue></div>
         <div class="sprint-field">${laneRows(lane => `<span class="dispatch-track"></span><button type="button" class="lane-tap" data-sprint-lane="${lane}" aria-label="Lane ${lane + 1}"></button>`)}</div>
@@ -76,7 +82,8 @@ export function createMissionPanel(frame, onExit) {
       board.innerHTML = '<div class="hall-brief"><strong data-checkpoint></strong><span data-alerts></span></div>' +
         laneRows(lane => `<span class="dispatch-track"></span><span class="hall-position" aria-hidden="true"></span>${button('Go', 'hall-lane', lane)}`);
     } else {
-      board.innerHTML = laneRows(lane => `<span class="dispatch-track"></span>${lane === run.bay ? '<span class="dispatch-bay">BAY</span>' : ''}`);
+      board.innerHTML = '<div class="hall-brief"><strong data-breaker-route></strong></div>' +
+        laneRows(lane => `<span class="dispatch-track"></span>${lane === run.bay ? '<span class="dispatch-bay">BAY</span>' : ''}`);
       board.insertAdjacentHTML('beforeend', `<span class="mission-marker mission-breaker">${sprite('foe6')}<small>Breaker</small></span><div class="dispatch-switches">
         ${[0, 1, 2].map(i => button('Switch ' + (i + 1), 'switch', i)).join('')}</div>`);
     }
@@ -99,7 +106,8 @@ export function createMissionPanel(frame, onExit) {
     find('#dispatch-bar').style.width = (run.progress / run.info.target * 100).toFixed(1) + '%';
     const message = find('#dispatch-message');
     const warning = run.id === 'restore' && run.attackAt - run.time <= 3
-      ? `⚠ Jet Drone coming for light ${run.attackLane + 1}! Shield now!` : run.message;
+      ? `⚠ Jet Drone coming for light ${run.attackLane + 1}! Shield now!`
+      : run.id === 'restore' && run.connections.size === 3 ? `Testing circuit · ${Math.max(1,Math.ceil(3-run.fullPower))}s` : run.message;
     const status = playing ? warning : ready ? '' : 'Paused';
     if (message.textContent !== status) message.textContent = status;
     start.hidden = !ready;
@@ -114,20 +122,37 @@ export function createMissionPanel(frame, onExit) {
     power.classList.toggle('active', run.time < run.effectUntil);
     seal.hidden = run.id !== 'contain';
     seal.disabled = !playing || !run.sealed;
+    undo.hidden = run.id !== 'archive';
+    undo.disabled = !playing || !run.lastRelay;
 
     if (run.id === 'rescue') {
       const diver = find('.diver'), drone = find('.mission-drone');
-      diver.classList.toggle('threat', run.diverUp && run.time >= run.effectUntil);
+      diver.classList.toggle('threat', run.activeDiver);
       const diverText = diver.querySelector('small');
       const label = run.time < run.effectUntil ? 'Netted!' : run.diverUp ? 'Diver up!' : 'Diving…';
-      diver.classList.toggle('under', !run.diverUp || run.time < run.effectUntil);
+      diver.classList.toggle('under', !run.activeDiver);
       if (diverText.textContent !== label) diverText.textContent = label;
+      position(diver, 50, run.diverLane);
       drone.hidden = !run.drone;
+      drone.classList.toggle('held', Boolean(run.drone?.blocked));
       if (run.drone) position(drone, run.drone.x, run.drone.lane);
-      for (const control of board.querySelectorAll('[data-route]')) control.disabled = !playing || Boolean(run.drone);
+      for (const control of board.querySelectorAll('[data-route]')) {
+        const lane = +control.dataset.route;
+        const current = run.drone?.lane;
+        const fast = lane === run.fastLane, danger = lane === run.diverLane && run.activeDiver;
+        const row = control.closest('.dispatch-lane');
+        row.classList.toggle('rescue-current', fast);
+        row.classList.toggle('rescue-patrol', danger);
+        control.disabled = !run.canRoute(lane);
+        const label = current === undefined ? fast ? '⚡ Fast' : 'Launch'
+          : current === lane ? 'Crossing' : Math.abs(current - lane) === 1 ? `Steer ${lane < current ? '↑' : '↓'}` : '—';
+        if (control.textContent !== label) control.textContent = label;
+        control.setAttribute('aria-label', `${label}, lane ${lane + 1}${danger ? ', Diver patrol' : fast ? ', fast current' : ''}`);
+      }
     } else if (run.id === 'restore') {
       const used = new Set(run.connections.values());
       for (const control of board.querySelectorAll('[data-feeder]')) {
+        control.hidden = !run.feeders.includes(+control.dataset.feeder);
         control.disabled = !playing;
         control.classList.toggle('linked', used.has(+control.dataset.feeder));
         control.setAttribute('aria-pressed', String(run.feeder === +control.dataset.feeder));
@@ -144,13 +169,14 @@ export function createMissionPanel(frame, onExit) {
       const next = run.sprint.preview(run.time);
       const airborne = run.time < run.effectUntil;
       const cue = find('[data-sprint-cue]');
-      const cueText = !next ? 'No more crates.' : next.visible ? `📦 Crate in lane ${next.crate+1}!` : '📦 Next crate coming…';
+      const cueText = !next ? 'No more crates.' : `${next.high?'High drop':'Crate'} · Lane ${next.crate+1} · ${Math.max(1,Math.ceil(next.left))}s${next.high?' · F to fly':''}`;
       if(cue.textContent !== cueText)cue.textContent = cueText;
       const aj = find('.sprint-runner');
       position(aj,24,run.sprint.lane);
       aj.classList.toggle('airborne',airborne);
       const crate = find('.sprint-crate'), sweeper = find('.sprint-bot');
       crate.hidden = sweeper.hidden = !next?.visible;
+      crate.classList.toggle('high-drop', Boolean(next?.high));
       if(next?.visible){
         position(crate, next.x, next.crate);
         position(sweeper, Math.min(98,next.x+11),next.sweeper);
@@ -197,7 +223,7 @@ export function createMissionPanel(frame, onExit) {
         const reachable = run.hallChoices.includes(lane) && Math.abs(lane - run.hallLane) <= 1;
         const pending = run.hallMove?.lane === lane;
         const danger = threats.includes(lane);
-        const label = pending ? 'Moving…' : !reachable ? '—' : danger ? '👁 Go' : 'Go ▶';
+        const label = pending ? 'Moving…' : !reachable ? '—' : danger ? '👁 Watched' : 'Safe ▶';
         control.setAttribute('aria-label', 'Lane ' + (lane + 1) + ' · ' + (pending ? 'Moving' : !reachable ? 'No exit' : danger ? 'Watched' : 'Clear'));
         control.disabled = !playing || !reachable || Boolean(run.hallMove);
         control.classList.toggle('threat', reachable && danger);
@@ -211,6 +237,11 @@ export function createMissionPanel(frame, onExit) {
       }
     } else {
       position(find('.mission-breaker'), run.breakerX, run.breakerLane);
+      const route=find('[data-breaker-route]');
+      const routeText=run.inBay?'In the bay · Hex, then Seal'
+        :run.switchStep<3?`Next switch → Lane ${run.breakerNextLane+1} · Bay in lane ${run.bay+1}`
+        :`Lane ${run.breakerLane+1} · Bay in lane ${run.bay+1}`;
+      if(route.textContent!==routeText)route.textContent=routeText;
       for (const control of board.querySelectorAll('[data-switch]')) {
         const i = +control.dataset.switch;
         const label = `Switch ${i + 1} ${glyph(run.switches[i])}`;
@@ -241,6 +272,7 @@ export function createMissionPanel(frame, onExit) {
     if ('start' in data) run.start();
     if ('pause' in data) setPaused(run.status === 'play');
     if ('power' in data) run.power();
+    if ('undo' in data) run.undoRelay();
     if ('seal' in data) { run.seal(); return; }
     if ('route' in data) run.route(+data.route);
     if ('feeder' in data) run.selectFeeder(+data.feeder);
@@ -254,14 +286,24 @@ export function createMissionPanel(frame, onExit) {
   });
   panel.addEventListener('keydown', event => {
     if (panel.hidden || !run || run.status === 'ready') return;
+    if (run.id === 'contain' && run.status === 'play' && ['ArrowUp','ArrowDown','ArrowRight'].includes(event.key)) {
+      event.preventDefault();
+      if (!event.repeat) run.steer(run.switchStep,event.key==='ArrowUp'?-1:event.key==='ArrowDown'?1:0);
+      update();
+      return;
+    }
+    if (run.status === 'play' && ['ArrowUp','ArrowDown'].includes(event.key) &&
+      (run.id === 'sprint' || run.id === 'rescue' || run.id === 'hall')) {
+      event.preventDefault();
+      const step = event.key === 'ArrowUp' ? -1 : 1;
+      if (run.id === 'sprint') run.sprintLane(run.sprint.lane + step);
+      if (run.id === 'rescue' && run.drone && !event.repeat) run.route(run.drone.lane + step);
+      if (run.id === 'hall' && !event.repeat) run.hallAdvance(run.hallLane + step);
+      update();
+      return;
+    }
     if (run.id === 'sprint' && run.status === 'play') {
-      if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
-        event.preventDefault();
-        run.sprintLane(run.sprint.lane + (event.key === 'ArrowUp' ? -1 : 1));
-        update();
-        return;
-      }
-      if (event.code === 'Space' && !event.target.closest('button:not([data-sprint-lane])')) {
+      if (event.code === 'KeyF' || (event.code === 'Space' && !event.target.closest('button:not([data-sprint-lane])'))) {
         event.preventDefault();
         if (!event.repeat) run.power();
         update();
@@ -274,5 +316,6 @@ export function createMissionPanel(frame, onExit) {
     pause.focus();
   });
 
-  return { open, update, setPaused, setCaption: text => { caption.textContent = text; }, close: () => { panel.hidden = true; } };
+  return { open, update, setPaused, focus: () => panel.focus({preventScroll:true}),
+    setCaption: text => { caption.textContent = text; }, close: () => { panel.hidden = true; } };
 }

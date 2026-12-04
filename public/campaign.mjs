@@ -78,7 +78,7 @@ export const LEVELS = [
     conveyor: [0],
     spawns: [[0, 3, 8, 5], [2, 12, 12, 8]], waves: [{ at: 20, size: 5 }],
     goal: 'Beat Breaker. Use Aj, Raks, or a lane drone to finish him.',
-    intro: [['The robots didn’t escape. I sent them.', 'evil'], ['Meet Breaker. Aj, Raks, or a lane drone can finish him.', 'evil']] },
+    intro: [['Breaker is heading for campus. I’ll guide you from here.', 'worried'], ['Keep Aj, Raks, or a lane drone ready for the final hit.', 'happy']] },
 ];
 
 export const levelIndex = id => LEVELS.findIndex(l => l.id === id);

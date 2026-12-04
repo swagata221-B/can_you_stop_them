@@ -410,6 +410,7 @@ function show(id){
     badgeToggle.setAttribute('aria-expanded','false');
   }
   document.body.classList.toggle('battle-active',!id&&Boolean(game));
+  document.body.classList.toggle('mission-active',id==='dispatch');
   by('touch').hidden=Boolean(id)||!game;
   by('coach').hidden=Boolean(id || !game || coached);
   nextOperation.hidden=!(id==='result'&&dispatch?.practice&&dispatch.result?.won&&nextPracticeId(dispatch.id));
@@ -494,7 +495,7 @@ function endBriefing(){
   profBriefing=false;profGame.stop();by('prof-step').textContent='';
   const root=by('prof-game');root.classList.remove('dialog');root.hidden=true;
   if(game?.status==='brief'){game.status='play';updateTouch();canvas.focus({preventScroll:true});sound();}
-  if(dispatch?.status==='ready'){dispatch.start();missionPanel.update();sound();}
+  if(dispatch?.status==='ready'){dispatch.start();missionPanel.update();missionPanel.focus();sound();}
   if(game?.lvl)callOut(`LEVEL ${game.lvl.id}`,`📍 ${ZONES[game.lvl.zone].name} · ${game.lvl.goal}`,'#9fdcff',3);
   profNext=performance.now()+5000;
 }
@@ -518,7 +519,7 @@ function profLine(line,mood,urgent=false){
 }
 const duoSeen=()=>{try{return localStorage.getItem('mist-duo-used')==='1';}catch{return false;}};
 function profSay(kind,urgent=false){
-  const line=eventLine(kind,game?.lvl?.id==='5-3');
+  const line=eventLine(kind);
   if(line)profLine(line[0],line[1],urgent);
 }
 
@@ -716,7 +717,8 @@ rehearsalTitle.textContent='Practice a mission';
 const levelsTitle=document.createElement('h3');
 levelsTitle.className='operation-title';
 levelsTitle.textContent='Campaign levels';
-by('zones').before(rehearsalTitle,rehearsal,levelsTitle);
+by('zones').before(levelsTitle);
+by('zones').after(rehearsalTitle,rehearsal);
 function openCampaign(){
   profGame.stop();by('prof-game').hidden=true;game=null;renderCampaign();
   for(const card of rehearsal.children){
@@ -1576,25 +1578,29 @@ const touchCards=HERO.map(({name},i)=>{
   portrait.src=url('hero'+i+'.webp');portrait.alt='';portrait.draggable=false;portrait.decoding='async';
   button.append(portrait,label);
   const activate=()=>{
-    if(!game||game.selected===i)return;
-    game.select(i);updateTouch();
+    if(!game)return;
+    if(game.selected===i||game.select(i))canvas.focus({preventScroll:true});
+    updateTouch();
   };
   // Respond at first contact, even if the browser never delivers a click after release.
-  button.onpointerdown=event=>{if(event.isPrimary&&event.button===0)activate();};
+  button.onpointerdown=event=>{
+    if(!event.isPrimary||event.button!==0)return;
+    event.preventDefault();
+    activate();
+  };
   button.onclick=activate; // Also supports keyboard and assistive activation.
   by('touch-cards').append(button);
   return button;
 });
 by('touch-pause').onclick=()=>{if(game?.status==='play'){game.status='pause';halt('pause');sound();}};
-by('touch-rally').onclick=()=>game?.useRally();
-by('touch-sell').onclick=()=>{game.sell=!game.sell;game.selected=null;};
+dock.addEventListener('dragstart',event=>event.preventDefault());
 let previousTouch='', previousCombos='';
 function updateTouch(){
   if(dock.hidden||!['play','brief'].includes(game.status))return;
   const block=HERO.map((_,i)=>game.cardBlock(i));
   const friend=game.selectedFriend();
   const threats=game.drillThreats();
-  const readyPairs=game.sell?[]:game.duoPairs().filter(pair=>pair.ready);
+  const readyPairs=game.duoPairs().filter(pair=>pair.ready);
   const comboKey=readyPairs.map(({duo,a,b})=>`${duo.name}:${a.lane}:${a.col}:${b.col}`).join('|');
   if(comboKey!==previousCombos){
     previousCombos=comboKey;
@@ -1603,7 +1609,7 @@ function updateTouch(){
       button.type='button';
       button.textContent=`🤝 ${duo.name} · Lane ${a.lane+1}`;
       button.onclick=()=>{
-        if(!game||game.sell)return;
+        if(!game)return;
         const current=game.duoPairs().find(pair=>pair.a===a&&pair.b===b);
         if(current)game.duoPower(current);
       };
@@ -1612,17 +1618,16 @@ function updateTouch(){
     touchCombos.hidden=!readyPairs.length;
   }
   const warning=threats.length?`${threats[0].label} · ${threats.length>1?'Lanes':'Lane'} ${threats.map(({lane})=>lane+1).join(' + ')}`:'';
-  const pairing=friend?`🤝 Pair with ${HERO[friend.type].name} for ${friend.combo.name}.`:'';
   const remaining=game.drillClosing?game.drillRemaining():0;
   const cleanup=remaining?`Clear the remaining robots · ${remaining} left`:'';
-  const hint=[cleanup,warning,pairing].filter(Boolean).join(' · ');
+  const hint=cleanup||warning;
   if(touchAlert.textContent!==hint)touchAlert.textContent=hint;
   touchAlert.hidden=!hint;
   const time=Number.isFinite(game.duration)?format(Math.max(0,Math.ceil(game.duration-Math.max(0,game.t)))):'boss';
   const stage=game.mode==='drill'?Math.max(1,game.stage):game.lvl?.id??game.level;
   const drones=game.drones.filter(d=>d.available).length;
   const points=game.mode==='drill'?game.defenderKills:game.score;
-  const key=JSON.stringify([game.mode,game.status,stage,drones,points,game.energy,game.sell,game.rally>=1,game.selected,friend?.type,block,time]);
+  const key=JSON.stringify([game.mode,game.status,stage,drones,points,game.energy,game.selected,friend?.type,block,time]);
   if(key===previousTouch)return;
   previousTouch=key;
   dock.style.setProperty('--battle-art',`url("${url(artFor(game)+'.webp')}")`);
@@ -1631,8 +1636,6 @@ function updateTouch(){
   by('cyan-counter').classList.toggle('inactive',game.single||(game.mode!=='drill'&&game.level===1));
   by('cyan-counter').title=game.single?'Purple powers the whole squad in this mode':'Cyan energy';
   by('touch-stats').textContent=`${time} · ${game.mode==='drill'?'Wave':'Level'} ${stage}${game.mode==='drill'?'/3':''} · Drones ${drones}/5 · ${points} ${game.mode==='drill'?'KOs':'pts'}`;
-  by('touch-rally').disabled=game.rally<1;
-  by('touch-sell').setAttribute('aria-pressed',String(game.sell));
   touchCards.forEach((button,i)=>{
     const {name}=HERO[i];
     button.disabled=game.status!=='play';
@@ -1640,7 +1643,8 @@ function updateTouch(){
     button.setAttribute('aria-pressed',String(game.selected===i&&!block[i]&&!button.disabled));
     button.hidden=block[i]==='squad';
     button.classList.toggle('friend-card',friend?.type===i);
-    button.lastElementChild.textContent=`${friend?.type===i?'🤝 ':''}${name} · ${game.mode==='drill'?(game.pool(i)?'🔹 ':'🟣 '):''}${block[i]==='locked'?'Lv 2':block[i]==='squad'?'Off duty':game.cost(i)}`;
+    const label=`${name} · ${game.mode==='drill'?(game.pool(i)?'🔹 ':'🟣 '):''}${block[i]==='locked'?'Lv 2':game.cost(i)}`;
+    if(button.lastElementChild.textContent!==label)button.lastElementChild.textContent=label;
   });
 }
 
@@ -1661,9 +1665,20 @@ canvas.addEventListener('keydown',e=>{
   if(!game||game.status!=='play')return;
   const key=e.key.toLowerCase();
   if(/^[1-8]$/.test(key)){if(game.select(Number(key)-1))updateTouch();}
-  else if(key==='a')game.useRally();
-  else if(key==='r'){game.sell=!game.sell;game.selected=null;}
-  else if(key==='f'){const hero=game.heroes.find(h=>game.canFly(h)&&Math.abs(h.x-mx)<50&&Math.abs(h.y-60-my)<100);if(hero)game.fly(hero);}
+  else if(['arrowup','arrowdown','arrowleft','arrowright'].includes(key)){
+    const lane=my<ROAD?2:Math.max(0,Math.min(4,Math.floor((my-ROAD)/ROW)));
+    const col=mx<GRID?0:Math.max(0,Math.min(COLS-1,Math.floor((mx-GRID)/COL)));
+    mx=center(Math.max(0,Math.min(COLS-1,col+(key==='arrowright'?1:key==='arrowleft'?-1:0))));
+    my=ROAD+(Math.max(0,Math.min(4,lane+(key==='arrowdown'?1:key==='arrowup'?-1:0)))+.5)*ROW;
+  }
+  else if(key==='enter'&&game.selected!==null){
+    game.place(Math.floor((my-ROAD)/ROW),Math.floor((mx-GRID)/COL));updateTouch();
+  }
+  else if(key==='f'&&!e.repeat){
+    const ready=game.heroes.filter(h=>game.canFly(h));
+    const hero=ready.find(h=>Math.abs(h.x-mx)<50&&Math.abs(h.y-60-my)<100)??ready[0];
+    if(hero)game.fly(hero);
+  }
   else if(key==='escape'){
     if(game.selected!==null){game.selected=null;updateTouch();}
     else{game.status='pause';halt('pause');sound();}

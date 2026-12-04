@@ -749,6 +749,88 @@ h1,h2,p{margin:0 0 .6em}h1{font-size:clamp(1.75rem,6.5vw,5rem);line-height:1.04;
 .dispatch-message{margin:0;min-height:1.6em;padding:4px 14px;border-radius:99px;background:#050b18b8;color:#e8f4ff;font-weight:700;font-size:clamp(.78rem,1.3vw,.95rem);text-align:center}
 .dispatch-message:empty{visibility:hidden}
 .dispatch-actions{gap:10px}
+.dispatch[data-mission="rescue"] .dispatch-inner { grid-template-rows: auto auto auto 1fr; }
+.dispatch[data-mission="rescue"] .dispatch-foot { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.dispatch[data-mission="rescue"] .dispatch-message { justify-self: start; border-radius: 9px; text-align: start; }
+.dispatch[data-mission="rescue"] .power-btn { min-height: 44px !important; padding: 3px 10px 3px 4px; }
+.dispatch[data-mission="rescue"] .power-btn img { width: 30px; height: 30px; }
+.dispatch[data-mission="rescue"] [data-route] { min-width: 76px; z-index: 2; }
+.dispatch .rescue-current { background: linear-gradient(90deg, transparent, #68d4ff3b 12%, #1faaed45 82%, transparent); }
+.dispatch .rescue-current .dispatch-track { border-color: #9be9ffb5; }
+.dispatch .rescue-patrol { background: linear-gradient(90deg, transparent, #fc624a5c 18%, #ed76533f 82%, transparent); }
+.dispatch .rescue-patrol .dispatch-track { border-color: #ffb392; }
+.mission-drone.held > span[aria-hidden] { filter: drop-shadow(0 0 10px #ff8460); }
+.mission-drone:not(.held)::after {
+  content: "";
+  position: absolute;
+  top: 45%;
+  left: 40%;
+  width: clamp(20px, 5vw, 76px);
+  height: 5px;
+  border-radius: 50%;
+  background: linear-gradient(90deg, #b6f4ffc2, transparent);
+}
+.mission-active { overflow: hidden; }
+.mission-active main {
+  display: grid;
+  height: 100dvh;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 5px;
+  padding: 5px;
+}
+.mission-active .toolbar { margin: 0; }
+.mission-active main > details { display: none; }
+.mission-active .frame:has(#dispatch:not([hidden])) { min-height: 0; }
+.mission-active #dispatch { overflow: hidden; padding: 6px; }
+.mission-active .dispatch[data-mission] .dispatch-inner {
+  min-height: 0;
+  height: 100%;
+  padding: 0;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: 5px;
+}
+.mission-active .dispatch[data-mission="rescue"] .dispatch-inner {
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+}
+.mission-active .dispatch-board,
+.mission-active .sprint-field {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  min-height: 0;
+}
+.mission-active .dispatch-board { container-type: size; }
+.mission-active .sprint-field { flex: 1; }
+.mission-active .dispatch[data-mission] .dispatch-lane {
+  flex: 1;
+  min-height: 0;
+  padding-block: 1px;
+}
+.mission-active .dispatch-lane button { height: 40px; max-height: 100%; min-height: 0; padding-block: 1px; }
+.mission-active .sprint-field .lane-tap { height: 100%; }
+.mission-active .mission-token { height: min(48px, 23cqh); width: min(51px, 24cqh); }
+.mission-active .dispatch-head { padding: 5px 8px; gap: 5px; }
+.mission-active .dispatch-foot { gap: 4px; }
+.mission-active .dispatch-goal { padding: 3px 8px; }
+.mission-active .mission-radio:empty { min-height: 0; }
+.mission-active .dispatch-message { min-height: 0; padding: 3px 8px; }
+.mission-active .dispatch-message:empty { display: none; }
+.mission-active .power-btn, .mission-active .seal-btn { min-height: 40px !important; padding-block: 3px; }
+.mission-active .power-btn img { width: 28px; height: 28px; }
+.mission-active .archive-console { flex: 1; min-height: 0; padding: 4px; }
+.mission-active .archive-grid { grid-template-columns: repeat(3, min(56px, 23cqh, 16vw)); }
+.mission-active .dispatch-switches { padding: 2px; }
+.mission-active .dispatch-switches button { min-height: 32px; }
+.sprint-crate.high-drop { margin-top: -14px; }
+.battle-active #touch, .battle-active #touch-cards { user-select: none; -webkit-user-select: none; }
+.battle-active #touch-cards button { min-width: 0; height: 44px; overflow: hidden; }
+.battle-active #touch-cards button > span { overflow-wrap: anywhere; }
+@media (max-height: 440px) {
+  .mission-active .dispatch-goal { display: none; }
+  .mission-active .dispatch-head .dh-title p { display: none; }
+  .mission-active .archive-grid { gap: 3px; }
+  .mission-active .archive-header { padding-block: 2px; }
+}
 .dispatch-actions [data-start]{min-height:52px;padding:0 34px;font:400 1.2rem/1 'Russo One',system-ui,sans-serif;border-radius:14px}
 .power-btn{position:relative;display:flex;align-items:center;gap:10px;min-height:58px!important;padding:5px 22px 5px 6px;border-radius:18px;overflow:hidden;color:#fff;font:400 clamp(.95rem,1.6vw,1.15rem)/1 'Russo One',system-ui,sans-serif;background:linear-gradient(#7340f0,#3d1d99);border:2px solid #cfb2ff;box-shadow:0 4px 0 #0009,0 0 22px #9b6bff88}
 .power-btn img{width:46px;height:46px;object-fit:contain;border-radius:12px;background:#ffffff22}

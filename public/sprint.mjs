@@ -1,8 +1,8 @@
-// Eight deliveries roll toward Aj; catch seven. The lead bot and crate use separate lanes.
+// Eight deliveries cross Aj's pickup line. High drops need a timed flight.
 // Every run for the same date has the same sequence, including after a retry.
 const PICKUP_MARK = 24;
 const ENTRY = 96;
-const LEAD_SECONDS = 1.7;
+const LEAD_SECONDS = 2.9;
 
 export class SupplySprint {
   constructor(variant) {
@@ -12,9 +12,9 @@ export class SupplySprint {
     const order = [2, 0, 4, 1, 3, 2, 4, 0];
     this.schedule = order.map((base,i)=>{
       const crate = (base + variant) % 5;
-      // Occasionally the Sweeper camps the supply lane. Take flight or skip this crate.
-      const sweeper = i % 3 === 2 ? crate : (crate + 1 + (variant+i)%4) % 5;
-      return {crate,sweeper,at:5+i*4.5};
+      const high = [2, 5, 7].includes(i);
+      const sweeper = high ? crate : (crate + 1 + (variant+i)%4) % 5;
+      return {crate,sweeper,high,at:3.2+i*3.4};
     });
   }
 
@@ -32,8 +32,8 @@ export class SupplySprint {
     const shot = this.next;
     if (!shot || time < shot.at) return null;
     this.index++;
-    if (this.lane === shot.sweeper && shot.at >= flightUntil) return 'blocked';
     if (this.lane !== shot.crate) return 'missed';
+    if (shot.high && shot.at >= flightUntil) return 'blocked';
     this.deliveries++;
     return 'delivered';
   }

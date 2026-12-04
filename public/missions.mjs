@@ -8,14 +8,14 @@ export const missions = {
   rescue: {
     name: 'Monpura Rescue', arena: 'Monpura Lake', art: 'zone4', track: 'approach', target: 4, hero: 1,
     goal: 'Bring 4 survey drones back to the jetty.',
-    guide: 'Dispatch through the fast channel or take an outer route. Use Tether’s Net just before a drone reaches a surfacing Diver.',
-    action: 'Net', unit: 'drones home', intro: 'Three survey drones are stranded on the lake. Get them back before the storm cuts us off.',
+    guide: 'Launch a drone, then steer into adjacent lanes. The blue current speeds it up. Avoid the red patrol lane or use Tether’s Net to clear it.',
+    action: 'Net', unit: 'drones home', intro: 'Four survey drones are stranded on the lake. Bring them back before the storm cuts us off.',
   },
   restore: {
-    name: 'Rooftop Blackout', arena: 'Twin Towers Rooftop', art: 'zone3', track: 'anthem', target: 20, hero: 3,
-    goal: 'Keep all 3 rooftop lights on for 20 seconds.',
-    guide: 'Match each beacon with a spare feeder in its lane or one lane away. Select a feeder, then a beacon. Use Mushi’s Shield before the Jet Drone strikes.',
-    action: 'Shield', unit: 'seconds lit', intro: 'The towers have gone dark. Get the emergency beacons back online before the evacuation.',
+    name: 'Rooftop Blackout', arena: 'Twin Towers Rooftop', art: 'zone3', track: 'anthem', target: 3, hero: 3,
+    goal: 'Restore all 3 rooftop circuits.',
+    guide: 'Link each light to a nearby battery to run a circuit test. The wiring changes after each test. Shield the lights when a Jet Drone lines up a strike.',
+    action: 'Shield', unit: 'circuits restored', intro: 'The towers have gone dark. Test all three emergency circuits before the evacuation.',
   },
   hall: {
     name: 'Osmany Hall Night Watch', arena: 'Osmany Hall · Indoor Courtyard', art: 'osmany-hall-inside', track: 'approach', target: 5, hero: 4,
@@ -26,13 +26,13 @@ export const missions = {
   archive: {
     name: 'Library Signal Lock', arena: 'MIST Central Library', art: 'central-library', track: 'approach', target: 3, hero: 2,
     goal: 'Fix 3 library terminals before the Indexer locks them.',
-    guide: 'Tap a relay to turn it. Join the left socket to the right socket. Use Zub’s Jam when the Indexer is about to rotate a relay.',
+    guide: 'Turn relays to connect the sockets. Undo reverses your last turn. Jam stops the Indexer from turning a relay.',
     action: 'Jam', unit: 'terminals fixed', intro: 'The Indexer has scrambled the library backup. Reconnect the signal before it does another sweep.',
   },
   sprint: {
-    name: 'Monsoon Supply Run', arena: 'MIST Sports Field', art: 'mist-field', track: 'approach', target: 7, hero: 6,
-    goal: 'Catch 7 of the 8 supply crates on the rainy field.',
-    guide: 'Tap any lane or steer with the arrow keys. Be in the crate’s lane when it crosses the marked pickup line. Press Space or tap Lift Off to fly over the Sweeper.',
+    name: 'Monsoon Airlift', arena: 'MIST Sports Field', art: 'mist-field', track: 'approach', target: 6, hero: 6,
+    goal: 'Catch 6 of the 8 supply crates.',
+    guide: 'Use ↑/↓ or tap a lane. Line Aj up with the crate at the pickup line. Press F or tap Lift Off just before high crates arrive.',
     action: 'Lift Off', unit: 'crates caught', intro: 'The field is our emergency drop zone. Get the supplies before the Sweeper cuts them off.',
   },
   contain: {
@@ -49,16 +49,16 @@ const dayNumber = date => Math.floor(Date.parse(date + 'T00:00:00Z') / DAY_MS);
 export const opKinds = {sprint: 'Arcade', rescue: 'Rescue', restore: 'Power grid', hall: 'Stealth', archive: 'Puzzle', contain: 'Boss trap'};
 // Two short screens cover the goal and the mission power.
 export const missionBriefs = {
-  rescue: [['Bring four drones home. Tap a lane to send one.', 'worried'],
-    ['The fast lane has a Diver. Use Tether’s Net to clear the way.', 'happy']],
-  restore: [['Tap a battery, then a nearby light. Keep all three on for 20 seconds.', 'worried'],
-    ['When a Jet Drone comes, use Mushi’s Shield to protect the lights.', 'happy']],
+  rescue: [['Bring four drones home. Launch, then steer into the next lane.', 'worried'],
+    ['Blue water moves faster. Dodge the red patrol lane or tap Net to stop the Diver.', 'happy']],
+  restore: [['Connect three lights. Pass all three circuit tests.', 'worried'],
+    ['The wiring changes after each test. Use Shield before the Jet Drone strikes.', 'happy']],
   hall: [['Take the power cell to the common room. Move to a lane next to you.', 'worried'],
     ['Avoid watched lanes. Use Portal’s Decoy to slip past.', 'happy']],
   archive: [['Turn the tiles to connect both sides. Fix three terminals.', 'worried'],
-    ['Use Zub’s Jam to stop the Indexer from turning tiles.', 'happy']],
-  sprint: [['Move Aj into the right lane to catch seven crates.', 'happy'],
-    ['Use Lift Off to fly over the Sweeper.', 'shock']],
+    ['Undo backs up one turn. Jam stops the Indexer.', 'happy']],
+  sprint: [['Move Aj with ↑/↓ or tap a lane before the crate reaches the line.', 'happy'],
+    ['For a high drop, press F or tap Lift Off just before it arrives.', 'shock']],
   contain: [['Turn the belts to guide Breaker into the yellow bay.', 'shock'],
     ['Once he’s there, tap Hex, then Seal.', 'smug']],
 };
@@ -70,7 +70,7 @@ const hallRoutes = [
   [[1,2], [0,2,3], [1,3,4], [0,2,4], [1,2,3]],
   [[2,3], [1,2,4], [0,2,3], [1,3,4], [1,2,3]],
 ];
-const hallTravel = 2.6;
+const hallTravel = 1.55;
 const wrap = (n, base) => ((n % base) + base) % base;
 
 export class CampusMission {
@@ -88,7 +88,6 @@ export class CampusMission {
     this.message = this.info.intro;
     this.events = [];
     this.routeHistory = [];
-    this.fastLane = [1, 2, 3][this.variant % 3];
     this.attackAt = 7 + this.variant % 3;
     this.feeders = this.variant % 2 ? [0, 1, 3] : [1, 3, 4];
     this.beacons = [0, 2, 4];
@@ -111,12 +110,25 @@ export class CampusMission {
   start() {
     if (this.status !== 'ready') return;
     this.status = 'play';
-    this.message = 'Go!';
+    this.message = this.id === 'rescue' ? 'Pick a lane to launch. Then steer as you cross.' : 'Go!';
     this.events.push('go');
   }
 
   get diverUp() {
-    return (this.time + this.variant) % 8 >= 4.5;
+    return (this.time + this.variant) % 6 >= 2.8;
+  }
+
+  get fastLane() {
+    return 1 + (this.variant + this.progress) % 3;
+  }
+
+  get diverLane() {
+    const sweep = [0, 1, 0, -1];
+    return this.fastLane + sweep[Math.floor((this.time + this.variant) / 6) % sweep.length];
+  }
+
+  get activeDiver() {
+    return this.diverUp && this.time >= this.effectUntil;
   }
 
   get inBay() {
@@ -131,9 +143,22 @@ export class CampusMission {
     return this.beacons[wrap(this.variant + Math.round((this.attackAt - 7 - this.variant % 3) / 10), 3)];
   }
 
+  canRoute(lane) {
+    if (this.status !== 'play' || this.id !== 'rescue' || !lanes.includes(lane)) return false;
+    return !this.drone || (Math.abs(this.drone.lane - lane) === 1 && this.time >= this.drone.steerAt);
+  }
+
   route(lane) {
-    if (this.status !== 'play' || this.id !== 'rescue' || this.drone) return;
-    this.drone = {lane, x: 97};
+    if (!this.canRoute(lane)) return;
+    if (this.drone) {
+      this.drone.lane = lane;
+      this.drone.steerAt = this.time + .45;
+      this.drone.blocked = false;
+      this.message = lane === this.fastLane ? 'Riding the fast current.' : 'Steering into calmer water.';
+      this.events.push('place');
+      return;
+    }
+    this.drone = {lane, x: 97, steerAt: this.time, blocked: false};
     this.routeHistory.push(lane === this.fastLane ? 'Fast channel' : 'Outer route');
     this.message = lane === this.fastLane ? 'Fast channel selected. Watch for the Diver.' : 'Outer route selected. This crossing takes longer.';
     this.events.push('place');
@@ -159,11 +184,15 @@ export class CampusMission {
     this.events.push('place');
   }
 
-  steer(index) {
-    if (this.status !== 'play' || this.id !== 'contain' || index < this.switchStep) return;
+  steer(index, direction) {
+    if (this.status !== 'play' || this.id !== 'contain' || index < this.switchStep || index >= this.switches.length) return;
     const directions = [0, -1, 1];
-    this.switches[index] = directions[(directions.indexOf(this.switches[index]) + 1) % directions.length];
+    this.switches[index] = direction ?? directions[(directions.indexOf(this.switches[index]) + 1) % directions.length];
     this.events.push('place');
+  }
+
+  get breakerNextLane() {
+    return Math.max(0, Math.min(4, this.breakerLane + (this.switches[this.switchStep] ?? 0)));
   }
 
   get hallChoices() {
@@ -211,6 +240,7 @@ export class CampusMission {
 
   openArchive() {
     this.relays = createArchiveBoard(this.variant, this.progress);
+    this.lastRelay = null;
     this.archiveTrace = traceArchive(this.relays);
     this.indexerAt = this.time + 11;
     this.indexerTile = [3, 5, 4][(this.variant + this.progress) % 3];
@@ -218,6 +248,7 @@ export class CampusMission {
 
   turnRelay(index) {
     if (this.status !== 'play' || this.id !== 'archive' || !Number.isInteger(index) || index < 0 || index >= this.relays.length) return;
+    this.lastRelay = {index,tile:this.relays[index]};
     this.relays[index] = rotateRelay(this.relays[index]);
     this.events.push('place');
     this.archiveTrace = traceArchive(this.relays);
@@ -227,6 +258,16 @@ export class CampusMission {
     this.events.push('cleared');
     if (this.progress === this.info.target) this.finish(true);
     else this.openArchive();
+  }
+
+  undoRelay() {
+    if (this.status !== 'play' || this.id !== 'archive' || !this.lastRelay) return;
+    const {index,tile} = this.lastRelay;
+    this.relays[index] = tile;
+    this.lastRelay = null;
+    this.archiveTrace = traceArchive(this.relays);
+    this.events.push('place');
+    this.message = 'Last relay turn undone.';
   }
 
   updateArchive() {
@@ -240,6 +281,7 @@ export class CampusMission {
         this.relays[tile] = old;
         this.message = 'The Indexer missed its sweep.';
       } else {
+        if (this.lastRelay?.index === tile) this.lastRelay = null;
         this.archiveTrace = nextTrace;
         this.message = 'The Indexer rotated the highlighted relay.';
         this.events.push('shield');
@@ -279,9 +321,9 @@ export class CampusMission {
       return;
     }
     this.effectUntil = this.time + (this.id === 'sprint' ? 2 : this.id === 'contain' ? 4 : 5);
-    this.cooldown = this.time + 10;
+    this.cooldown = this.time + (this.id === 'sprint' ? 4 : 10);
     this.message = {
-      rescue: 'Net deployed. The fast channel is clear for five seconds.',
+      rescue: 'Diver netted for five seconds.',
       restore: 'Shield active for five seconds.',
       sprint: 'Aj is airborne for two seconds.',
       archive: 'Jammer active for five seconds. Time it to block the Indexer’s sweep.',
@@ -314,9 +356,14 @@ export class CampusMission {
   moveDrone(dt) {
     const drone = this.drone;
     const fast = drone.lane === this.fastLane;
-    const blocked = fast && drone.x < 62 && drone.x > 34 && this.diverUp && this.time >= this.effectUntil;
+    const blocked = drone.lane === this.diverLane && drone.x < 63 && drone.x > 33 && this.activeDiver;
+    if (blocked && !drone.blocked) {
+      this.message = 'Diver ahead! Steer around it or use Net.';
+      this.events.push('shield');
+    } else if (!blocked && drone.blocked) this.message = 'Path clear. Keep moving.';
+    drone.blocked = blocked;
     if (blocked) return;
-    drone.x -= dt * (fast ? 10 : 5.3);
+    drone.x -= dt * (fast ? 17 : 9.5);
     if (drone.x > 5) return;
     this.drone = null;
     this.progress++;
@@ -334,14 +381,21 @@ export class CampusMission {
       this.attackAt += 10;
     }
     this.fullPower = this.connections.size === 3 ? this.fullPower + dt : 0;
-    this.progress = Math.max(this.progress, this.fullPower);
-    if (this.fullPower >= this.info.target) this.finish(true);
+    if (this.fullPower < 3) return;
+    this.progress++;
+    this.events.push('cleared');
+    if (this.progress === this.info.target) { this.finish(true); return; }
+    this.connections.clear();
+    this.feeder = null;
+    this.fullPower = 0;
+    this.feeders = (this.variant + this.progress) % 2 ? [0, 1, 3] : [1, 3, 4];
+    this.message = 'Circuit restored. Check the new battery positions.';
   }
 
   moveBreaker(dt) {
-    this.breakerX -= dt * (this.sealed ? .7 : 3.5);
+    this.breakerX -= dt * (this.sealed ? .7 : 4.4);
     if (this.switchStep < this.switches.length && this.breakerX <= [83, 61, 39][this.switchStep]) {
-      this.breakerLane = Math.max(0, Math.min(4, this.breakerLane + this.switches[this.switchStep]));
+      this.breakerLane = this.breakerNextLane;
       this.switchStep++;
     }
     if (this.breakerX <= 4) this.finish(false);
