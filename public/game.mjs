@@ -1828,7 +1828,11 @@ function updateTouch(){
       reinforce:'100 purple now. You can buy a card when its matching energy meets or exceeds its cost. Pick Fahim.',
       'place-reinforcement':'Place Fahim in lane 4. Covering a second lane stops robots there too.',
       'collect-cyan':'Cyan cards use cyan energy. Tap the cyan orb to go from 50 to 75.',
-      ready:'You have 75 cyan. That’s enough for Portal, who costs 75 cyan. Press Start below.',
+      power:'75 cyan is enough for Portal. Powers charge over time. Tap glowing Fahim to fire Pulse Beam.',
+      'pick-friend':'Practice refill! Pick Zub, Fahim’s Friend Combo partner.',
+      'place-friend':'Place Zub beside Fahim in the same lane. Only matching friends can combo.',
+      combo:'Both warriors are charged! Tap 🤝 or Thunder Beam to use their Friend Combo.',
+      ready:'You used a Power Mode and a Friend Combo. Press Start below.',
     }[game.step];
     if(warmupPanel.dataset.step!==game.step){
       warmupPanel.dataset.step=game.step;
