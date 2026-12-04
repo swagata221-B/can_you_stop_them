@@ -1732,7 +1732,6 @@ main:has(#daily-info:not([hidden])) .frame:has(#daily-info) { min-height: 0; }
     height: 100dvh;
     grid-template-rows: auto minmax(0, 1fr);
   }
-  body.timed-mission.battle-active:not(.sideways-on) .frame { grid-template-rows: auto minmax(0, 1fr); }
   body.timed-mission.battle-active:not(.sideways-on) .battlefield { display: grid; container-type: size; }
   body.timed-mission.battle-active:not(.sideways-on) #field { width: min(100cqw, 177.778cqh); }
 }
@@ -1815,7 +1814,6 @@ main:has(#daily-info:not([hidden])) .frame:has(#daily-info) { min-height: 0; }
 @media (max-width: 700px) and (orientation: portrait) {
   body.training-drill.battle-active:not(.sideways-on) { overflow: hidden; }
   body.training-drill.battle-active:not(.sideways-on) main { height: 100dvh; grid-template-rows: auto minmax(0,1fr); }
-  body.training-drill.battle-active:not(.sideways-on) .frame { grid-template-rows: auto minmax(0,1fr); }
   body.training-drill.battle-active:not(.sideways-on) .battlefield { display: grid; container-type: size; }
   body.training-drill.battle-active:not(.sideways-on) #field { width: min(100cqw,177.778cqh); }
 }
@@ -1836,7 +1834,7 @@ main:has(#daily-info:not([hidden])) .frame:has(#daily-info) { min-height: 0; }
 @media (max-width: 700px) and (orientation: portrait) {
   body.battle-active:not(.sideways-on) { overflow: hidden; }
   body.battle-active:not(.sideways-on) main { height: 100dvh; grid-template-rows: auto minmax(0,1fr); }
-  body.battle-active:not(.sideways-on) .frame { grid-template-rows: auto minmax(0,1fr); }
+  body.battle-active:not(.sideways-on) .frame { grid-template-rows: minmax(0,1fr) auto; }
   body.battle-active:not(.sideways-on) .battlefield {
     display: grid;
     align-items: start;
@@ -1960,14 +1958,18 @@ main:has(#daily-info:not([hidden])) .frame:has(#daily-info) { min-height: 0; }
 }
 @media (max-width: 700px) and (orientation: portrait) {
   .toolbar button { min-height: 44px; }
+  .battle-active:not(.sideways-on) .battlefield { grid-row: 1; }
   .battle-active:not(.sideways-on) #touch {
-    position: relative;
-    z-index: 10;
+    grid-row: 2;
+    border-top: 1px solid #6a95ae;
+    border-bottom: 0;
+    padding: 5px 6px 7px;
     overflow: visible;
   }
-  .battle-active:not(.sideways-on) .touch-hints {
+  .battle-active:not(.sideways-on) .battlefield > .touch-hints {
     position: absolute;
-    inset: 100% 5px auto;
+    inset: 4px 5px auto;
+    z-index: 5;
     display: grid;
     justify-items: end;
     gap: 3px;
@@ -1992,6 +1994,13 @@ main:has(#daily-info:not([hidden])) .frame:has(#daily-info) { min-height: 0; }
   .battle-active #touch-pause { min-height: 38px; }
   .battle-active #touch-stats { flex-basis: 92px; }
   .battle-active:not(.sideways-on) .touch-cards { grid-template-columns: repeat(auto-fit,minmax(min(54px,19%),1fr)); }
+  .battle-active:not(.sideways-on) .touch-cards button { min-height: 48px; }
+  .battle-active:not(.sideways-on) .warmup-actions { inset-inline: 8px; justify-content: end; }
+  .battle-active:not(.sideways-on) .warmup-skip {
+    background: linear-gradient(135deg,#226678,#15334a);
+    border-color: #a7f4ea;
+    min-width: 109px;
+  }
   #campaign .rehearsal { grid-template-rows: none; }
   #campaign .operation-card { min-height: 58px; }
 }

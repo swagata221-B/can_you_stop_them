@@ -280,7 +280,7 @@ by('expand').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen?
 // (works even where the app locks the screen to portrait). Turn the phone to play.
 const portraitPhone=matchMedia('(pointer:coarse) and (orientation:portrait) and (max-width:700px)');
 let sideways=false;
-function setSideways(on){sideways=on;frame.classList.toggle('sideways',on);document.body.classList.toggle('sideways-on',on);by('sideways').setAttribute('aria-pressed',String(on));fitCanvas();}
+function setSideways(on){sideways=on;frame.classList.toggle('sideways',on);document.body.classList.toggle('sideways-on',on);by('sideways').setAttribute('aria-pressed',String(on));syncBattleHints();fitCanvas();}
 function syncSideways(){by('sideways').hidden=!portraitPhone.matches;if(sideways&&!portraitPhone.matches)setSideways(false);}
 by('sideways').onclick=()=>setSideways(!sideways);by('sideways-hint').onclick=()=>setSideways(true);by('sideways-exit').onclick=()=>setSideways(false);
 portraitPhone.addEventListener?.('change',syncSideways);syncSideways();
@@ -450,6 +450,7 @@ function show(id){
     badgeToggle.setAttribute('aria-expanded','false');
   }
   document.body.classList.toggle('battle-active',!id&&Boolean(game));
+  syncBattleHints();
   document.body.classList.toggle('timed-mission',!id&&Boolean(game?.lvl?.timedMission));
   document.body.classList.toggle('training-drill',!id&&Boolean(game?.warmup));
   warmupPanel.hidden=Boolean(id)||!game?.warmup||game.step==='defend';
@@ -1768,7 +1769,13 @@ touchAlert.hidden=true;
 touchCombos.className='touch-combos';
 touchCombos.hidden=true;
 touchHints.append(touchAlert,touchCombos);
-by('touch-cards').after(touchHints);
+function syncBattleHints(){
+  const inBoard=portraitBoard.matches&&!sideways&&document.body.classList.contains('battle-active');
+  if(inBoard&&touchHints.parentElement!==battlefield)battlefield.append(touchHints);
+  if(!inBoard&&touchHints.parentElement!==dock)by('touch-cards').after(touchHints);
+}
+portraitBoard.addEventListener('change',syncBattleHints);
+syncBattleHints();
 const raftCard=document.createElement('button'), raftHelp=document.createElement('p');
 raftCard.type='button';
 raftCard.className='raft-card';
@@ -1848,7 +1855,7 @@ function updateTouch(){
   by('touch-pause').hidden=Boolean(game.lvl?.timedMission||game.warmup);
   if(game.warmup){
     const text={
-      card:`Pick Tether. He costs ${game.cost(1)} purple and you have ${game.energy[0]}.`,
+      card:`Pick Tether. You have ${game.energy[0]} purple, more than his ${game.cost(1)} cost.`,
       place:'Tap the glowing tile in lane 3 to deploy Tether.',
       defend:'',
       collect:'Fahim costs 100 purple. You have 75. Tap the glowing purple orb to add 25.',
