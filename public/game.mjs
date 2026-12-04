@@ -450,7 +450,8 @@ function show(id){
   document.body.classList.toggle('battle-active',!id&&Boolean(game));
   document.body.classList.toggle('timed-mission',!id&&Boolean(game?.lvl?.timedMission));
   document.body.classList.toggle('training-drill',!id&&Boolean(game?.warmup));
-  warmupPanel.hidden=Boolean(id)||!game?.warmup;
+  warmupPanel.hidden=Boolean(id)||!game?.warmup||game.step==='defend';
+  warmupSkip.hidden=Boolean(id)||!game?.warmup;
   warmupStart.hidden=Boolean(id)||!game?.warmup||game.step!=='ready';
   document.body.classList.toggle('mission-active',id==='dispatch');
   by('touch').hidden=Boolean(id)||!game;
@@ -701,7 +702,7 @@ function launch(mode,levelIdx=null,practice=false,startRanked=false){
   if(missions[id]){game=null;openDispatch(id,date,levelIdx);return;}
   const options=L?{level:L,arena:ZONES[L.zone].arena}:{bonus:reddit&&community?.date===date&&community.shield&&mode!=='classic'?community.bonus:0};
   const training=mode==='drill'&&!startRanked&&!warmupSeen;
-  drillPowerTip=false;
+  drillPowerTip=false;warmupPanel.dataset.step='';
   demo=null;parts=[];decals=[];bolts=[];meteorMarks=[];
   game=training?new DrillWarmup(date):new Defense(date,mode,options);
   game.levelIndex=levelIdx;game.practice=practice;
@@ -1754,12 +1755,14 @@ const warmupPanel=document.createElement('div');
 warmupPanel.className='drill-warmup';
 warmupPanel.hidden=true;
 warmupPanel.innerHTML=`<div class="prof-avatar" aria-hidden="true">${PROF_SVG}</div>
-  <div class="warmup-dialogue"><strong>Prof. Rafi</strong><p role="status"></p>
-    <button type="button" data-skip>Skip warm-up</button>
-  </div>`;
+  <div class="prof-bubble warmup-dialogue"><strong>Prof. Rafi</strong><p role="status"></p></div>`;
 const warmupHint=warmupPanel.querySelector('p');
-warmupPanel.querySelector('[data-skip]').onclick=startRankedDrill;
-by('touch-cards').before(warmupPanel);
+battlefield.append(warmupPanel);
+const warmupSkip=document.createElement('button');
+warmupSkip.type='button';warmupSkip.className='warmup-skip';
+warmupSkip.textContent='Skip warm-up';warmupSkip.hidden=true;
+warmupSkip.onclick=startRankedDrill;
+by('touch-cards').before(warmupSkip);
 const warmupStart=document.createElement('button');
 warmupStart.type='button';warmupStart.className='warmup-start prime';
 warmupStart.textContent='Start Daily Drill';warmupStart.hidden=true;
@@ -1811,13 +1814,25 @@ function updateTouch(){
     const text={
       card:`Pick ${HERO[game.trainingType].name} to cover the middle lane.`,
       place:'Tap the glowing tile to deploy.',
-      defend:'Your warrior attacks the scout automatically.',
+      defend:'',
       collect:'Tap the glowing purple orb to collect energy.',
       reinforce:`Nice! Pick ${HERO[game.trainingType].name} to add another warrior.`,
       'place-reinforcement':'Tap the next glowing tile to place your second warrior.',
       ready:'Good work! Press Start below to begin the 60-second Drill.',
     }[game.step];
-    if(warmupHint.textContent!==text){warmupHint.textContent=text;profVoice();}
+    if(warmupPanel.dataset.step!==game.step){
+      warmupPanel.dataset.step=game.step;
+      warmupHint.textContent=text;
+      warmupPanel.hidden=!text;
+      for(const entrance of warmupPanel.getAnimations())entrance.cancel();
+      if(text){
+        profVoice();
+        if(!reducedMotion.matches)warmupPanel.animate(
+          [{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'translateY(0)'}],
+          {duration:220,easing:'ease-out'},
+        );
+      }
+    }
     const ready=game.step==='ready';
     if(ready&&warmupStart.hidden){
       warmupStart.hidden=false;
