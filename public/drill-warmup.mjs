@@ -8,21 +8,25 @@ export class DrillWarmup extends Defense {
     this.t = 0;
     this.lane = 2;
     this.column = 1;
-    this.trainingType = this.roster.includes(1) ? 1 : this.roster.find(type=>HERO[type].level===1);
+    this.trainingType = [1,0,...this.roster].find(type=>this.roster.includes(type)&&HERO[type].level===1);
     this.step = 'card';
   }
 
   get drillClosing() { return false; }
+  get picking() { return this.step==='card'||this.step==='reinforce'; }
+  get placing() { return this.step==='place'||this.step==='place-reinforcement'; }
+  get targetColumn() { return this.step==='place-reinforcement'?this.column+1:this.column; }
   earlyEvents() {} // The only enemy and energy core come from the exercise.
 
   select(type) {
-    if (type !== this.trainingType || !['card','place'].includes(this.step) || !super.select(type)) return false;
-    this.step = 'place';
+    if (type!==this.trainingType||(!this.picking&&!this.placing)||!super.select(type))return false;
+    if(this.picking)this.step=this.step==='card'?'place':'place-reinforcement';
     return true;
   }
 
   place(lane, col) {
-    if (this.step !== 'place' || lane !== this.lane || col !== this.column || !super.place(lane,col)) return false;
+    if(!this.placing||lane!==this.lane||col!==this.targetColumn||!super.place(lane,col))return false;
+    if(this.step==='place-reinforcement'){this.step='ready';return true;}
     this.scout = this.spawn(0,lane,center(col+3));
     this.scout.hp = this.scout.maxHp = 1;
     this.scout.pace = .55;
@@ -33,11 +37,14 @@ export class DrillWarmup extends Defense {
   collect(orb) {
     if(this.step!=='collect'||orb!==this.trainingOrb||orb.collect)return;
     super.collect(orb);
-    this.step='ready';
+    const next=this.roster.find(type=>type!==this.trainingType&&this.cardBlock(type)===null);
+    if(next===undefined){this.step='ready';return;}
+    this.trainingType=next;
+    this.step='reinforce';
   }
 
   tick(dt) {
-    if (this.step==='card'||this.step==='place'||(this.step==='ready'&&!this.orbs.length))return;
+    if(this.step!=='defend'&&this.step!=='collect'&&!this.orbs.length)return;
     super.tick(dt);
     if (this.step==='defend'&&this.scout.dead!==undefined) {
       this.orbs.length=0;
@@ -51,7 +58,7 @@ export class DrillWarmup extends Defense {
 
   click(x,y,radius=36) {
     if(this.status!=='play')return;
-    if(this.step==='place'){
+    if(this.placing){
       this.place(Math.floor((y-ROAD)/ROW),Math.floor((x-GRID)/COL));
     }else if(this.step==='collect'&&Math.hypot(this.trainingOrb.x-x,this.trainingOrb.y-y)<radius){
       this.collect(this.trainingOrb);
@@ -59,7 +66,7 @@ export class DrillWarmup extends Defense {
   }
 
   confirmTarget() {
-    if(this.step==='place')this.place(this.lane,this.column);
+    if(this.placing)this.place(this.lane,this.targetColumn);
     else if(this.step==='collect')this.collect(this.trainingOrb);
   }
 }
