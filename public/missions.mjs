@@ -4,7 +4,6 @@ const cells = boardSize * boardSize;
 const wrap = (value, limit) => ((value % limit) + limit) % limit;
 const row = cell => Math.floor(cell / boardSize);
 const col = cell => cell % boardSize;
-const mirror = cell => row(cell) * boardSize + boardSize - 1 - col(cell);
 const distance = (from, to) => Math.abs(row(from) - row(to)) + Math.abs(col(from) - col(to));
 
 export const missions = {
@@ -23,11 +22,8 @@ export const missions = {
     intro: 'The next strike is already on radar. Read the warning and respond.',
   },
   rescue: {
-    name: 'Monpura Buoy Rescue', arena: 'Monpura Lake', art: 'zone4',
-    track: 'approach', hero: 1, target: 4, unit: 'pods rescued',
-    goal: 'Rescue four drifting pods with six net throws.',
-    guide: 'The wind moves your net one tile. Select a tile to preview its landing, then press Throw Net.',
-    intro: 'Four pods are stranded. Aim upwind before you throw.',
+    name: 'Monpura Raft Defense', arena: 'Monpura Lake', art: 'zone4',
+    goal: 'Build floating platforms and stop the Diver attack.',
   },
   archive: {
     name: 'Library Access Codes', arena: 'MIST Central Library', art: 'central-library',
@@ -52,14 +48,12 @@ export const missions = {
   },
 };
 
-export const opKinds = {sprint:'Traversal', rescue:'Wind aim', hall:'Evacuation', archive:'Memory', restore:'Reaction', contain:'Timing'};
-export const campaignMissions = {'2-3':'hall', '3-3':'restore', '4-3':'rescue', '5-2':'contain'};
-export const missionBriefs = Object.fromEntries(Object.entries(missions).map(([id, info]) =>
+export const opKinds = {sprint:'Traversal', rescue:'Lane defense', hall:'Evacuation', archive:'Memory', restore:'Reaction', contain:'Timing'};
+export const campaignMissions = {'2-3':'hall', '3-3':'restore', '5-2':'contain'};
+export const missionBriefs = Object.fromEntries(Object.entries(missions).filter(([,info])=>info.guide).map(([id, info]) =>
   [id, [[info.intro, 'happy'], [info.guide, 'worried']]]));
 
 const symbols = [['★','Star'],['◆','Diamond'],['▲','Triangle'],['●','Circle'],['☾','Moon'],['✚','Cross']];
-const winds = [[0,1,'→ east'],[1,0,'↓ south'],[0,-1,'← west'],[-1,0,'↑ north']];
-const podLayouts = [[6,8,16,18],[7,11,13,17],[6,12,13,17]];
 const codeSeeds = [[0,3,1,4,2],[2,5,1,3,0],[4,1,5,0,2]];
 const path = [2,3,1,4,0,2];
 
@@ -89,8 +83,6 @@ export class CampusMission {
     this.flood = new Set((this.variant % 2 ? [6,8,11,13,16,18,22] : [1,3,6,8,12,16,18]));
     this.beacons = new Set((this.variant % 2 ? [0,12,24] : [5,17,23]));
     this.finishTile = 4;
-    this.pods = new Set(podLayouts[this.variant % 3].map(i=>this.variant >= 3 ? mirror(i) : i));
-    this.throws = 6;
     this.attackAt = 6;
     this.selected = null;
     this.scans = 2;
@@ -109,7 +101,6 @@ export class CampusMission {
   }
 
   get flying() { return this.time < this.effectUntil; }
-  get wind() { return winds[(this.variant + this.turn) % winds.length]; }
   get strikeCell() { return [6,8,12,16,18][(this.variant + this.turn * 3) % 5]; }
   get strike() { return (this.turn + this.variant) % 2 ? 'Surge' : 'Beam'; }
   get code() { return codeSeeds[this.progress % 3].slice(0, this.progress + 3).map(n=>wrap(n + this.variant, symbols.length)); }
@@ -122,13 +113,6 @@ export class CampusMission {
     return safe[Math.floor(this.time / 3.2 + this.variant) % safe.length];
   }
 
-  preview(cell) {
-    if (this.id !== 'rescue' || !Number.isInteger(cell)) return null;
-    const [dy,dx] = this.wind;
-    const y = row(cell) + dy, x = col(cell) + dx;
-    return y >= 0 && y < boardSize && x >= 0 && x < boardSize ? y * boardSize + x : null;
-  }
-
   move(dy, dx) {
     const y = row(this.position) + dy, x = col(this.position) + dx;
     if (y >= 0 && y < boardSize && x >= 0 && x < boardSize) this.choose(y * boardSize + x);
@@ -137,7 +121,6 @@ export class CampusMission {
   choose(cell) {
     if (this.status !== 'play' || !Number.isInteger(cell) || cell < 0 || cell >= cells) return;
     if (this.id === 'hall' || this.id === 'sprint') { this.walk(cell); return; }
-    if (this.id === 'rescue') { this.selected = cell; return; }
     if (this.id === 'restore' && [6,8,12,16,18].includes(cell)) {
       this.selected = cell;
       this.events.push('place');
@@ -188,28 +171,12 @@ export class CampusMission {
     }
   }
 
-  castNet(cell) {
-    const landed = this.preview(cell);
-    if (landed === null) { this.message = 'That aim would send the net off the board.'; return; }
-    this.throws--;
-    this.turn++;
-    this.selected = null;
-    if (this.pods.delete(landed)) this.advance('Pod rescued. Read the new wind.');
-    else {
-      this.mistakes++;
-      this.message = 'The net missed. Check the wind preview.';
-      this.events.push('shield');
-    }
-    if (this.status === 'play' && this.throws < this.pods.size) {
-      this.message = 'Too few nets left to rescue the remaining pods.';
-      this.finish(false);
-    }
-  }
-
   enterSymbol(cell) {
     const symbol = cell - 10;
     if (symbol < 0 || symbol >= symbols.length || this.time < this.revealUntil) return;
-    if (this.code[this.codeIndex] !== symbol) {
+    const correct = this.code[this.codeIndex] === symbol;
+    this.lastSymbol = {cell, correct, until:this.time + (correct ? .42 : .65)};
+    if (!correct) {
       this.codeIndex = 0;
       this.miss('Wrong symbol. Start the code again.');
       return;
@@ -226,7 +193,6 @@ export class CampusMission {
   actions() {
     if (this.id === 'restore') return [['reflect','Reflect'],['ground','Ground']];
     if (this.id === 'hall') return [['decoy','Decoy']];
-    if (this.id === 'rescue') return [['net','Throw Net']];
     if (this.id === 'sprint') return [['flight','Lift Off · F']];
     if (this.id === 'archive') return [['scan','Scan · ' + this.scans]];
     if (this.id === 'contain') return [['pulse','Pulse']];
@@ -236,7 +202,6 @@ export class CampusMission {
   canAct(action) {
     if (this.status !== 'play') return false;
     if (action === 'scan') return this.scans > 0 && this.time >= this.revealUntil;
-    if (action === 'net') return this.preview(this.selected) !== null;
     if (action === 'reflect' || action === 'ground') return this.selected !== null;
     if (action === 'pulse') return this.anchors.every(anchor=>anchor !== null) && this.phase !== this.lastPulse;
     return this.time >= this.cooldown;
@@ -244,9 +209,7 @@ export class CampusMission {
 
   act(action) {
     if (!this.canAct(action)) return;
-    if (action === 'net') {
-      this.castNet(this.selected);
-    } else if (action === 'decoy' || action === 'flight') {
+    if (action === 'decoy' || action === 'flight') {
       this.effectUntil = this.time + (action === 'decoy' ? 4 : 2.2);
       this.cooldown = this.time + (action === 'decoy' ? 9 : 4);
       this.events.push('power');
@@ -305,7 +268,6 @@ export class CampusMission {
   cue() {
     switch(this.id) {
       case 'hall': return this.flying ? 'Decoy active' : this.carrying ? 'Escort your cadet to the exit' : 'Find a cadet · red shows the next patrol step';
-      case 'rescue': return 'Wind ' + this.wind[2] + ' · ' + this.throws + ' nets left';
       case 'restore': return this.strike + ' incoming · ' + Math.max(1,Math.ceil(this.attackAt - this.time)) + 's';
       case 'archive': return this.time < this.revealUntil
         ? 'Memorize: ' + this.code.map(i=>symbols[i][0]).join('  →  ')
@@ -323,16 +285,13 @@ export class CampusMission {
         if (this.cadets.has(cell)) return tile('◆','Cadet','goal');
         if (!this.flying && this.patrol.includes(cell)) return tile('◉','Next patrol step','danger');
         break;
-      case 'rescue':
-        if (this.pods.has(cell)) return tile('◈','Rescue pod','goal');
-        break;
       case 'restore':
         if (cell === this.strikeCell) return tile(this.strike==='Beam'?'⚡':'◉','Incoming ' + this.strike,this.selected===cell?'chosen':'danger');
         if ([6,8,12,16,18].includes(cell)) return tile('◇','Relay',this.selected===cell?'chosen':'');
         break;
       case 'archive': {
         const symbol=symbols[cell-10];
-        if (symbol) return tile(symbol[0],symbol[1],'symbol');
+        if (symbol) return tile(symbol[0],symbol[1],this.code.slice(0,this.codeIndex).includes(cell-10)?'registered':'symbol');
         break;
       }
       case 'sprint':

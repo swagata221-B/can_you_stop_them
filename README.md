@@ -22,14 +22,14 @@ Prof. Rafi explains it in a short chat (Next, then Start):
 | Full Daily Defense | The full siege with today's waves and twist. |
 | Campaign: Campus Siege | 15 levels across 5 places on campus, each with its own rule, exclusive villain and a student to unlock. Halfway through regular defense levels a **campus event** hits (Power Surge, Robot Overdrive, Campus Cheer, EMP Blast or Robot Backup). Stars are saved on the device. |
 | Practice missions | Open the Practice missions tab at the top of Campaign. Play any of the six missions, track your best time for the layout, and try the next mission after a win. |
-| Endless | Fresh random waves every run (inside the campaign screen). |
+| Endless | Start at MIST Plaza, then defend a new site after each 45-second wave and cleanup. The enemy roster and random twist change. Carry your squad and energy between sites. |
 
 ## Campus missions
 Prof. Rafi explains each one in two short lines before Start.
 
 - **Osmany Hall Safe Passage:** Escort two cadets to the exit, one at a time. Read the next patrol step or use Portal’s Decoy.
 - **Twin Towers Intercept:** Select the marked relay and choose the counter for the incoming strike before it lands.
-- **Monpura Buoy Rescue:** Preview where a net will land in the shifting wind. Save four pods with six throws.
+- **Monpura Raft Defense:** Select Nila, the rescue engineer, to build floating platforms on open water. Deploy warriors on the platforms and hold off submerged Divers and Jet Drones.
 - **Library Access Codes:** Memorize each access code, then tap the same symbols in order to open three doors. Scan shows the current code again.
 - **Storm Circuit:** Take Aj through three beacons and reach the flag. Use the four arrow keys or adjacent tiles to move. Press F to fly over hazards.
 - **Breaker Core Overload:** Link two live sockets in one lane. Pulse when Breaker is between them.

@@ -529,3 +529,81 @@ test('winter fog starts clear and hides robots only near the entry side', async 
   assert.equal(fogEnemyOpacity(34, 1570), 0)
   assert.equal(fogEnemyOpacity(34, 1000), 1)
 })
+
+test('Monpura allows warriors on water only after Nila places a raft', async () => {
+  const enginePath: string = '../../public/engine.mjs'
+  const campaignPath: string = '../../public/campaign.mjs'
+  const {Defense, center, ROAD, ROW} = await import(enginePath)
+  const {LEVELS} = await import(campaignPath)
+  const level = LEVELS.find((entry: {id: string}) => entry.id === '4-3')
+  const run = new Defense('2026-12-04', 'level', {level, arena: 2})
+  const y = ROAD + ROW / 2
+  const kits = run.raftKits
+
+  assert(run.select(1))
+  run.click(center(1), y)
+  assert.equal(run.heroes.length, 0)
+  assert(run.selectRaft())
+  run.click(center(1), y)
+  assert.equal(run.raftKits, kits - 1)
+  assert(run.selectRaft())
+  assert.equal(run.placeRaft(0, 1), false)
+  assert.equal(run.raftKits, kits - 1)
+  assert(run.select(1))
+  run.click(center(1), y)
+  assert.equal(run.heroes.length, 1)
+  assert.equal(run.raftSelected, false)
+})
+
+test('Endless visits a new campus site only after the current wave is clear', async () => {
+  const enginePath: string = '../../public/engine.mjs'
+  const {Defense, JET} = await import(enginePath)
+  const run = new Defense('2026-12-04', 'classic')
+  assert.equal(run.duration, Infinity)
+  assert.equal(run.endlessSite.name, 'MIST Plaza')
+  assert(run.select(1))
+  assert(run.place(0, 1))
+  const openingWarrior = run.heroes[0]
+  const openingEnergy = run.energy[0]
+  run.drones[0].available = run.drones[1].available = false
+  run.queue = []
+  run.t = 45
+  run.spawn(0, 4)
+  const initialTwist = run.twistId
+  run.tick(1 / 60)
+  assert.equal(run.endlessStage, 1)
+  run.enemies = []
+  run.tick(1 / 60)
+  assert.equal(run.endlessSite.name, 'Twin Towers Rooftop')
+  assert.equal(run.queue[0].type, JET)
+  assert.notEqual(run.twistId, initialTwist)
+  assert.equal(run.heroes[0], openingWarrior)
+  assert.equal(run.energy[0], openingEnergy + 75 + (run.tw(5) ? 100 : 0))
+  assert.equal(
+    run.drones.filter((drone: {available: boolean}) => drone.available).length,
+    4,
+  )
+  assert.equal(
+    run.events.filter((event: {kind: string}) => event.kind === 'relocate')
+      .length,
+    1,
+  )
+
+  const route = [
+    'Central Library',
+    'Monpura Lake',
+    'Osmany Hall',
+    'Sports Field',
+    'The Secret Lab',
+    'MIST Plaza',
+  ]
+  for (const site of route) {
+    run.queue = []
+    run.t = run.siteStart + 45
+    run.tick(1 / 60)
+    assert.equal(run.endlessSite.name, site)
+    assert.equal(run.status, 'play')
+  }
+  assert(run.t > 240)
+  assert.equal(run.result().sites, 7)
+})

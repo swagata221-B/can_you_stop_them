@@ -15,9 +15,9 @@ export function createMissionPanel(frame, onExit) {
       <div class="dh-title"><p id="dispatch-arena"></p><h2 id="dispatch-title"></h2></div>
       <div class="dh-stats"><div class="dh-progress"><i id="dispatch-bar"></i></div><span id="dispatch-count"></span></div>
       <strong id="dispatch-clock" class="dh-clock"></strong>
-      <div class="dh-buttons"><button type="button" data-pause aria-label="Pause">Ⅱ</button><button type="button" data-exit aria-label="Leave mission">✕</button></div>
+      <div class="dh-buttons"><button type="button" data-hint aria-label="Mission instructions" aria-expanded="false">?</button><button type="button" data-exit aria-label="Leave mission">✕</button></div>
     </header>
-    <div class="dispatch-brief"><p class="dispatch-goal"></p><p class="mission-radio" role="status"></p></div>
+    <div class="dispatch-brief"><p class="dispatch-goal"></p><p class="mission-radio" role="status"></p><p class="operation-help" aria-live="polite" hidden></p></div>
     <div class="operation-field">
       <p class="operation-cue"></p>
       <div class="operation-grid" role="group" aria-label="Mission board">
@@ -36,8 +36,8 @@ export function createMissionPanel(frame, onExit) {
   const flight = find('.flight-actor');
   const goal = find('.dispatch-goal'), cue = find('.operation-cue'), message = find('.operation-message');
   const clock = find('#dispatch-clock'), count = find('#dispatch-count'), bar = find('#dispatch-bar');
-  const pause = find('[data-pause]'), actions = find('.operation-actions'), caption = find('.mission-radio');
-  let run, hovered = null;
+  const hint = find('[data-hint]'), instructions = find('.operation-help'), actions = find('.operation-actions'), caption = find('.mission-radio');
+  let run;
 
   function setText(element, text) {
     if (element.textContent !== text) element.textContent = text;
@@ -45,12 +45,14 @@ export function createMissionPanel(frame, onExit) {
 
   function open(mission) {
     run = mission;
-    hovered = null;
     panel.dataset.mission = run.id;
     panel.style.setProperty('--mission-scene', `url("./assets/${run.info.art}.webp")`);
     setText(find('#dispatch-arena'), run.info.arena);
     setText(find('#dispatch-title'), run.info.name);
     setText(goal, run.info.goal);
+    setText(instructions, run.info.guide);
+    instructions.hidden = true;
+    hint.setAttribute('aria-expanded','false');
     setText(caption, '');
     actions.replaceChildren(...run.actions().map(([id,label])=>{
       const button = document.createElement('button');
@@ -66,36 +68,36 @@ export function createMissionPanel(frame, onExit) {
   function update() {
     if (!run) return;
     const playing = run.status === 'play';
-    const paused = run.status === 'pause';
     const timeLeft = Math.ceil(missionSeconds - run.time);
     setText(clock, String(timeLeft));
     clock.classList.toggle('low', playing && timeLeft <= 10);
     setText(count, `${run.progress}/${run.info.target} ${run.info.unit}`);
     bar.style.width = run.progress / run.info.target * 100 + '%';
-    const sequence = !paused && run.id === 'archive' && run.time < run.revealUntil && playing;
-    const cueText = paused ? 'Paused' : run.cue();
-    setText(cue, cueText);
+    const sequence = run.id === 'archive' && run.time < run.revealUntil && playing;
+    setText(cue, run.cue());
     cue.dataset.reveal = String(sequence);
     if (run.id === 'sprint') {
       const cell = run.position;
       flight.style.setProperty('--column', String(cell % boardSize));
       flight.style.setProperty('--lane', String(Math.floor(cell / boardSize)));
       flight.dataset.airborne = String(run.flying);
-      flight.dataset.paused = String(paused);
     }
     setText(message, playing ? run.message : '');
-    pause.disabled = run.status === 'ready';
-    setText(pause, paused ? '▶' : 'Ⅱ');
-    pause.setAttribute('aria-label', paused ? 'Resume' : 'Pause');
-    const projected = playing ? run.preview(hovered ?? run.selected) : null;
     tiles.forEach((button,index)=>{
       const {symbol,label,tone,actor} = run.cell(index);
       const aria = `Lane ${Math.floor(index/boardSize)+1}, tile ${index%boardSize+1} · ${label}`;
       if (button.getAttribute('aria-label') !== aria) button.setAttribute('aria-label',aria);
       button.disabled = !playing;
       if (button.dataset.tone !== tone) button.dataset.tone = tone;
-      button.classList.toggle('aimed',run.id==='rescue'&&run.selected===index);
-      button.classList.toggle('projected',projected===index);
+      if (run.id === 'archive') {
+        const key = symbol !== '·';
+        button.disabled = !playing || !key || sequence;
+        button.classList.toggle('input-active',key && run.lastSymbol?.cell === index && run.time < run.lastSymbol.until);
+        button.classList.toggle('input-wrong',key && run.lastSymbol?.cell === index && !run.lastSymbol.correct);
+        if (key) button.setAttribute('aria-label',label);
+      } else {
+        button.classList.remove('input-active','input-wrong');
+      }
       const token = button.firstElementChild;
       if (run.id === 'sprint' && actor) {
         setText(token,'');
@@ -122,43 +124,34 @@ export function createMissionPanel(frame, onExit) {
     }
   }
 
-  function setPaused(paused) {
-    if (run?.status !== (paused ? 'play' : 'pause')) return;
-    run.status = paused ? 'pause' : 'play';
-    update();
+  function toggleHint() {
+    instructions.hidden = !instructions.hidden;
+    hint.setAttribute('aria-expanded',String(!instructions.hidden));
   }
 
   panel.addEventListener('click',event=>{
     const button = event.target.closest('button');
     if (!button) return;
     if ('exit' in button.dataset) {onExit(); return;}
-    if ('pause' in button.dataset) setPaused(run.status === 'play');
+    if ('hint' in button.dataset) {toggleHint(); return;}
     if ('action' in button.dataset) run.act(button.dataset.action);
     if ('cell' in button.dataset) run.choose(Number(button.dataset.cell));
     update();
   });
-  const aim = event=>{
-    const button = event.target.closest('[data-cell]');
-    hovered = button ? Number(button.dataset.cell) : null;
-    if (run?.id === 'rescue') update();
-  };
-  board.addEventListener('pointerover',aim);
-  board.addEventListener('focusin',aim);
-  board.addEventListener('pointerleave',()=>{ hovered=null; if (run?.id === 'rescue') update(); });
-
   panel.addEventListener('keydown',event=>{
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      setPaused(run.status === 'play');
-      return;
-    }
     if (run.status !== 'play') return;
     const vector = vectors[event.key];
     if (vector) {
       event.preventDefault();
       if (run.id === 'hall' || run.id === 'sprint') run.move(...vector);
+      else if (run.id === 'archive') {
+        const from = Number(event.target.closest('[data-cell]')?.dataset.cell ?? 10) - 10;
+        const y = Math.max(0,Math.min(1,Math.floor(from/3)+vector[0]));
+        const x = Math.max(0,Math.min(2,from%3+vector[1]));
+        tiles[10+y*3+x].focus({preventScroll:true});
+      }
       else {
-        const from = Number(event.target.closest('[data-cell]')?.dataset.cell ?? hovered ?? 12);
+        const from = Number(event.target.closest('[data-cell]')?.dataset.cell ?? 12);
         const y = Math.max(0,Math.min(boardSize-1,Math.floor(from/boardSize)+vector[0]));
         const x = Math.max(0,Math.min(boardSize-1,from%boardSize+vector[1]));
         tiles[y*boardSize+x].focus({preventScroll:true});
@@ -170,6 +163,6 @@ export function createMissionPanel(frame, onExit) {
     update();
   });
 
-  return {open,update,setPaused,focus:()=>panel.focus({preventScroll:true}),
+  return {open,update,toggleHint,focus:()=>panel.focus({preventScroll:true}),
     setCaption:text=>setText(caption,text),close:()=>{panel.hidden=true;}};
 }
