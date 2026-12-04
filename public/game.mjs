@@ -309,6 +309,7 @@ function battleTrack(g){
   return [1,2,4].includes(g.arenaId)?'approach':'anthem';
 }
 let fadeFrame=0, musicKey=null, previousKey=null, musicLevel=MUSIC_LEVEL, audioActivated=false;
+let radioDucking=false;
 const attempts=new Set();
 function playTrack(player){
   if(!player.paused||attempts.has(player))return;
@@ -322,7 +323,8 @@ function sound(){
     :status==='result'?won?'anthem':null
     :dispatch?dispatch.info.track:game?battleTrack(game):'approach';
   const celebrating=!dispatch&&status==='result'&&won&&game.heroes.length&&!shownResult;
-  const level=celebrating?.035:game?.warmup?.17:MUSIC_LEVEL;
+  const level=celebrating?.035:radioDucking?.085:game?.warmup?.17:MUSIC_LEVEL;
+  if(!audio||document.hidden||status==='pause')stopRadio();
   if(key===musicKey&&level===musicLevel)return;
   const oldKey=musicKey;
   musicLevel=level;
@@ -1069,7 +1071,6 @@ const ROLE=['BEAM','FREEZE','AREA','TANK','PUSH','HEX','FLYER','FLYER'];
 const CHATTER_START=22;
 const DRILL_CHATTER_START=2;
 const FIELD_CHATTER_START=6;
-const FOLLOWUP_LINES=['Hold this lane. I’ve got it.','We can do this. Keep the line steady.','Stay alert. They’re still coming.'];
 let radioUntil=-Infinity, captionUntil=-Infinity, spokeThisRound=false;
 const campaignSpeakers=new Set();
 const drillSpeakers=new Set();
@@ -1082,6 +1083,7 @@ function clearSquadRadio(){
   battleSpeaker=null;
   missionPanel.setCaption('');
   captionUntil=-Infinity;
+  if(radioDucking){radioDucking=false;sound();}
 }
 function resetSquadRadio(){
   clearSquadRadio();
@@ -1093,20 +1095,24 @@ function quietSquadRadio(time){
   clearSquadRadio();
   radioUntil=Math.max(radioUntil,time+4);
 }
-function squadRadio(speaker,time,line){
+function squadRadio(speaker,time){
   if(time<radioUntil)return false;
   const {name}=HERO[speaker.type];
-  const duration=line?0:RADIO_LINES[name]?.[1]??0;
+  const duration=RADIO_LINES[name][1];
   radioUntil=time+Math.max(4.5,duration+.5);
   captionUntil=time+Math.max(2.5,duration+.35);
-  const message=`${name}: ${line??WARRIOR_LINES[name]}`;
+  const message=`${name}: ${WARRIOR_LINES[name]}`;
   if(dispatch)missionPanel.setCaption(message);
   else {
     battleSpeaker=speaker;
     radioCaption.textContent=message;
     positionBattleCaption();
   }
-  if(audio&&!line)playRadio(name);
+  if(audio&&audioActivated){
+    radioDucking=true;
+    sound();
+    void playRadio(name);
+  }
   return true;
 }
 function teammateChatter(time,speakers,rotation=0){
@@ -1125,8 +1131,9 @@ function campaignChatter(time,speakers){
 function drillChatter(time){
   if(time<nextDrillLine||time<radioUntil||drillLineCount>=6)return;
   const fresh=game.heroes.find(h=>!drillSpeakers.has(h.type));
-  const hero=fresh??game.heroes[drillLineCount%game.heroes.length];
-  if(!hero||!squadRadio(hero,time,fresh?undefined:FOLLOWUP_LINES[drillLineCount%FOLLOWUP_LINES.length]))return;
+  const available=[...new Map(game.heroes.map(hero=>[hero.type,hero])).values()];
+  const hero=fresh??available[drillLineCount%available.length];
+  if(!hero||!squadRadio(hero,time))return;
   drillSpeakers.add(hero.type);
   drillLineCount++;
   nextDrillLine=time+6.5;
