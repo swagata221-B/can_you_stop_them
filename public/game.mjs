@@ -752,10 +752,22 @@ function renderCampaign(){
   const levels=LEVELS.filter(level=>level.zone===activeZone);
   const entries=levels.map(level=>{
     const index=levelIndex(level.id), ok=isUnlocked(index,progress), stars=progress[level.id]??0;
-    return `<button type="button" class="lvl" data-level="${index}"${ok?'':' disabled'}><b>${level.id}</b><span>${esc2(level.name)}</span><i>${ok?'★'.repeat(stars)+'☆'.repeat(3-stars):'🔒'}</i></button>`;
+    const goal=level.goal??missions[campaignMissions[level.id]]?.goal??'';
+    const action=ok?stars?'Replay level':'Play level':`Clear ${LEVELS[index-1].id} to unlock`;
+    const state=!ok?'locked':stars?'cleared':index===next?'next':'ready';
+    return `<button type="button" class="lvl level-card" data-level="${index}" data-state="${state}"${ok?'':' disabled'}>
+      <span class="level-card-top"><b>${level.id}</b><span class="level-stars" aria-label="${ok?`${stars} of 3 stars`:'Locked'}">${ok?'★'.repeat(stars)+'☆'.repeat(3-stars):'<span aria-hidden="true">🔒</span>'}</span></span>
+      <span class="level-copy"><strong>${esc2(level.name)}</strong><small>${esc2(goal)}</small></span>
+      <span class="level-action">${ok?'<span aria-hidden="true">▶</span> ':''}${action}</span>
+    </button>`;
   });
+  const cleared=levels.filter(level=>progress[level.id]>0).length;
   zoneDetails.style.setProperty('--zone-card',`url("./assets/${zone.art}.webp")`);
-  zoneDetails.innerHTML=`<header><button type="button" data-map-return>‹ All zones</button><h3>${esc2(zone.name)}</h3></header><div class="map-levels">${entries.join('')}</div>`;
+  zoneDetails.innerHTML=`<header class="zone-card-header">
+    <button type="button" data-map-return>‹ All zones</button>
+    <h3><span aria-hidden="true">${zone.icon}</span> ${esc2(zone.name)}</h3>
+    <span class="zone-progress">${cleared}/${levels.length} cleared</span>
+  </header><div class="map-levels">${entries.join('')}</div>`;
 }
 mapBoard.addEventListener('click',event=>{
   const stop=event.target.closest('[data-stop]');

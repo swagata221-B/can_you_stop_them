@@ -1421,19 +1421,108 @@ main:has(#menu:not([hidden])) > #briefing { display: none; }
 .map-stop[data-status="Cleared"] .map-pin { border-color: #83e2bd; }
 .map-stop[data-status="Locked"] .map-pin { border-color: #637d97; }
 #campaign .map-detail {
-  background: linear-gradient(#101c2bb8, #101c2bf5), var(--zone-card) center / cover;
-  border: 1px solid #6a89a5;
-  border-radius: 10px;
+  --level-accent: #f8d782;
+  background: linear-gradient(180deg,#0a152535 5%,#101c2ba8 45%,#0c1727f0 88%), var(--zone-card) center 36% / cover;
+  border: 1px solid #6787a5;
+  border-radius: 14px;
   display: grid;
-  align-content: center;
-  gap: clamp(5px, 1.4dvh, 12px);
-  padding: clamp(6px, 2vw, 18px);
+  grid-template-rows: minmax(min-content,1fr) auto;
+  min-height: 0;
+  gap: clamp(7px, 2dvh, 19px);
+  padding: clamp(8px, 2vw, 21px);
 }
-.map-detail header { display: flex; align-items: center; gap: 10px; text-align: left; }
-.map-detail header button { flex: none; }
-.map-detail h3 { margin: 0; line-height: 1.18; font-size: clamp(.9rem, 2.1vw, 1.4rem); }
-.map-levels { display: grid; gap: 5px; }
-.map-levels .lvl { min-height: 40px; }
+.zone-card-header {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  grid-template-rows: auto 1fr;
+  gap: 6px 10px;
+  align-content: space-between;
+  align-items: start;
+  text-align: left;
+}
+.zone-card-header button { justify-self: start; min-height: 36px; padding: 4px 10px; background: #10263bed; }
+.zone-card-header h3 {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  align-self: end;
+  margin: 0;
+  color: #f5fbff;
+  font: clamp(1.12rem, 3.4vw, 2.8rem)/1.15 "Russo One", system-ui, sans-serif;
+  text-shadow: 0 2px 10px #040b17;
+}
+.zone-progress {
+  color: #e0edf7;
+  background: #10263bed;
+  border: 1px solid #6489a5;
+  border-radius: 6px;
+  padding: 5px 8px;
+  white-space: nowrap;
+  font-size: .78rem;
+  font-weight: 750;
+}
+.map-levels {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: clamp(5px, 1vw, 12px);
+}
+#campaign .level-card {
+  display: grid;
+  grid-template: auto minmax(0,1fr) auto / minmax(0,1fr);
+  align-items: start;
+  gap: clamp(5px, 1dvh, 10px);
+  min-width: 0;
+  min-height: clamp(108px, 22dvh, 172px);
+  padding: clamp(7px,1.2vw,14px);
+  border: 1px solid #69819c;
+  border-radius: 10px;
+  background: linear-gradient(150deg,#24415af7,#111e31fa 70%);
+  color: #ecf6ff;
+  transition: border-color .16s, background .16s, transform .16s;
+}
+#campaign .level-card:not(:disabled):hover,
+#campaign .level-card:focus-visible { border-color: #ffe296; background: linear-gradient(150deg,#32516bf7,#182b42); }
+#campaign .level-card[data-state="next"] { border-color: var(--level-accent); box-shadow: inset 0 0 0 1px #ffdd8840; }
+#campaign .level-card[data-state="cleared"] { border-color: #7cc0a9; }
+#campaign .level-card:disabled { opacity: 1; background: #122035ee; color: #c0cde0; cursor: default; }
+.level-card-top { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
+#campaign .level-card b {
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: #0c1b2d;
+  color: #c5deef;
+  font-size: .86rem;
+  white-space: nowrap;
+}
+#campaign .level-card[data-state="next"] b { color: #fff0bd; }
+.level-stars { font-size: .8rem; color: var(--level-accent); letter-spacing: .05em; white-space: nowrap; }
+.level-copy { display: grid; gap: 3px; min-width: 0; line-height: 1.18; }
+.level-copy strong { font-size: clamp(.85rem, 1.55vw, 1.18rem); }
+.level-copy small { color: #c7d6e6; font-size: clamp(.68rem, 1vw, .8rem); }
+.level-action { justify-self: start; font-size: .74rem; font-weight: 750; color: #d8e7f4; }
+#campaign .level-card[data-state="next"] .level-action { color: #152233; background: var(--level-accent); border-radius: 4px; padding: 3px 7px; }
+@media (max-width: 580px) and (orientation: portrait) {
+  .map-levels { grid-template-columns: minmax(0,1fr); }
+  #campaign .level-card {
+    grid-template: auto auto / auto minmax(0,1fr);
+    min-height: 51px;
+    align-items: center;
+    gap: 2px 8px;
+    padding: 5px 8px;
+  }
+  .level-card-top { grid-row: 1 / 3; flex-direction: column; gap: 2px; }
+  .level-copy small { display: none; }
+  .level-stars { font-size: .68rem; }
+  .level-action { font-size: .68rem; }
+}
+@media (max-height: 450px) and (orientation: landscape) {
+  #campaign .map-detail { padding: 6px 8px; }
+  .zone-card-header h3 { font-size: 1.3rem; }
+  .level-copy small { display: none; }
+  #campaign .level-card { min-height: 94px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #campaign .level-card { transition: none; }
+}
 #campaign .rehearsal {
   display: grid;
   grid-template-columns: repeat(3,minmax(0, 1fr));
