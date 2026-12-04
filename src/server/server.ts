@@ -8,6 +8,7 @@ import {
   SHIELD_BONUS,
   STARTERS,
   seasonOf,
+  siegeNumber,
   utcDay,
 } from '../shared/rules.ts'
 
@@ -38,18 +39,32 @@ async function route(
 ): Promise<{status?: number; body: Json}> {
   const key = `${req.method} ${url.pathname}`
   switch (key) {
-    case 'GET /api/daily':
+    case 'GET /api/daily': {
+      const now = Date.now()
+      const date = utcDay(now)
+      const todayPostId = (await redis.get(`post:${date}`)) ?? null
+      const postId = context.postId ?? null
+      const number = siegeNumber(date)
+      const postNumber =
+        postId === todayPostId && postId
+          ? number
+          : postId
+            ? await siegeNumberForPost(postId)
+            : null
       return {
         body: {
-          now: Date.now(),
-          postId: context.postId ?? null,
+          now,
+          postId,
+          todayPostId,
+          postNumber,
           username: context.username ?? null,
           subreddit: context.subredditName ?? null,
           community: await communityInfo(),
-          champion: await champion(previousDay(utcDay())),
-          seasonLeader: await champion(utcDay(), 'season'),
+          champion: await champion(previousDay(date)),
+          seasonLeader: await champion(date, 'season'),
         },
       }
+    }
     case 'GET /api/tactics':
       return {body: await tactics()}
     case 'POST /api/tactics':
@@ -72,15 +87,21 @@ async function route(
       await ensureDailyPost()
       return {body: {}}
     case 'POST /internal/menu/new-post': {
-      const post = await createPost(utcDay())
+      const postId = await ensureDailyPost()
       return {
-        body: {
-          showToast: {
-            text: 'Today’s siege post created.',
-            appearance: 'success',
-          },
-          navigateTo: post.url,
-        },
+        body: postId
+          ? {
+              showToast: {
+                text: 'Opening today’s siege post.',
+                appearance: 'success',
+              },
+              navigateTo: `https://www.reddit.com/comments/${postId.slice(3)}`,
+            }
+          : {
+              showToast: {
+                text: 'Today’s post is being created. Try again shortly.',
+              },
+            },
       }
     }
     default:
@@ -89,7 +110,27 @@ async function route(
 }
 
 // ---------------------------------------------------------------- daily post
-async function createPost(date: string): Promise<{id: string; url: string}> {
+async function siegeNumberForPost(
+  postId: `t3_${string}`,
+): Promise<number | null> {
+  const key = `post-number:${postId}`
+  const cached = await redis.get(key)
+  if (cached) return Number(cached)
+  try {
+    const {title} = await reddit.getPostById(postId)
+    const match = /^Can You Stop Them\? · Daily Siege #(\d+) · /.exec(title)
+    const number = match?.[1]
+    if (!number) return null
+    await redis.set(key, number, {
+      expiration: new Date(Date.now() + KEEP_S * 1000),
+    })
+    return Number(number)
+  } catch {
+    return null
+  }
+}
+
+async function createPost(date: string): Promise<string> {
   const post = await reddit.submitCustomPost({
     title: postTitle(date),
     textFallback: {
@@ -106,14 +147,26 @@ async function createPost(date: string): Promise<{id: string; url: string}> {
       error,
     )
   }
-  return {id: post.id, url: post.url}
+  return post.id
 }
 
 /** One post per UTC day: made when the app is installed, then every night by the scheduler. */
-async function ensureDailyPost(): Promise<void> {
+async function ensureDailyPost(): Promise<string | undefined> {
   const date = utcDay()
-  if (await redis.get(`post:${date}`)) return
-  await createPost(date)
+  const key = `post:${date}`
+  const published = await redis.get(key)
+  if (published) return published
+  const lock = `${key}:lock`
+  const acquired = await redis.set(lock, '1', {
+    nx: true,
+    expiration: new Date(Date.now() + 60_000),
+  })
+  if (acquired !== 'OK') return redis.get(key)
+  try {
+    return (await redis.get(key)) ?? (await createPost(date))
+  } finally {
+    await redis.del(lock)
+  }
 }
 
 // ---------------------------------------------------------------- poll: who would you deploy first?
@@ -336,7 +389,21 @@ async function postComment(
   if (!text.startsWith('Can You Stop Them?'))
     return {status: 400, body: {error: 'bad comment'}}
 
-  const key = `commented:${utcDay()}:${userId}`
+  const date = utcDay()
+  const todayPost = await redis.get(`post:${date}`)
+  if (
+    (todayPost && todayPost !== postId) ||
+    (!todayPost &&
+      ((await siegeNumberForPost(postId)) ?? siegeNumber(date)) !==
+        siegeNumber(date))
+  ) {
+    return {
+      status: 409,
+      body: {error: 'share your score on today’s siege post'},
+    }
+  }
+
+  const key = `commented:${date}:${userId}`
   const reserved = await redis.set(key, '1', {
     nx: true,
     expiration: new Date(Date.now() + 2 * DAY_S * 1000),

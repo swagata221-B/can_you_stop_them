@@ -3,7 +3,7 @@ import {createServer} from 'node:http'
 import type {AddressInfo, Server} from 'node:net'
 import {after, before, test} from 'node:test'
 import {type Context, reddit, redis, runWithContext} from '@devvit/web/server'
-import {utcDay} from '../shared/rules.ts'
+import {postTitle, previousDay, siegeNumber, utcDay} from '../shared/rules.ts'
 import {onReq} from './server.ts'
 
 // --- in-memory stand-ins for Redis and the Reddit API
@@ -404,14 +404,43 @@ test('every affordable card tap keeps the warrior selected and newly collected e
   assert.equal(run.energy[0], 0)
 })
 
-test('daily post is created once per day', async () => {
-  await post('/internal/scheduler/daily-post', {})
-  await post('/internal/scheduler/daily-post', {})
+test('scheduled and moderator requests reuse today’s post', async () => {
+  await Promise.all([
+    post('/internal/scheduler/daily-post', {}),
+    post('/internal/menu/new-post', {}),
+  ])
+  const response = await post('/internal/menu/new-post', {})
   assert.equal(posts.length, 1)
-  assert.match(
-    posts[0] ?? '',
-    /^Can You Stop Them\? · Daily Siege #\d+ · [A-Za-z ]+ · (Clear Day|Night Raid|Monsoon Storm|Heatwave|Winter Fog) · (Twist|Double twist): /,
+  assert.equal(posts[0], postTitle(utcDay()))
+  assert.equal(
+    (await response.json()).navigateTo,
+    'https://www.reddit.com/comments/new',
   )
+})
+
+test('yesterday’s post reports its own siege and links to today’s post', async () => {
+  const date = utcDay()
+  rd.getPostById = async () => ({title: postTitle(previousDay(date))})
+  const todayKey = `post:${date}`
+  kv.delete(todayKey)
+  const pending = await (await fetch(`${url}/api/daily`)).json()
+  assert.equal(pending.postNumber, siegeNumber(previousDay(date)))
+  assert.equal(pending.todayPostId, null)
+  kv.set(todayKey, 't3_new')
+  try {
+    const data = await (await fetch(`${url}/api/daily`)).json()
+    assert.equal(data.postId, 't3_post')
+    assert.equal(data.postNumber, siegeNumber(previousDay(date)))
+    assert.equal(data.todayPostId, 't3_new')
+    assert.equal(
+      (await post('/api/comment', {text: 'Can You Stop Them?'})).status,
+      409,
+    )
+  } finally {
+    kv.delete(todayKey)
+    kv.delete('post-number:t3_post')
+    delete rd.getPostById
+  }
 })
 
 test('final Drill formations warn the exact lanes before the robots spawn', async () => {
