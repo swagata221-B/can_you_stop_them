@@ -2004,3 +2004,14 @@ main:has(#daily-info:not([hidden])) .frame:has(#daily-info) { min-height: 0; }
   #campaign .rehearsal { grid-template-rows: none; }
   #campaign .operation-card { min-height: 58px; }
 }
+
+@media (max-width: 700px) and (orientation: portrait) {
+  .battle-active:not(.sideways-on) .touch-cards button {
+    touch-action: none;
+  }
+  .battle-active:not(.sideways-on) .touch-cards button[aria-pressed="true"] {
+    outline: 2px solid #ffe3a0;
+    outline-offset: -3px;
+    box-shadow: 0 0 8px #ffc76959;
+  }
+}
