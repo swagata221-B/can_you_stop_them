@@ -31,6 +31,7 @@ export class DrillWarmup extends Defense {
     if(!this.placing||lane!==this.lane||col!==this.column||!super.place(lane,col))return false;
     if(this.step==='place-friend'){
       this.fahim.charge=this.heroes.at(-1).charge=1;
+      this.heroes.at(-1).flyCd=0;
       this.step='combo';
       return true;
     }
@@ -65,6 +66,10 @@ export class DrillWarmup extends Defense {
   }
 
   power(hero) {
+    if(this.step==='air-power'&&hero.type===7&&hero.flyT>0&&super.power(hero)){
+      this.step='ready';
+      return true;
+    }
     if(this.step!=='power'||hero!==this.fahim||!super.power(hero))return false;
     this.trainingType=2;
     this.column=this.fahim.col+1;
@@ -75,12 +80,46 @@ export class DrillWarmup extends Defense {
 
   duoPower(pair) {
     if(this.step!=='combo'||!super.duoPower(pair))return false;
-    this.step='ready';
+    this.roster.push(6,7);
+    this.energy[1]+=this.cost(6)+this.cost(7);
+    for(const [type,lane] of [[6,1],[7,4]]){
+      super.select(type);
+      super.place(lane,0);
+      this.heroes.at(-1).charge=1;
+      this.heroes.at(-1).flyCd=0;
+    }
+    this.step='fly-aj';
+    return true;
+  }
+
+  get traineeFlyer() {
+    const type=this.step==='fly-aj'?6:this.step==='fly-raks'?7:null;
+    return this.heroes.find(hero=>hero.type===type);
+  }
+
+  fly(hero) {
+    if(hero!==this.traineeFlyer||!super.fly(hero))return false;
+    this.step=hero.type===6?'fly-raks':'air-power';
+    if(hero.type===7){
+      for(const lane of [0,2,4]){
+        const target=this.spawn(0,lane,center(6));
+        target.hp=target.maxHp=5;
+        target.freeze=12;
+      }
+    }
     return true;
   }
 
   tick(dt) {
-    if(this.step!=='defend'&&!this.orbs.length&&!this.fx.length)return;
+    if(this.step==='air-power'){
+      const raks=this.heroes.find(hero=>hero.type===7);
+      // Keep the practice target airborne while the player reads.
+      raks.flyT=Math.max(raks.flyT,2);
+      raks.airShotT=Math.max(raks.airShotT,.5);
+      const aj=this.heroes.find(hero=>hero.type===6);
+      aj.airShotT=Math.max(aj.airShotT,.5);
+    }
+    if(!['defend','fly-raks','air-power','ready'].includes(this.step)&&!this.orbs.length&&!this.fx.length)return;
     super.tick(dt);
     if(this.step==='defend'&&this.scout.dead!==undefined){
       this.spawnTutorialOrb(0);
@@ -90,6 +129,16 @@ export class DrillWarmup extends Defense {
 
   click(x,y,radius=36) {
     if(this.status!=='play')return;
+    if(this.traineeFlyer){
+      const hero=this.traineeFlyer;
+      if(Math.hypot(x-hero.x-40,y-hero.y+HERO[hero.type].height+44)<Math.max(radius,45))this.fly(hero);
+      return;
+    }
+    if(this.step==='air-power'){
+      const hero=this.heroes.find(unit=>unit.type===7);
+      if(Math.abs(x-hero.x)<65&&Math.abs(y-(hero.y-hero.lift*185-HERO[7].height*.5))<75)this.power(hero);
+      return;
+    }
     if(this.placing){
       this.place(Math.floor((y-ROAD)/ROW),Math.floor((x-GRID)/COL));
     }else if(this.collecting&&Math.hypot(this.trainingOrb.x-x,this.trainingOrb.y-y)<radius){
@@ -106,7 +155,9 @@ export class DrillWarmup extends Defense {
   }
 
   confirmTarget() {
-    if(this.placing)this.place(this.lane,this.column);
+    if(this.traineeFlyer)this.fly(this.traineeFlyer);
+    else if(this.step==='air-power')this.power(this.heroes.find(hero=>hero.type===7));
+    else if(this.placing)this.place(this.lane,this.column);
     else if(this.collecting)this.collect(this.trainingOrb);
     else if(this.step==='power')this.power(this.fahim);
     else if(this.step==='combo'){

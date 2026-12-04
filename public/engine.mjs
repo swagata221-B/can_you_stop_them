@@ -453,8 +453,21 @@ export class Defense {
     h.airShotT=target?.type===BREAKER?spec.fire*.6:spec.fire;
     if(!target)return;
     const y=h.y-h.lift*185-spec.height*.66;
-    this.effect(h.x+26,y,target.x-10,foot(target.lane)-ENEMY[target.type].height*.55,spec.color,special?1:.28,special?30:9);
-    this.damage(target,special?(h.type===7?8:6):spec.dmg,h.type);
+    const targets=[target];
+    if(special){
+      const lanes=new Set([target.lane]);
+      for(const enemy of this.enemies){
+        if(targets.length===3)break;
+        if(alive(enemy)&&enemy.x<W&&enemy.x>=h.x-40&&!lanes.has(enemy.lane)){
+          targets.push(enemy);
+          lanes.add(enemy.lane);
+        }
+      }
+    }
+    for(const enemy of targets){
+      this.effect(h.x+26,y,enemy.x-10,foot(enemy.lane)-ENEMY[enemy.type].height*.55,spec.color,special?1:.28,special?30:9);
+      this.damage(enemy,special?(h.type===7?8:6):spec.dmg,h.type);
+    }
   }
   selectedFriend() {
     if(this.selected===null)return null;
