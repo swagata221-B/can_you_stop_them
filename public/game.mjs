@@ -383,6 +383,7 @@ audioButton.onclick=()=>{
   syncAudioButton();
 };
 const warmupKey='mist-drill-warmup-v2';
+const fullWarmupKey='mist-full-tutorial-request';
 let warmupSeen=false, drillPowerTip=false;
 try{warmupSeen=localStorage.getItem(warmupKey)==='1';}catch{}
 let coached = false;
@@ -693,7 +694,7 @@ function tickDispatch(elapsed){
   missionPanel.update();
   sound();
 }
-function launch(mode,levelIdx=null,practice=false,startRanked=false){
+function launch(mode,levelIdx=null,practice=false,startRanked=false,fullWarmup=false){
   displayDate();
   stopVictoryClaps();
   unlockSfx();resetSquadRadio();loadRadio();
@@ -709,7 +710,7 @@ function launch(mode,levelIdx=null,practice=false,startRanked=false){
   const training=mode==='drill'&&!startRanked&&!warmupSeen;
   drillPowerTip=false;warmupPanel.dataset.step='';
   demo=null;parts=[];decals=[];bolts=[];meteorMarks=[];
-  game=training?new DrillWarmup(date):new Defense(date,mode,options);
+  game=training?new DrillWarmup(date,{quick:!fullWarmup}):new Defense(date,mode,options);
   game.levelIndex=levelIdx;game.practice=practice;
   zoneImage(artFor(game));
   try{if(localStorage.getItem('mist-fly-hint')==='1')game.flyHint=true;}catch{} // the flying tip shows only once ever
@@ -730,12 +731,26 @@ function startRankedDrill() {
   warmupSeen=true;
   try{localStorage.setItem(warmupKey,'1');}catch{}
   launch('drill',null,false,true);
-  drillPowerTip=Boolean(completed);
+  drillPowerTip=completed;
 }
 for(const [button,mode,entry] of [['drill','drill','drill'],['daily','daily','daily']]){
-  by(button).onclick=event=>{
-    if(window.mistReddit&&!launchMode)window.mistReddit.expand(event,entry);
-    else launch(mode);
+  const control=by(button);
+  if(button==='drill'){
+    control.innerHTML='<span class="cta-play">▶</span> Hold the Gate · 60 sec';
+    control.disabled=false;
+    control.removeAttribute('aria-busy');
+  }
+  control.onclick=event=>{
+    if(window.mistReddit&&!launchMode){
+      const previous=control.innerHTML;
+      control.textContent='Opening Reddit game…';
+      window.mistReddit.expand(event,entry);
+      control.disabled=true;
+      setTimeout(()=>{
+        control.innerHTML=previous;
+        control.disabled=false;
+      },2500);
+    }else launch(mode);
   };
 }
 // ---------------------------------------------------------------- the campaign map
@@ -973,7 +988,7 @@ function finish(){
   clearTimeout(profHide);profGame.stop();by('prof-game').hidden=true;
   const [rl,rm]=resultLine({won:r.won,stars,drill,streak:progress?.days||0,tip:TIPS[Math.floor(Math.random()*TIPS.length)]});
   if(!profQuiet)profResultTimer=setTimeout(()=>profResult.say(rl,rm),900);
-  mission.textContent=!r.won&&drill&&r.reason?r.reason:progress?`${progress.cleared?'Objective cleared':'Objective still open'} · ${progress.objective.title}${progress.days?` · ${progress.days}-day streak`:''}`:'';
+  mission.textContent=!r.won&&drill&&r.reason?r.reason:progress?`${progress.cleared?'Objective cleared':'Objective still open'} · ${progress.objective.title}${progress.objective.progress?' · '+progress.objective.progress(r):''}${progress.days?` · ${progress.days}-day streak`:''}`:'';
 
   showNewBadges(awardBadges({...r,mode:game.mode},{streak:progress?.days||0}));
   const opener=HERO[game.firstDeployment]?.name;
@@ -1822,15 +1837,19 @@ warmupActions.className='warmup-actions';
 warmupActions.append(warmupFlight,warmupStart,warmupSkip);
 battlefield.append(warmupActions);
 const replayWarmup=document.createElement('button');
-replayWarmup.type='button';replayWarmup.textContent='Replay Drill tutorial';
+replayWarmup.type='button';replayWarmup.textContent='Replay full Drill tutorial';
 replayWarmup.onclick=event=>{
   by('guide').hidden=true;
   warmupSeen=false;
   try{
     localStorage.removeItem(warmupKey);
-    if(window.mistReddit&&!launchMode){window.mistReddit.expand(event,'drill');return;}
+    if(window.mistReddit&&!launchMode){
+      localStorage.setItem(fullWarmupKey,'1');
+      window.mistReddit.expand(event,'drill');
+      return;
+    }
   }catch{}
-  launch('drill');
+  launch('drill',null,false,false,true);
 };
 by('guide-back').after(replayWarmup);
 let cardDrag=null;
@@ -1917,7 +1936,7 @@ function updateTouch(){
       'fly-aj':'Aj can target other lanes from the air. Tap his wings or use Lift Off below.',
       'fly-raks':'Raks can fly too. Tap her wings or use Lift Off.',
       'air-power':'Use Raks’s airborne Power Mode to hit robots in up to three lanes.',
-      ready:'Power, combos and flight practiced. Start the 60-second Drill when ready.',
+      ready:game.quick?'You’re ready! Match purple or cyan orbs to your card. Tap Start Daily Drill.':'Power, combos and flight practiced. Start the 60-second Drill when ready.',
     }[game.step];
     if(warmupPanel.dataset.step!==game.step){
       warmupPanel.dataset.step=game.step;
@@ -2131,6 +2150,23 @@ document.addEventListener('visibilitychange',()=>{
 });
 zoneImage(placeFor(date).art);
 if (launchMode==='campaign') openCampaign();
-else if (launchMode==='drill'&&!warmupSeen) launch('drill');
-else if (launchMode) void dailyInfoReady.then(()=>launch(launchMode));
+else if (launchMode){
+  let fullWarmup=false;
+  if(launchMode==='drill'){
+    try{
+      fullWarmup=localStorage.getItem(fullWarmupKey)==='1';
+      localStorage.removeItem(fullWarmupKey);
+    }catch{}
+  }
+  const start=by(launchMode);
+  start.disabled=true;
+  start.textContent='Loading today’s siege…';
+  start.setAttribute('aria-busy','true');
+  void dailyInfoReady.then(()=>{
+    start.disabled=false;
+    start.removeAttribute('aria-busy');
+    start.textContent=launchMode==='drill'?'▶ Hold the Gate · 60 sec':'Full Defense';
+    if(!game&&!dispatch)launch(launchMode,null,false,false,fullWarmup);
+  });
+}
 requestAnimationFrame(frameLoop);

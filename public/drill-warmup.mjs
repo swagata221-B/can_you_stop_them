@@ -2,9 +2,10 @@ import {COL, GRID, ROAD, ROW, center, Defense, HERO} from './engine.mjs';
 
 // Practice uses the real card prices and placement rules with fixed, teachable reserves.
 export class DrillWarmup extends Defense {
-  constructor(date) {
+  constructor(date, {quick = false} = {}) {
     super(date, 'drill', {twists:[]});
     this.warmup = true;
+    this.quick = quick;
     this.t = 0;
     this.roster = [0,1,2,4];
     this.energy = [150,50];
@@ -37,8 +38,8 @@ export class DrillWarmup extends Defense {
     }
     if(this.step==='place-reinforcement'){
       this.fahim=this.heroes.at(-1);
-      this.spawnTutorialOrb(1);
-      this.step='collect-cyan';
+      if(!this.quick)this.spawnTutorialOrb(1);
+      this.step=this.quick?'ready':'collect-cyan';
       return true;
     }
     this.scout=this.spawn(0,lane,center(col+3));
