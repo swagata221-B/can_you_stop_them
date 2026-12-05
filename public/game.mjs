@@ -1075,13 +1075,13 @@ function glow(x,y,color,radius){
 let meteorMarks=[], bolts=[], parts=[], decals=[], shake=0, slow=0, flash=0, flashColor='#fff';
 const ROLE=['BEAM','FREEZE','AREA','TANK','PUSH','HEX','FLYER','FLYER'];
 const CHATTER_START=22;
-const DRILL_CHATTER_START=2;
+const DRILL_CHATTER_START=8;
 const FIELD_CHATTER_START=6;
 let radioUntil=-Infinity, captionUntil=-Infinity, spokeThisRound=false;
 const campaignSpeakers=new Set();
 const drillSpeakers=new Set();
 let nextCampaignLine=FIELD_CHATTER_START;
-let nextDrillLine=DRILL_CHATTER_START, drillLineCount=0, battleSpeaker=null;
+let nextDrillLine=DRILL_CHATTER_START, battleSpeaker=null;
 function clearSquadRadio(){
   if(captionUntil===-Infinity)return;
   stopRadio();
@@ -1095,7 +1095,7 @@ function resetSquadRadio(){
   clearSquadRadio();
   radioUntil=-Infinity;spokeThisRound=false;
   campaignSpeakers.clear();nextCampaignLine=FIELD_CHATTER_START;
-  drillSpeakers.clear();nextDrillLine=DRILL_CHATTER_START;drillLineCount=0;
+  drillSpeakers.clear();nextDrillLine=DRILL_CHATTER_START;
 }
 function quietSquadRadio(time){
   clearSquadRadio();
@@ -1137,14 +1137,14 @@ function campaignChatter(time,speakers){
   nextCampaignLine=campaignSpeakers.size===2?Math.max(34,time+14):time+5;
 }
 function drillChatter(time){
-  if(time<nextDrillLine||time<radioUntil||drillLineCount>=6)return;
-  const fresh=game.heroes.find(h=>!drillSpeakers.has(h.type));
-  const available=[...new Map(game.heroes.map(hero=>[hero.type,hero])).values()];
-  const hero=fresh??available[drillLineCount%available.length];
-  if(!hero||!squadRadio(hero,time))return;
-  drillSpeakers.add(hero.type);
-  drillLineCount++;
-  nextDrillLine=time+6.5;
+  if(time<nextDrillLine||time<radioUntil||drillSpeakers.size>=3||game.heroes.length<2)return;
+  const available=[...new Map(game.heroes.map(hero=>[hero.type,hero])).values()]
+    .filter(hero=>!drillSpeakers.has(hero.type)&&(HERO[hero.type].name!=='Zub'||game.defenderKills>0));
+  if(!available.length)return;
+  const speaker=available[Math.floor(Math.random()*available.length)];
+  if(!squadRadio(speaker,time))return;
+  drillSpeakers.add(speaker.type);
+  nextDrillLine=time+12;
 }
 function positionBattleCaption(){
   if(!battleSpeaker)return;
