@@ -11,14 +11,22 @@ const objectives = [
 ];
 
 const drillObjectives = [
-  { title: 'Save four drones and get a student KO', test: run => run.drones >= 4 && run.defenderKills >= 1 },
+  { title: 'Keep 4 drones intact. Defeat a robot with a student.', test: run => run.drones >= 4 && run.defenderKills >= 1 },
   { title: 'Defeat three enemies with students', test: run => run.defenderKills >= 3 },
-  { title: 'Deploy three students and get a student KO', test: run => run.deployments >= 3 && run.defenderKills >= 1 },
+  { title: 'Deploy 3 students. Defeat a robot with a student.', test: run => run.deployments >= 3 && run.defenderKills >= 1, progress: run => `Students deployed ${Math.min(run.deployments,3)}/3 · Robots defeated by students ${Math.min(run.defenderKills,1)}/1` },
 ];
 
 const dayNumber = date => Math.floor(Date.parse(date + 'T00:00:00Z') / DAY_MS);
 export const objectiveFor = date => objectives[dayNumber(date) % objectives.length];
-export const drillObjectiveFor = date => drillObjectives[dayNumber(date) % drillObjectives.length];
+const comboObjective = {
+  title: 'Win with at least 4 drones intact and use a Friend Combo.',
+  test: run => run.won && run.drones >= 4 && run.duoUses >= 1,
+  progress: run => `Drones saved ${Math.min(run.drones,4)}/4 · Friend Combos ${Math.min(run.duoUses,1)}/1`,
+};
+export function drillObjectiveFor(date) {
+  const slot = dayNumber(date) % drillObjectives.length;
+  return date >= '2026-12-06' && slot === 0 ? comboObjective : drillObjectives[slot];
+}
 export const dayOffset = (date, days) => new Date((dayNumber(date) + days) * DAY_MS).toISOString().slice(0, 10);
 
 export function recordRun(history, run, drill = false) {
