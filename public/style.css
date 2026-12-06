@@ -1198,6 +1198,11 @@ main:has(#menu:not([hidden])) #help { display: none; }
   }
 }
 
+.frame.sideways #result { padding: 12px 50px 12px; }
+.frame.sideways #result:has(:is(#board, #share, #comment, #discuss, #join):not([hidden])) {
+  padding-top: 58px;
+}
+
 /* A portrait board follows the controls at its natural 16:9 height. */
 @media (max-width: 700px) and (orientation: portrait) {
   body.battle-active:not(.sideways-on) { overflow-y: auto; }
@@ -1222,26 +1227,26 @@ main:has(#menu:not([hidden])) #help { display: none; }
   }
   .battle-active:not(.sideways-on) .touch-cards img { width: 18px; height: 24px; }
 
-  main:has(.frame > #result:not([hidden], [aria-hidden="true"])) {
+  body:not(.sideways-on) main:has(.frame > #result:not([hidden], [aria-hidden="true"])) {
     grid-template-rows: auto auto;
     align-content: start;
   }
-  .frame:has(#result:not([hidden])) .battlefield {
+  .frame:not(.sideways):has(#result:not([hidden])) .battlefield {
     position: static;
     display: block;
     container-type: normal;
   }
-  .frame:has(#result:not([hidden])) #field { width: 100%; }
-  #result {
+  .frame:not(.sideways):has(#result:not([hidden])) #field { width: 100%; }
+  .frame:not(.sideways) #result {
     position: static;
     overflow: visible;
     padding: 10px 7px;
     border-top: 1px solid #3d526e;
     background: #0b1422;
   }
-  #result > .box { margin-block: 0; }
-  .frame > .result-nav { position: static; }
-  .result-nav button { flex: 1; }
+  .frame:not(.sideways) #result > .box { margin-block: 0; }
+  .frame:not(.sideways) > .result-nav { position: static; }
+  .frame:not(.sideways) .result-nav button { flex: 1; }
 }
 
 /* Each operation fits its own board and controls inside the available frame. */

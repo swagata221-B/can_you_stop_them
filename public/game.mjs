@@ -443,7 +443,7 @@ function show(id){
   if(cardDrag)endCardDrag(false);
   if(id)clearSquadRadio();
   if(id==='menu'||id==='campaign')stopVictoryClaps();
-  if(sideways&&['menu','result','campaign'].includes(id))setSideways(false);
+  if(sideways&&['menu','campaign'].includes(id))setSideways(false);
   window.scrollTo(0,0);
   for(const panel of panels)by(panel).hidden=panel!==id;
   by('briefing').hidden=id!=='daily-info';
@@ -920,7 +920,8 @@ function coach(){
 }
 function halt(kind){
   const title={pause:'Paused',boss:'Breaker has arrived',flight:'Aj and Raks can fly'}[kind];
-  const text={pause:'Resume when you’re ready.',boss:'Any hero can hurt Breaker until he has 30% health left. Aj, Raks, or a lane drone can finish him. Fly up to dodge his blast, or put Mushi in front.',flight:'Tap the wing button above Aj or Raks (or press F) to fly. Aj flies for 4.5 seconds, Raks for 7.'}[kind];
+  const bossFinish=game.lvl?.id==='5-3'?'Aj or Raks can finish him. The lane drone only pushes him back.':'Aj, Raks, or a lane drone can finish him.';
+  const text={pause:'Resume when you’re ready.',boss:`Any hero can hurt Breaker until he has 30% health left. ${bossFinish} Fly up to dodge his blast, or put Mushi in front.`,flight:'Tap the wing button above Aj or Raks (or press F) to fly. Aj flies for 4.5 seconds, Raks for 7.'}[kind];
   if(by('notice-title').textContent!==title){by('notice-title').textContent=title;by('notice-text').textContent=text;}
   show('notice');
 }
@@ -1959,7 +1960,7 @@ function updateTouch(){
       'fly-aj':'Aj can target other lanes from the air. Tap his wings or use Lift Off below.',
       'fly-raks':'Raks can fly too. Tap her wings or use Lift Off.',
       'air-power':'Use Raks’s airborne Power Mode to hit robots in up to three lanes.',
-      ready:game.quick?readyTip:'Power, combos and flight practiced. Start the 60-second Drill when ready.',
+      ready:game.quick?`${readyTip} Tap ✦ above Aj or Raks to fly and attack across lanes.`:'Power, combos and flight practiced. Start the 60-second Drill when ready.',
     }[game.step];
     if(warmupPanel.dataset.step!==game.step){
       warmupPanel.dataset.step=game.step;
