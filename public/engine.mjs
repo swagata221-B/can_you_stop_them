@@ -637,6 +637,12 @@ export class Defense {
     }
     // past the time limit no new robots come; clear the road to win
     if(!spawning&&!L.boss&&!this.queue.length&&!this.pending.length&&!this.enemies.some(alive)){
+      if(L.requiresStudentKO&&this.defenderKills===0){
+        this.missedObjective=true;
+        this.reason='Deploy a student on a raft and defeat at least one robot.';
+        this.status='result';
+        return;
+      }
       this.won=true;this.finishTime=this.t;this.endAt=this.t+1.2;this.notice('Level cleared!');this.ev('cleared');
     }
   }
@@ -903,7 +909,12 @@ export class Defense {
         const y=foot(d.lane)-45;
         this.effect(d.x,y,SPAWN,y,'#81eaff',.28,10);
         for(const v of this.enemies){
-          if(alive(v)&&v.lane===d.lane)this.destroy(v,true);
+          if(!alive(v)||v.lane!==d.lane)continue;
+          if(v.type===BREAKER&&this.lvl?.id==='5-3'){
+            v.x=Math.min(SPAWN,Math.max(v.x,GATE+24)+360);
+            v.flash=.12;
+            this.notice('Drone pushed Breaker back · Finish it with Aj or Raks!');
+          }else this.destroy(v,true);
         }
         this.ev('droneHit',{lane:d.lane});d.x=-1;d.target=null;
       }

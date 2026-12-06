@@ -87,7 +87,7 @@ export function drillDialog({ twist = '', place = '', full = true }) {
     ['Purple orbs pay for Fahim, Tether, Zub, and Mushi. Cyan orbs pay for Portal, Swag, Aj, and Raks.', 'happy'],
     ['When a student glows, tap them to use their power. At 0:00, finish off the remaining robots.', 'happy'],
   ];
-  return [[twist ? `${objective} Today: ${twist}.` : objective, 'worried']];
+  return [[twist ? `${objective} Drill Stage 2: ${twist}.` : objective, 'worried']];
 }
 
 /** Lines for things that happen in a battle. Return null to stay quiet. */

@@ -226,7 +226,7 @@ function displayDate(){
     by('twist-text').textContent=tw2?tw.text+'. '+tw2.text+'.':tw.text;by('twist-card').title=by('twist-text').textContent;
   }
   renderStage(ids);laneLabel();
-  by('twist-label').textContent=tw2?'Weekend double twist!':'Today’s twist';
+  by('twist-label').textContent=tw2?'Full Defense · Double twist':'Full Defense twist';
   by('twist-card').classList.toggle('double',Boolean(tw2));
   const level=threatFor(date);
   by('threat').dataset.level=String(level);
@@ -457,7 +457,7 @@ function show(id){
   document.body.classList.toggle('timed-mission',!id&&Boolean(game?.lvl?.timedMission));
   document.body.classList.toggle('training-drill',!id&&Boolean(game?.warmup));
   warmupPanel.hidden=Boolean(id)||!game?.warmup||game.step==='defend';
-  warmupSkip.hidden=Boolean(id)||!game?.warmup;
+  warmupSkip.hidden=Boolean(id)||!game?.warmup||game.step==='ready';
   warmupFlight.hidden=true;
   warmupBoard.hidden=true;
   warmupRotateNote.hidden=true;
@@ -930,7 +930,7 @@ function finishLevel(r){
   const before=loadProgress();
   if(r.won&&!game.practice)saveStars(L.id,r.stars);
   by('result-date').textContent=`${game.practice?'Practice':'Level '+L.id} · ${L.name}`;
-  by('result-title').textContent=r.won?'Level cleared!':'Campus breached';
+  by('result-title').textContent=r.won?'Level cleared!':game.missedObjective?'Objective incomplete':'Campus breached';
   by('result-title').className=r.won?'win':'lose';
   by('stars').innerHTML=[0,1,2].map(k=>`<span class="${k<r.stars?'on':''}" style="animation-delay:${.25+k*.22}s">★</span>`).join('');
   by('numbers').textContent=`${r.drones}/5 drones saved · ${r.defenderKills} robots destroyed · ${r.lost} student${r.lost===1?'':'s'} lost`;
@@ -1978,6 +1978,7 @@ function updateTouch(){
     if(flightAction&&warmupFlight.textContent!==flightAction)warmupFlight.textContent=flightAction;
     warmupFlight.hidden=!flightAction;
     const ready=game.step==='ready';
+    warmupSkip.hidden=ready;
     warmupBoard.hidden=!(ready&&portraitPhone.matches&&!sideways);
     if(!sideways)warmupRotateNote.hidden=true;
     if(ready&&warmupStart.hidden){
@@ -2118,7 +2119,7 @@ function frameLoop(now){
     coach();
     updateTouch();
     if(game.status==='result'&&!shownResult){
-      if(outcomeAt===null&&(!game.won||game.heroes.length)){
+      if(outcomeAt===null&&!game.missedObjective&&(!game.won||game.heroes.length)){
         outcomeAt=now;
         dock.inert=true;
         clearSquadRadio();

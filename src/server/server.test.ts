@@ -749,3 +749,49 @@ test('the action missions support wins, collisions, armor and boss damage', asyn
   }
   assert.equal(boss.result.won, true)
 })
+
+test('campaign gate drones repel Breaker and idle campaign finales cannot clear', async () => {
+  const enginePath: string = '../../public/engine.mjs'
+  const campaignPath: string = '../../public/campaign.mjs'
+  const {Defense, GATE, ENEMY} = await import(enginePath)
+  const {LEVELS, ZONES} = await import(campaignPath)
+  const levelRun = (id: string) => {
+    const level = LEVELS.find((entry: {id: string}) => entry.id === id)
+    return new Defense('2026-12-06', 'level', {
+      level,
+      arena: ZONES[level.zone].arena,
+    })
+  }
+
+  const finale = levelRun('5-3')
+  finale.t = 5
+  const boss = finale.spawn(
+    ENEMY.findIndex(({name}: {name: string}) => name === 'Breaker'),
+    2,
+    GATE + 10,
+  )
+  finale.advanceEnemies(1 / 60)
+  finale.advanceDrones(1)
+  assert.equal(boss.hp, boss.maxHp)
+  assert(boss.x > GATE + 24)
+  assert.equal(finale.won, false)
+  finale.damage(boss, boss.hp, 6)
+  assert.equal(finale.won, true)
+
+  for (const id of ['5-3', '4-3']) {
+    const run = levelRun(id)
+    for (let i = 0; i < 12000 && run.status === 'play'; i++) run.tick(1 / 60)
+    assert.equal(run.status, 'result')
+    assert.equal(run.result().won, false)
+    assert.equal(run.result().stars, 0)
+    if (id === '4-3')
+      assert.match(run.result().reason, /defeat at least one robot/)
+  }
+  const raftDefense = levelRun('4-3')
+  raftDefense.t = raftDefense.duration
+  raftDefense.levelWaves = []
+  const target = raftDefense.spawn(1, 2, GATE + 300)
+  raftDefense.damage(target, target.hp, 1)
+  raftDefense.tick(1 / 60)
+  assert.equal(raftDefense.result().won, true)
+})
