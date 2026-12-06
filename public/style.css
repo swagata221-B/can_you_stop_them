@@ -2015,3 +2015,34 @@ main:has(#daily-info:not([hidden])) .frame:has(#daily-info) { min-height: 0; }
     box-shadow: 0 0 8px #ffc76959;
   }
 }
+
+.warmup-rotation-note { display: none; }
+.training-drill .frame.sideways .warmup-rotation-note:not([hidden]) {
+  display: block;
+  position: absolute;
+  z-index: 8;
+  inset-inline: 8px;
+  top: 5px;
+  margin: 0 auto;
+  width: fit-content;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: #14273b;
+  color: #e5f6ff;
+  font-size: .8rem;
+}
+@media (max-width: 480px) {
+  .toolbar .brand { white-space: nowrap; }
+  .toolbar #help {
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    font-size: 0;
+  }
+  .toolbar #help::after { content: "?"; font-size: 1rem; font-weight: 800; }
+  .toolbar #sideways { padding-inline: 5px; white-space: nowrap; }
+  .battle-active:not(.sideways-on) .warmup-actions { flex-wrap: wrap; }
+}
+@media (max-width: 480px) and (pointer: coarse) {
+  .toolbar #expand { display: none; }
+}
