@@ -67,10 +67,10 @@ export const LEVELS = [
     goal: 'Three water lanes. Rafts are important.',
     intro: [['Three lanes are flooded. Protect the rafts.', 'shock']] },
   { id: '4-3', zone: 3, name: 'Monpura Raft Defense', roster: [0, 1, 2, 5, 6], energy: 400, duration: 60, speed: 1.06,
-    water: [0,1,2,3,4], raftKits: 8, timedMission: true,
+    water: [0,1,2,3,4], raftKits: 8, timedMission: true, requiresStudentKO: true,
     spawns: [[9, 8, 9, 6], [0, 18, 10, 7], [8, 34, 12, 8]],
     waves: [{ at: 48, size: 5, types: [9, 8, 0] }],
-    goal: 'Build rafts, deploy defenders and stop the Diver attack.',
+    goal: 'Build rafts and defeat at least one robot with a student.',
     intro: [['Meet Nila, the rescue engineer. Select her card first, then tap water to build a free raft.', 'happy'],
       ['Select a warrior and tap a raft to deploy them. Divers surface to attack. Swag can reveal them sooner.', 'worried']] },
   // ---------------- Zone 5: Reactor Core

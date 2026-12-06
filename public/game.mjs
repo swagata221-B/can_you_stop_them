@@ -226,7 +226,7 @@ function displayDate(){
     by('twist-text').textContent=tw2?tw.text+'. '+tw2.text+'.':tw.text;by('twist-card').title=by('twist-text').textContent;
   }
   renderStage(ids);laneLabel();
-  by('twist-label').textContent=tw2?'Weekend double twist!':'Today’s twist';
+  by('twist-label').textContent=tw2?'Full Defense · Double twist':'Full Defense twist';
   by('twist-card').classList.toggle('double',Boolean(tw2));
   const level=threatFor(date);
   by('threat').dataset.level=String(level);
@@ -443,7 +443,7 @@ function show(id){
   if(cardDrag)endCardDrag(false);
   if(id)clearSquadRadio();
   if(id==='menu'||id==='campaign')stopVictoryClaps();
-  if(sideways&&['menu','result','campaign'].includes(id))setSideways(false);
+  if(sideways&&['menu','campaign'].includes(id))setSideways(false);
   window.scrollTo(0,0);
   for(const panel of panels)by(panel).hidden=panel!==id;
   by('briefing').hidden=id!=='daily-info';
@@ -457,7 +457,7 @@ function show(id){
   document.body.classList.toggle('timed-mission',!id&&Boolean(game?.lvl?.timedMission));
   document.body.classList.toggle('training-drill',!id&&Boolean(game?.warmup));
   warmupPanel.hidden=Boolean(id)||!game?.warmup||game.step==='defend';
-  warmupSkip.hidden=Boolean(id)||!game?.warmup;
+  warmupSkip.hidden=Boolean(id)||!game?.warmup||game.step==='ready';
   warmupFlight.hidden=true;
   warmupBoard.hidden=true;
   warmupRotateNote.hidden=true;
@@ -920,7 +920,8 @@ function coach(){
 }
 function halt(kind){
   const title={pause:'Paused',boss:'Breaker has arrived',flight:'Aj and Raks can fly'}[kind];
-  const text={pause:'Resume when you’re ready.',boss:'Any hero can hurt Breaker until he has 30% health left. Aj, Raks, or a lane drone can finish him. Fly up to dodge his blast, or put Mushi in front.',flight:'Tap the wing button above Aj or Raks (or press F) to fly. Aj flies for 4.5 seconds, Raks for 7.'}[kind];
+  const bossFinish=game.lvl?.id==='5-3'?'Aj or Raks can finish him. The lane drone only pushes him back.':'Aj, Raks, or a lane drone can finish him.';
+  const text={pause:'Resume when you’re ready.',boss:`Any hero can hurt Breaker until he has 30% health left. ${bossFinish} Fly up to dodge his blast, or put Mushi in front.`,flight:'Tap the wing button above Aj or Raks (or press F) to fly. Aj flies for 4.5 seconds, Raks for 7.'}[kind];
   if(by('notice-title').textContent!==title){by('notice-title').textContent=title;by('notice-text').textContent=text;}
   show('notice');
 }
@@ -930,7 +931,7 @@ function finishLevel(r){
   const before=loadProgress();
   if(r.won&&!game.practice)saveStars(L.id,r.stars);
   by('result-date').textContent=`${game.practice?'Practice':'Level '+L.id} · ${L.name}`;
-  by('result-title').textContent=r.won?'Level cleared!':'Campus breached';
+  by('result-title').textContent=r.won?'Level cleared!':game.missedObjective?'Objective incomplete':'Campus breached';
   by('result-title').className=r.won?'win':'lose';
   by('stars').innerHTML=[0,1,2].map(k=>`<span class="${k<r.stars?'on':''}" style="animation-delay:${.25+k*.22}s">★</span>`).join('');
   by('numbers').textContent=`${r.drones}/5 drones saved · ${r.defenderKills} robots destroyed · ${r.lost} student${r.lost===1?'':'s'} lost`;
@@ -1959,7 +1960,7 @@ function updateTouch(){
       'fly-aj':'Aj can target other lanes from the air. Tap his wings or use Lift Off below.',
       'fly-raks':'Raks can fly too. Tap her wings or use Lift Off.',
       'air-power':'Use Raks’s airborne Power Mode to hit robots in up to three lanes.',
-      ready:game.quick?readyTip:'Power, combos and flight practiced. Start the 60-second Drill when ready.',
+      ready:game.quick?`${readyTip} Tap ✦ above Aj or Raks to fly and attack across lanes.`:'Power, combos and flight practiced. Start the 60-second Drill when ready.',
     }[game.step];
     if(warmupPanel.dataset.step!==game.step){
       warmupPanel.dataset.step=game.step;
@@ -1978,6 +1979,7 @@ function updateTouch(){
     if(flightAction&&warmupFlight.textContent!==flightAction)warmupFlight.textContent=flightAction;
     warmupFlight.hidden=!flightAction;
     const ready=game.step==='ready';
+    warmupSkip.hidden=ready;
     warmupBoard.hidden=!(ready&&portraitPhone.matches&&!sideways);
     if(!sideways)warmupRotateNote.hidden=true;
     if(ready&&warmupStart.hidden){
@@ -2118,7 +2120,7 @@ function frameLoop(now){
     coach();
     updateTouch();
     if(game.status==='result'&&!shownResult){
-      if(outcomeAt===null&&(!game.won||game.heroes.length)){
+      if(outcomeAt===null&&!game.missedObjective&&(!game.won||game.heroes.length)){
         outcomeAt=now;
         dock.inert=true;
         clearSquadRadio();
