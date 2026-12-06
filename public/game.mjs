@@ -1,8 +1,9 @@
+import {drillObjectiveFor} from './daily.mjs';
 import {DrillWarmup} from './drill-warmup.mjs';
 import {placeSpeechBubble} from './speech-bubble.mjs';
 import {practiceBest, recordPractice} from './practice.mjs';
 import {BADGES, loadBadges, awardBadges} from './badges.mjs';
-import {Defense, HERO, ENEMY, STONES, stoneColor, W, H, ROAD, ROW, GATE, GRID, COL, foot, center, COLS, utcDay, TWISTS, twistIndex, twistsFor, squadFor, ARENAS, arenaIndex, SHADE, JET, DIVER, SHIELD} from './engine.mjs';
+import {Defense, HERO, ENEMY, STONES, stoneColor, W, H, ROAD, ROW, GATE, GRID, COL, foot, center, COLS, utcDay, TWISTS, twistIndex, twistsFor, squadFor, drillFriendPair, ARENAS, arenaIndex, SHADE, JET, DIVER, SHIELD} from './engine.mjs';
 import {CampusMission, campaignMissions, missionBriefs, missions, missionVariant, opKinds} from './missions.mjs';
 import {createMissionPanel} from './mission-ui.mjs';
 import {RADIO_LINES, WARRIOR_LINES} from './radio-lines.mjs';
@@ -458,6 +459,8 @@ function show(id){
   warmupPanel.hidden=Boolean(id)||!game?.warmup||game.step==='defend';
   warmupSkip.hidden=Boolean(id)||!game?.warmup;
   warmupFlight.hidden=true;
+  warmupBoard.hidden=true;
+  warmupRotateNote.hidden=true;
   warmupStart.hidden=Boolean(id)||!game?.warmup||game.step!=='ready';
   document.body.classList.toggle('mission-active',id==='dispatch');
   by('touch').hidden=Boolean(id)||!game;
@@ -712,6 +715,7 @@ function launch(mode,levelIdx=null,practice=false,startRanked=false,fullWarmup=f
   demo=null;parts=[];decals=[];bolts=[];meteorMarks=[];
   game=training?new DrillWarmup(date,{quick:!fullWarmup}):new Defense(date,mode,options);
   game.levelIndex=levelIdx;game.practice=practice;
+  game.suggestedPair=mode==='drill'?drillFriendPair(game.date):null;
   zoneImage(artFor(game));
   try{if(localStorage.getItem('mist-fly-hint')==='1')game.flyHint=true;}catch{} // the flying tip shows only once ever
   parts=[];decals=[];shake=0;slow=0;flash=0;callout=null;
@@ -1832,9 +1836,24 @@ warmupStart.onclick=startRankedDrill;
 const warmupFlight=document.createElement('button');
 warmupFlight.type='button';warmupFlight.className='prime';warmupFlight.hidden=true;
 warmupFlight.onclick=()=>{game?.confirmTarget();updateTouch();};
+const warmupBoard=document.createElement('button');
+warmupBoard.type='button';warmupBoard.className='warmup-big-board';
+warmupBoard.textContent='↻ Big board';warmupBoard.hidden=true;
+const warmupRotateNote=document.createElement('p');
+warmupRotateNote.className='warmup-rotation-note';
+warmupRotateNote.setAttribute('role','status');
+warmupRotateNote.hidden=true;
+warmupBoard.onclick=()=>{
+  setSideways(true);
+  warmupBoard.hidden=true;
+  warmupRotateNote.textContent='Turn your phone sideways.';
+  warmupRotateNote.hidden=false;
+  by('sideways-exit').focus({preventScroll:true});
+};
+battlefield.append(warmupRotateNote);
 const warmupActions=document.createElement('div');
 warmupActions.className='warmup-actions';
-warmupActions.append(warmupFlight,warmupStart,warmupSkip);
+warmupActions.append(warmupFlight,warmupStart,warmupSkip,warmupBoard);
 battlefield.append(warmupActions);
 const replayWarmup=document.createElement('button');
 replayWarmup.type='button';replayWarmup.textContent='Replay full Drill tutorial';
@@ -1921,6 +1940,10 @@ function updateTouch(){
   const raftMission=Boolean(game.lvl?.raftKits);
   by('touch-pause').hidden=Boolean(game.lvl?.timedMission||game.warmup);
   if(game.warmup){
+    const pair=game.suggestedPair;
+    const readyTip=pair
+      ? `Put ${HERO[pair.a].name} and ${HERO[pair.b].name} side by side in one lane. When both glow, tap 🤝.`
+      : 'Match purple or cyan orbs to your card.';
     const text={
       card:`Pick Tether. You have ${game.energy[0]} purple, more than his ${game.cost(1)} cost.`,
       place:portraitBoard.matches&&!sideways?'Tap the glowing tile in lane 3, or drag Tether onto it.':'Tap the glowing tile in lane 3 to deploy Tether.',
@@ -1936,7 +1959,7 @@ function updateTouch(){
       'fly-aj':'Aj can target other lanes from the air. Tap his wings or use Lift Off below.',
       'fly-raks':'Raks can fly too. Tap her wings or use Lift Off.',
       'air-power':'Use Raks’s airborne Power Mode to hit robots in up to three lanes.',
-      ready:game.quick?'You’re ready! Match purple or cyan orbs to your card. Tap Start Daily Drill.':'Power, combos and flight practiced. Start the 60-second Drill when ready.',
+      ready:game.quick?readyTip:'Power, combos and flight practiced. Start the 60-second Drill when ready.',
     }[game.step];
     if(warmupPanel.dataset.step!==game.step){
       warmupPanel.dataset.step=game.step;
@@ -1955,6 +1978,8 @@ function updateTouch(){
     if(flightAction&&warmupFlight.textContent!==flightAction)warmupFlight.textContent=flightAction;
     warmupFlight.hidden=!flightAction;
     const ready=game.step==='ready';
+    warmupBoard.hidden=!(ready&&portraitPhone.matches&&!sideways);
+    if(!sideways)warmupRotateNote.hidden=true;
     if(ready&&warmupStart.hidden){
       warmupStart.hidden=false;
       warmupStart.focus({preventScroll:true});
@@ -2133,6 +2158,20 @@ function frameLoop(now){
       if(game.endAt===null&&left<=5&&left>0&&said.timer!==left){said.timer=left;sfx('timer',{second:left});}
     }
     if(game.mode==='drill'&&!said.last10&&game.t>=game.duration-10){said.last10=1;profSay('last10',true);}
+    if(game.mode==='drill'&&!said.comboPartner&&game.t>=0&&game.t<game.duration-10&&
+      game.suggestedPair&&drillObjectiveFor(game.date).requiresFriendCombo&&
+      !profQuiet&&performance.now()>=profNext){
+      const {a,b}=game.suggestedPair;
+      if(game.duoPairs().length||game.duoUses)said.comboPartner=true;
+      else{
+        const placed=game.friendTiles(a).size?a:game.friendTiles(b).size?b:null;
+        if(placed!==null){
+          const partner=placed===a?b:a;
+          profLine(`Put ${HERO[partner].name} next to ${HERO[placed].name} in the same lane.`,'happy');
+          said.comboPartner=true;
+        }
+      }
+    }
     if(!said.duoReady&&!duoSeen()&&game.duoPairs().some(pair=>pair.ready)){
       said.duoReady=1;
       profLine('Both are ready. Tap 🤝 for a combo!', 'happy');

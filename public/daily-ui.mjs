@@ -1,3 +1,4 @@
+import { drillFriendPair, HERO } from './engine.mjs';
 import { dayOffset, drillObjectiveFor, objectiveFor, recordRun, STARTERS, streak } from './daily.mjs';
 
 
@@ -101,7 +102,10 @@ async function loadLeaders() {
 }
 
 export function refreshBriefing(date, now) {
-  by('drill-objective').textContent = '🎯 Today: ' + drillObjectiveFor(date).title;
+  const objective = drillObjectiveFor(date);
+  const pair = objective.requiresFriendCombo && drillFriendPair(date);
+  by('drill-objective').textContent = '🎯 Today: ' + objective.title +
+    (pair ? ` Try ${HERO[pair.a].name} + ${HERO[pair.b].name}.` : '');
   by('menu-objective').textContent = '🎯 Full Defense objective: ' + objectiveFor(date).title;
   const current = history[date];
   by('drill-progress').textContent = current?.drillBest === undefined

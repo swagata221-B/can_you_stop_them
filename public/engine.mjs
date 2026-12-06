@@ -114,6 +114,10 @@ export function squadFor(date) {
   }
   return [0, 1, 2, 3, 6];
 }
+export function drillFriendPair(date) {
+  const roster=squadFor(date);
+  return DUOS.find(({a,b})=>roster.includes(a)&&roster.includes(b));
+}
 export const isWeekend = date => [0, 6].includes(new Date(date + 'T00:00:00Z').getUTCDay());
 export function twistsFor(date) {
   const first = twistIndex(date);

@@ -19,6 +19,7 @@ const drillObjectives = [
 const dayNumber = date => Math.floor(Date.parse(date + 'T00:00:00Z') / DAY_MS);
 export const objectiveFor = date => objectives[dayNumber(date) % objectives.length];
 const comboObjective = {
+  requiresFriendCombo: true,
   title: 'Win with at least 4 drones intact and use a Friend Combo.',
   test: run => run.won && run.drones >= 4 && run.duoUses >= 1,
   progress: run => `Drones saved ${Math.min(run.drones,4)}/4 · Friend Combos ${Math.min(run.duoUses,1)}/1`,
