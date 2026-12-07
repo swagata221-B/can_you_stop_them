@@ -1015,7 +1015,7 @@ function renderBadgeChip(){const n=Object.keys(loadBadges()).length;by('badge-ch
 by('badge-chip').onclick=openBadges;by('badges-close').onclick=()=>{by('badges').hidden=true;};
 function boardRows(data){
   const season=data.scope==='season';
-  const me=data.me?`<p class="board-me">You’re <b>#${data.me.rank}</b> of ${data.players.toLocaleString()} ${season?'this season':'today'} · better than ${data.me.beat}% of players</p>`:'';
+  const me=data.me?`<p class="board-me">You’re <b>#${data.me.rank}</b> of ${data.players.toLocaleString()} ${season?'this season':'today'}${data.players>1?` · better than ${data.me.beat}% of players`:''}</p>`:'';
   const rows=data.top.slice(0,5).map((t,i)=>`<li${'u/'+t.name===playerName?' class="me-row"':''}><span>${i+1}. ${t.avatar&&/^https:\/\//.test(t.avatar)?`<img class="snoo" src="${esc(t.avatar)}" alt="" loading="lazy">`:''}u/${esc(t.name)}${t.streak>=2?` <i class="streak">🔥${t.streak}</i>`:''}</span><b>${Number(t.score).toLocaleString()}</b></li>`).join('');
   return `${me}<ol>${rows||'<li class="muted">No scores yet</li>'}</ol>`;
 }
@@ -2042,7 +2042,8 @@ function updateTouch(){
     button.hidden=block[i]==='squad';
     button.classList.toggle('friend-card',friend?.type===i);
     button.classList.toggle('training-card',game.warmup&&i===game.trainingType&&game.picking);
-    const label=`${name} · ${game.mode==='drill'?(game.pool(i)?'🔹 ':'🟣 '):''}${block[i]==='locked'?'Lv 2':game.cost(i)}`;
+    // The no-break spaces keep a name whole and let the cost drop to a second line.
+    const label=`${name}\u00a0· ${game.mode==='drill'?(game.pool(i)?'🔹\u00a0':'🟣\u00a0'):''}${block[i]==='locked'?'Lv\u00a02':game.cost(i)}`;
     if(button.lastElementChild.textContent!==label)button.lastElementChild.textContent=label;
   });
 }
@@ -2211,3 +2212,25 @@ else if (launchMode){
   });
 }
 requestAnimationFrame(frameLoop);
+
+// Reddit's in-app webview can report a viewport wider than the post itself, so
+// width media queries miss. Measure the header and compact it only when it would wrap.
+(()=>{
+  const bar=document.querySelector('.toolbar');
+  if(!bar)return;
+  let lastWidth=-1;
+  const fit=force=>{
+    const width=bar.clientWidth;
+    if(!width||(!force&&width===lastWidth))return;
+    lastWidth=width;
+    document.body.classList.remove('tight-bar');
+    bar.classList.add('measure');
+    const tight=bar.scrollWidth>width+1;
+    bar.classList.remove('measure');
+    document.body.classList.toggle('tight-bar',tight);
+  };
+  if('ResizeObserver' in window)new ResizeObserver(()=>fit(false)).observe(bar);
+  new MutationObserver(()=>fit(true)).observe(bar,{subtree:true,attributes:true,attributeFilter:['hidden'],childList:true,characterData:true});
+  document.fonts?.ready?.then(()=>fit(true));
+  fit(true);
+})();
