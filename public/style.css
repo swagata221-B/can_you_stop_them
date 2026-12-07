@@ -190,7 +190,7 @@ h1,h2,p{margin:0 0 .6em}h1{font-size:clamp(1.75rem,6.5vw,5rem);line-height:1.04;
 .teaser{margin:2px 0 0;color:#cfe0f2;font-size:.9rem;text-shadow:0 2px 6px #000}.teaser .mystery{color:#d9a6ff;letter-spacing:.2em;animation:blink 1.6s ease-in-out infinite}
 .tip{margin:0;min-height:1.4em;color:#9fdcff;font-size:.86rem;opacity:0;transform:translateY(4px);transition:opacity .3s,transform .3s;text-shadow:0 2px 6px #000;max-width:640px}
 .tip.show{opacity:1;transform:none}
-.name-chip{cursor:pointer;font:inherit;font-size:.8rem;font-weight:650}.name-chip:disabled{cursor:default;opacity:1;color:#9fffb4;border-color:rgba(120,255,170,.4)}
+.name-chip{cursor:pointer;font:inherit;font-size:.8rem;font-weight:650}.reddit-name{font-size:.8rem;font-weight:650}
 .name-input{width:150px;color:#fff;outline:none;border-color:var(--amber)}
 .board li.me-row{background:rgba(255,200,100,.12);border-radius:6px;padding-inline:4px}.board li.me-row span{color:#ffe0a8;font-weight:750}
 @media (max-width:650px){.threat{padding:4px 10px;gap:6px}.skulls span{font-size:.95rem}.teaser,.tip{font-size:.74rem}}

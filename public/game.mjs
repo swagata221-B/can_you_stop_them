@@ -41,11 +41,20 @@ const TIPS=[
 
 // ---------------------------------------------------------------- player name: the Reddit username, or a name typed on the web
 let playerName='';
-try { if(!reddit)playerName=localStorage.getItem('mist-player-name')||''; } catch {}
 function renderName(){
-  const chip=by('name-chip');if(!chip)return;
+  let chip=by('name-chip');if(!chip)return;
+  if(reddit){
+    if(chip.tagName==='BUTTON'){
+      const label=document.createElement('span');
+      label.id=chip.id;
+      label.className='chip reddit-name';
+      chip.replaceWith(label);
+      chip=label;
+    }
+    chip.textContent=playerName||'Scores use your Reddit username';
+    return;
+  }
   chip.textContent=playerName?'👋 '+playerName:'👤 Set your name';
-  chip.disabled=reddit;
 }
 function editName(){
   if(reddit)return;
@@ -99,6 +108,7 @@ let date=utcDay();
 try { audio = localStorage.getItem('mist-sound') !== 'off'; } catch {}
 const { platform, launchMode } = document.documentElement.dataset;
 const reddit = platform === 'reddit';
+try { if(!reddit)playerName=localStorage.getItem('mist-player-name')||''; } catch {}
 let redditPost = null;
 let postInfoDate = null;
 const siegeNumber = day=>Math.floor((Date.parse(day+'T00:00:00Z')-Date.parse('2026-11-11T00:00:00Z'))/86_400_000)+1;
@@ -579,7 +589,7 @@ function profSay(kind,urgent=false){
   if(line)profLine(line[0],line[1],urgent);
 }
 
-by('name-chip').onclick=editName;
+if(!reddit)by('name-chip').onclick=editName;
 setTimeout(revealTwist,450);
 
 by('guide-back').onclick=()=>by('guide-close').click();
