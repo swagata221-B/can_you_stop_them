@@ -2051,3 +2051,17 @@ main:has(#daily-info:not([hidden])) .frame:has(#daily-info) { min-height: 0; }
 @media (max-width: 480px) and (pointer: coarse) {
   .toolbar #expand { display: none; }
 }
+
+/* Header: compact only when the measured bar would wrap (see game.mjs). */
+.toolbar.measure .brand { flex: none; white-space: nowrap; }
+.tight-bar .toolbar .brand { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .66rem; letter-spacing: .04em; }
+.tight-bar .toolbar #help { width: 44px; min-height: 44px; padding: 0; font-size: 0; flex: none; }
+.tight-bar .toolbar #help::after { content: "?"; font-size: 1rem; font-weight: 800; }
+.tight-bar .toolbar #sideways { padding-inline: 5px; white-space: nowrap; flex: none; }
+
+/* Card dock: whole names, four per row on portrait phones. */
+.battle-active #touch-cards button > span { min-width: 0; overflow-wrap: normal; word-break: normal; line-height: 1.05; text-align: center; }
+@media (orientation: portrait) and (max-width: 700px) {
+  .battle-active:not(.sideways-on) .touch-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .battle-active:not(.sideways-on) .touch-cards button { gap: 3px; padding-inline: 2px; }
+}

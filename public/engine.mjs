@@ -792,7 +792,7 @@ export class Defense {
           h.flyCd-=dt;
           if(h.flyCd<=0&&!this.flyHint){
             this.flyHint=true;
-            if(this.mode==='drill'||this.endless)this.notice('Wing icon ready · tap it to fly');
+            if(!this.lvl)this.notice('Wing icon ready · tap it to fly');
             else if(!this.lvl?.timedMission)this.status='flight';
           }
         }
