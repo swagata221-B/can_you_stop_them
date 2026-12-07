@@ -461,6 +461,7 @@ function show(id){
   warmupFlight.hidden=true;
   warmupBoard.hidden=true;
   warmupRotateNote.hidden=true;
+  warmupPractice.hidden=true;
   warmupStart.hidden=Boolean(id)||!game?.warmup||game.step!=='ready';
   document.body.classList.toggle('mission-active',id==='dispatch');
   by('touch').hidden=Boolean(id)||!game;
@@ -1834,6 +1835,15 @@ const warmupStart=document.createElement('button');
 warmupStart.type='button';warmupStart.className='warmup-start prime';
 warmupStart.textContent='Start Daily Drill';warmupStart.hidden=true;
 warmupStart.onclick=startRankedDrill;
+const warmupPractice=document.createElement('button');
+warmupPractice.type='button';warmupPractice.className='warmup-start';
+warmupPractice.textContent='Practice powers';warmupPractice.hidden=true;
+warmupPractice.onclick=()=>{
+  if(game?.warmup&&game.startPowerPractice()){
+    updateTouch();
+    by('field').focus({preventScroll:true});
+  }
+};
 const warmupFlight=document.createElement('button');
 warmupFlight.type='button';warmupFlight.className='prime';warmupFlight.hidden=true;
 warmupFlight.onclick=()=>{game?.confirmTarget();updateTouch();};
@@ -1854,7 +1864,7 @@ warmupBoard.onclick=()=>{
 battlefield.append(warmupRotateNote);
 const warmupActions=document.createElement('div');
 warmupActions.className='warmup-actions';
-warmupActions.append(warmupFlight,warmupStart,warmupSkip,warmupBoard);
+warmupActions.append(warmupFlight,warmupPractice,warmupStart,warmupSkip,warmupBoard);
 battlefield.append(warmupActions);
 const replayWarmup=document.createElement('button');
 replayWarmup.type='button';replayWarmup.textContent='Replay full Drill tutorial';
@@ -1980,6 +1990,8 @@ function updateTouch(){
     warmupFlight.hidden=!flightAction;
     const ready=game.step==='ready';
     warmupSkip.hidden=ready;
+    warmupPractice.hidden=!(ready&&game.quick);
+    if(!ready)warmupStart.hidden=true;
     warmupBoard.hidden=!(ready&&portraitPhone.matches&&!sideways);
     if(!sideways)warmupRotateNote.hidden=true;
     if(ready&&warmupStart.hidden){
