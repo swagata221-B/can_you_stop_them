@@ -1943,7 +1943,7 @@ function updateTouch(){
   if(game.warmup){
     const pair=game.suggestedPair;
     const readyTip=pair
-      ? `Put ${HERO[pair.a].name} and ${HERO[pair.b].name} side by side in one lane. When both glow, tap 🤝.`
+      ? `In the Drill, place ${HERO[pair.a].name} and ${HERO[pair.b].name} side by side when both cards are available. When both glow, tap 🤝.`
       : 'Match purple or cyan orbs to your card.';
     const text={
       card:`Pick Tether. You have ${game.energy[0]} purple, more than his ${game.cost(1)} cost.`,
@@ -1960,7 +1960,7 @@ function updateTouch(){
       'fly-aj':'Aj can target other lanes from the air. Tap his wings or use Lift Off below.',
       'fly-raks':'Raks can fly too. Tap her wings or use Lift Off.',
       'air-power':'Use Raks’s airborne Power Mode to hit robots in up to three lanes.',
-      ready:game.quick?`${readyTip} Tap ✦ above Aj or Raks to fly and attack across lanes.`:'Power, combos and flight practiced. Start the 60-second Drill when ready.',
+      ready:game.quick?`${readyTip} During the Drill, tap ✦ above a deployed Aj or Raks to fly across lanes.`:'Power, combos and flight practiced. Start the 60-second Drill when ready.',
     }[game.step];
     if(warmupPanel.dataset.step!==game.step){
       warmupPanel.dataset.step=game.step;

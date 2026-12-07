@@ -1946,6 +1946,11 @@ main:has(#daily-info:not([hidden])) .frame:has(#daily-info) { min-height: 0; }
 [hidden].action-field, [hidden].action-lanes, [hidden].raks-flyer, .action-field .breaker-core[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { .raks-flyer { transition: none; } }
 
+main > .toolbar { min-width: 0; }
+@media (min-width: 701px) {
+  main > .toolbar { padding-inline-start: 4px; }
+}
+
 @media (max-width: 700px) {
   body:is(.battle-active,.mission-active),
   body:has(:is(#menu,#campaign,#result):not([hidden])) { overscroll-behavior: none; }
@@ -1955,7 +1960,6 @@ main:has(#daily-info:not([hidden])) .frame:has(#daily-info) { min-height: 0; }
       max(5px,env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-left));
     min-width: 0;
   }
-  main > .toolbar { min-width: 0; }
   .toolbar .brand { min-width: 0; }
   .toolbar button { flex: 0 0 auto; }
   .battle-active canvas { touch-action: none; }
