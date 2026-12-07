@@ -614,7 +614,9 @@ test('first Drill practice follows the guided steps without advancing the daily 
   const {DrillWarmup} = await import(warmupPath)
   const {Defense} = await import(enginePath)
   for (const date of ['2026-12-03', '2026-12-04']) {
-    const practice = new DrillWarmup(date)
+    const quick = date === '2026-12-04'
+    const practice = new DrillWarmup(date, {quick})
+    assert.equal(practice.startPowerPractice(), false)
     assert.equal(practice.step, 'card')
     practice.tick(120)
     assert.equal(practice.t, 0)
@@ -641,6 +643,11 @@ test('first Drill practice follows the guided steps without advancing the daily 
       false,
     )
     practice.confirmTarget()
+    if (quick) {
+      assert.equal(practice.step, 'ready')
+      assert(practice.startPowerPractice())
+      assert.equal(practice.startPowerPractice(), false)
+    }
     assert.equal(practice.step, 'collect-cyan')
     assert.equal(practice.heroes.length, 2)
     assert.notEqual(practice.heroes[0].lane, practice.heroes[1].lane)

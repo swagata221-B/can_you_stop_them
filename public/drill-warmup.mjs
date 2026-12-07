@@ -49,6 +49,14 @@ export class DrillWarmup extends Defense {
     return true;
   }
 
+  startPowerPractice() {
+    if(!this.quick||this.step!=='ready')return false;
+    this.quick=false;
+    this.spawnTutorialOrb(1);
+    this.step='collect-cyan';
+    return true;
+  }
+
   spawnTutorialOrb(type) {
     this.orbs.length=0;
     const y=ROAD+(this.lane+.5)*ROW;
