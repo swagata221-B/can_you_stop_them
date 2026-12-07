@@ -83,8 +83,8 @@ export const LEVELS = [
   { id: '5-3', zone: 4, name: 'Breaker', roster: [0, 1, 2, 3, 4, 5, 6, 7], energy: 400, duration: Infinity, speed: 1.05, boss: 35,
     conveyor: [0],
     spawns: [[0, 3, 8, 5], [2, 12, 12, 8]], waves: [{ at: 20, size: 5 }],
-    goal: 'Beat Breaker. Use Aj, Raks, or a lane drone to finish him.',
-    intro: [['Breaker is heading for campus. I’ll guide you from here.', 'worried'], ['Keep Aj, Raks, or a lane drone ready for the final hit.', 'happy']] },
+    goal: 'Beat Breaker. Only Aj or Raks can finish him.',
+    intro: [['Breaker is heading for campus. I’ll guide you from here.', 'worried'], ['Only Aj or Raks can land the final hit. A lane drone only pushes Breaker back.', 'happy']] },
 ];
 
 export const levelIndex = id => LEVELS.findIndex(l => l.id === id);
