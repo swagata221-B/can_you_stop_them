@@ -41,7 +41,6 @@ const TIPS=[
 
 // ---------------------------------------------------------------- player name: the Reddit username, or a name typed on the web
 let playerName='';
-try { if(!reddit)playerName=localStorage.getItem('mist-player-name')||''; } catch {}
 function renderName(){
   let chip=by('name-chip');if(!chip)return;
   if(reddit){
@@ -109,6 +108,7 @@ let date=utcDay();
 try { audio = localStorage.getItem('mist-sound') !== 'off'; } catch {}
 const { platform, launchMode } = document.documentElement.dataset;
 const reddit = platform === 'reddit';
+try { if(!reddit)playerName=localStorage.getItem('mist-player-name')||''; } catch {}
 let redditPost = null;
 let postInfoDate = null;
 const siegeNumber = day=>Math.floor((Date.parse(day+'T00:00:00Z')-Date.parse('2026-11-11T00:00:00Z'))/86_400_000)+1;
