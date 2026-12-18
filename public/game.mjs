@@ -296,7 +296,8 @@ function syncSideways(){by('sideways').hidden=!portraitPhone.matches;if(sideways
 by('sideways').onclick=()=>setSideways(!sideways);by('sideways-hint').onclick=()=>setSideways(true);by('sideways-exit').onclick=()=>setSideways(false);
 portraitPhone.addEventListener?.('change',syncSideways);syncSideways();
 const TRACK_FILES={
-  warmup:'drill-scouts.mp3',
+  // The web build has no drill-scouts track, so the warm-up plays Clash Defiant quietly.
+  warmup:reddit?'drill-scouts.mp3':'clash-defiant.mp3',
   approach:'clash-defiant.mp3',
   anthem:'five-armies.mp3',
   final:'volatile-reaction.mp3',
@@ -334,7 +335,7 @@ function sound(){
     :status==='result'?won?'anthem':null
     :dispatch?dispatch.info.track:game?battleTrack(game):'approach';
   const celebrating=!dispatch&&status==='result'&&won&&game.heroes.length&&!shownResult;
-  const level=celebrating?.035:radioDucking?.085:game?.warmup?.17:MUSIC_LEVEL;
+  const level=celebrating?.035:radioDucking?.085:game?.warmup?(reddit?.17:.1):MUSIC_LEVEL;
   if(!audio||document.hidden||status==='pause')stopRadio();
   if(key===musicKey&&level===musicLevel)return;
   const oldKey=musicKey;
@@ -421,6 +422,11 @@ menuLinks.append(by('menu-help'),infoButton);
 infoButton.onclick=()=>{show('daily-info');infoPanel.scrollTop=0;infoBack.focus({preventScroll:true});};
 infoBack.onclick=()=>{show('menu');infoButton.focus({preventScroll:true});};
 by('prof-result').before(by('board'));
+// Standalone build: the day's best score saved on this device, in place of Reddit's shared leaderboard.
+const personalBest=document.createElement('p');
+if(!reddit)by('share-text').setAttribute('aria-label','Result to share');
+personalBest.id='personal-best';personalBest.className='personal-best';personalBest.hidden=true;
+by('mission-result').after(personalBest);
 const resultPanel=by('result');
 const resultNav=document.createElement('nav');
 resultNav.className='result-nav';
@@ -937,6 +943,7 @@ function halt(kind){
   show('notice');
 }
 function finishLevel(r){
+  personalBest.hidden=true;
   by('result-next').classList.remove('practice-best');
   const L=game.lvl,i=game.levelIndex,next=LEVELS[i+1];
   const before=loadProgress();
@@ -979,6 +986,13 @@ function finish(){
   by('numbers').textContent=stats;
   by('copy-status').textContent='';by('share-text').hidden=true;
   const progress=scored?saveDailyResult(r,drill):null;
+  personalBest.hidden=reddit||!progress;
+  if(!personalBest.hidden){
+    const label=document.createElement('strong');
+    label.textContent='Personal Best (this device)';
+    personalBest.replaceChildren(label,` · Today’s ${modeTitle}: ${progress.best.toLocaleString()}`);
+    if(progress.newBest&&r.score>0){const tag=document.createElement('span');tag.className='new-best';tag.textContent='New best!';personalBest.append(' ',tag);}
+  }
   by('share').hidden=!scored;
   by('share').classList.toggle('prime',!reddit);by('comment').hidden=!scored||!reddit;by('comment').disabled=false;
   by('board').hidden=true;
@@ -1147,7 +1161,7 @@ function squadRadio(speaker,time){
     radioCaption.replaceChildren(label, WARRIOR_LINES[name]);
     positionBattleCaption();
   }
-  if(audio&&audioActivated){
+  if(audio&&audioActivated&&reddit){
     radioDucking=true;
     sound();
     void playRadio(name);

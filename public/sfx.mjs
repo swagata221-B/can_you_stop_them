@@ -5,6 +5,8 @@ let ac = null, master = null, noiseBuf = null, enabled = true;
 let radioBuffer, radioLoad, radioSource, radioRequest;
 let applause;
 const last = {};
+// The standalone web build ships only audio with a known license: no recorded radio voice or applause.
+const webBuild = document.documentElement.dataset.platform !== 'reddit';
 
 function ensure() {
   if (!ac) {
@@ -31,6 +33,7 @@ export function setSfx(on) {
   if (master) master.gain.setTargetAtTime(on ? .55 : 0, ac.currentTime, .012);
 }
 function applausePlayer() {
+  if (webBuild) return null;
   if (!applause) {
     applause = new Audio(new URL('./assets/victory-applause.mp3', import.meta.url));
     applause.preload = 'auto';
@@ -49,6 +52,7 @@ export function unlockSfx() {
 export function playVictoryClaps() {
   if (!enabled || document.hidden) return;
   const player = applausePlayer();
+  if (!player) { sfx('clap'); return; }
   player.currentTime = 0;
   player.play().catch(error => {
     if (error.name !== 'AbortError' && !document.hidden) sfx('clap');
@@ -59,7 +63,7 @@ export function stopVictoryClaps() { applause?.pause(); }
 
 // One short local audio file keeps radio calls available inside the Reddit webview.
 export function loadRadio() {
-  if (!enabled || radioBuffer || !ensure()) return;
+  if (webBuild || !enabled || radioBuffer || !ensure()) return;
   if (radioLoad) return radioLoad;
   radioLoad = fetch(new URL('./assets/squad-radio.mp3', import.meta.url))
     .then(response => {
@@ -73,7 +77,7 @@ export function loadRadio() {
   return radioLoad;
 }
 export async function playRadio(key) {
-  if (!enabled || document.hidden || radioRequest || radioSource || !ensure()) return;
+  if (webBuild || !enabled || document.hidden || radioRequest || radioSource || !ensure()) return;
   const [offset, duration] = RADIO_LINES[key] ?? [];
   if (offset === undefined) return;
   const request = {};

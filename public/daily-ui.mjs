@@ -132,7 +132,16 @@ export function refreshBriefing(date, now) {
 }
 
 export function saveDailyResult(run, drill) {
+  const field = drill ? 'drillBest' : 'best';
+  const previousBest = history[run.date]?.[field];
   saveHistory(recordRun(history, run, drill));
   const objective = drill ? drillObjectiveFor(run.date) : objectiveFor(run.date);
-  return { objective, cleared: (!drill || run.won) && objective.test(run), days: drill ? 0 : streak(history, run.date) };
+  return {
+    objective,
+    cleared: (!drill || run.won) && objective.test(run),
+    days: drill ? 0 : streak(history, run.date),
+    // Best for this date on this device: a new day starts a new record.
+    best: history[run.date]?.[field] ?? run.score,
+    newBest: previousBest === undefined || run.score > previousBest,
+  };
 }

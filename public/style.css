@@ -2069,3 +2069,8 @@ main > .toolbar { min-width: 0; }
   .battle-active:not(.sideways-on) .touch-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .battle-active:not(.sideways-on) .touch-cards button { gap: 3px; padding-inline: 2px; }
 }
+
+/* Standalone build: the day's best on this device. */
+.personal-best { margin: .2rem 0 0; color: #cfe3ff; font-size: .9rem; }
+.personal-best strong { color: #fff; }
+.personal-best .new-best { display: inline-block; margin-left: .3rem; padding: .05rem .45rem; border-radius: 999px; background: rgba(120, 220, 140, .18); color: #9ef0b0; font-size: .78rem; font-weight: 800; }
