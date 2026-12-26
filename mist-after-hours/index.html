@@ -24,6 +24,7 @@
   </header>
 
   <main class="stage">
+    <canvas id="scenery" aria-hidden="true"></canvas>
     <canvas id="board" role="img" aria-label="Puzzle board"></canvas>
     <div id="toast" class="toast" hidden></div>
   </main>
@@ -51,6 +52,10 @@
 
   <div id="radio" class="radio" hidden>
     <div class="radio-card" role="dialog" aria-modal="false" aria-labelledby="radio-who">
+      <figure id="scene-card" class="scene-card" hidden>
+        <canvas id="scene-art" aria-hidden="true"></canvas>
+        <figcaption id="scene-label"></figcaption>
+      </figure>
       <canvas id="rafi" width="96" height="96" aria-hidden="true"></canvas>
       <div class="radio-body">
         <p id="radio-who" class="radio-who">Prof. Rafi <span>· campus radio</span></p>

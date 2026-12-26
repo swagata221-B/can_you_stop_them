@@ -4,7 +4,8 @@
 export const LEVELS = [
   {
     id: 1,
-    place: 'Academic Building',
+    place: 'Academic Tower Two',
+    scene: 'tower',
     time: '11:40 PM',
     title: 'Locked In',
     startShape: 'square',
@@ -19,7 +20,7 @@ export const LEVELS = [
       '###########',
     ],
     radio: [
-      'Rafi here. The night guard locked the stairs with you inside.',
+      'Rafi here. Tower Two is locked for the night, with you inside.',
       'That vent is narrow. Only a Circle can roll through it.',
       'The door needs weight on the plate. A Square is heavy enough.',
       'A Square can push a crate, and a crate stays put. Good luck!',
@@ -35,6 +36,7 @@ export const LEVELS = [
   {
     id: 2,
     place: 'Central Library',
+    scene: 'library',
     time: '12:15 AM',
     title: 'After Hours Reading',
     startShape: 'circle',
@@ -66,9 +68,10 @@ export const LEVELS = [
   },
   {
     id: 3,
-    place: 'MIST Main Gate',
+    place: 'MIST Entrance',
+    scene: 'entrance',
     time: '1:00 AM',
-    title: 'Last Gate',
+    title: 'The Way Out',
     startShape: 'triangle',
     map: [
       '###########',
@@ -82,7 +85,7 @@ export const LEVELS = [
     ],
     emitters: ['left'],
     radio: [
-      'Last one. The main gate has two locks: a plate and a laser.',
+      'Last one. The entrance between the towers has two locks: a plate and a laser.',
       'Use every shape: Square for the crate, Circle for the vent, Triangle for the mirrors.',
       'Remember, the beam must reach the sensor after you leave.',
     ],

@@ -16,9 +16,9 @@ You cannot change shape inside a vent. Crates and the robot itself block the las
 
 ## Nights
 
-1. **Locked In** (Academic Building, 11:40 PM): vent, crate and plate.
+1. **Locked In** (Academic Tower Two, 11:40 PM): vent, crate and plate.
 2. **After Hours Reading** (Central Library, 12:15 AM): three mirrors and a crate in the beam.
-3. **Last Gate** (MIST Main Gate, 1:00 AM): a plate and a laser lock; uses all three shapes.
+3. **The Way Out** (MIST Entrance, 1:00 AM): a plate and a laser lock; uses all three shapes.
 
 ## Controls
 
@@ -43,7 +43,7 @@ The tests play each night's reference solution through the same rules engine the
 Zip the folder's game files with `index.html` at the archive root:
 
 ```
-cd mist-after-hours && zip -r ../mist-after-hours-itch.zip index.html style.css game.js engine.js levels.js CREDITS.txt
+cd mist-after-hours && zip -r ../mist-after-hours-itch.zip index.html style.css game.js engine.js levels.js scenes.js CREDITS.txt
 ```
 
 On itch.io: Kind of project **HTML**, tick "This file will be played in the browser", viewport 960 × 640, Mobile friendly, Fullscreen button.
@@ -51,6 +51,7 @@ On itch.io: Kind of project **HTML**, tick "This file will be played in the brow
 ## Credits and AI use
 
 - Made by Swagata Mallick, Computer Science and Engineering, MIST, Dhaka.
-- AI tools used: Claude (Anthropic) helped write the game code, design the levels, write the automated tests and playtests, draw the shapes and scenes in code on canvas, and synthesize the sound effects in code with the Web Audio API.
+- AI tools used: Claude (Anthropic) helped write the game code, design the levels, write the automated tests and playtests, draw the shapes, buildings and scenes in code on canvas, and synthesize the sound effects in code with the Web Audio API.
 - No AI-generated image or audio files are used: every picture is drawn by the game code and every sound is made in the browser.
-- Places are inspired by the MIST campus in Mirpur, Dhaka. Prof. Rafi is a fictional guide.
+- Architecture inspired by public references of MIST, Dhaka. Puzzle layouts are fictional. Prof. Rafi is a fictional guide.
+- The reference photos and their sources are listed in `CREDITS.txt`. They were studied for the drawings and are not part of the repository or the game.

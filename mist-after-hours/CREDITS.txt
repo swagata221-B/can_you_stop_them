@@ -4,11 +4,28 @@ Made by Swagata Mallick, Computer Science and Engineering, MIST, Dhaka.
 
 AI tools used
 Claude (Anthropic) helped write the game code, design the levels, write the
-automated tests and playtests, draw the shapes and scenes in code on canvas,
-and synthesize the sound effects in code with the Web Audio API.
+automated tests and playtests, draw the shapes, buildings and scenes in code on
+canvas, and synthesize the sound effects in code with the Web Audio API.
 
 No AI-generated image or audio files are used. Every picture is drawn by the
 game code, and every sound is made in the browser.
 
-Places are inspired by the MIST campus in Mirpur, Dhaka.
-Prof. Rafi is a fictional guide.
+Setting
+Architecture inspired by public references of MIST, Dhaka. Puzzle layouts are
+fictional. Prof. Rafi is a fictional guide.
+
+The building drawings are original canvas artwork. These public photos were
+studied for proportions, materials, windows and stairs; none of them is
+included in the game:
+
+- Night 1, Academic Tower Two: "Academic Tower Two" by Sajid86 (26 Jan 2017),
+  Wikimedia Commons, CC BY-SA 4.0
+  https://commons.wikimedia.org/wiki/File:Academic_Tower_Two.jpg
+  https://creativecommons.org/licenses/by-sa/4.0/
+- Night 2, Central Library: MIST Central Library interior design project
+  gallery, Third Vision Ltd.
+  https://thirdvisionltd.com/projects/mist-central-library/
+- Night 3, MIST Entrance: the entrance between the academic towers, from a
+  public YouTube video thumbnail
+  https://www.youtube.com/watch?v=SRLWqVcylgo
+  See also the MIST official campus gallery: https://mist.ac.bd/page/campus-22

@@ -1,5 +1,6 @@
 import {DIRS, SHAPES, move, parseLevel, setShape, tileAt} from './engine.js';
 import {LEVELS} from './levels.js';
+import {drawScene} from './scenes.js';
 
 const $ = id => document.getElementById(id);
 const board = $('board');
@@ -9,6 +10,8 @@ const toastEl = $('toast');
 const radioEl = $('radio');
 const screenEl = $('screen');
 const panel = $('panel');
+const scenery = $('scenery');
+const sceneCard = $('scene-card');
 
 // ---------- Saved progress (this device only) ----------
 const SAVE_KEY = 'mist-after-hours-v1';
@@ -73,16 +76,50 @@ const anim = {
   doorsOpenSince: {},
 };
 
-const PALETTES = [
-  {name: 'academic', floorA: '#26325c', floorB: '#2a3764', roof: '#0e1430', face: '#3a4c86', rim: '#7d93d8', accent: '#ffd76a'},
-  {name: 'library', floorA: '#3a2a21', floorB: '#412f25', roof: '#140d0b', face: '#4f3628', rim: '#c09468', accent: '#ffcf8a'},
-  {name: 'gate', floorA: '#22363a', floorB: '#263b40', roof: '#0f1218', face: '#4a4260', rim: '#a99ccc', accent: '#a8f0ff'},
-];
+// Board materials per place, taken from the reference photos (see CREDITS.txt).
+const PALETTES = {
+  // Tower Two: pale granite floor tiles, white stone walls with dark ribbon windows
+  tower: {name: 'tower', floorA: '#3b4250', floorB: '#414958', roof: '#10141c', face: '#9aa1ad', rim: '#dde1e8', accent: '#ffd98a'},
+  // Central Library: polished cream tiles, timber walls and shelves, glass balustrade
+  library: {name: 'library', floorA: '#575047', floorB: '#5e564c', roof: '#1c120c', face: '#7a4a2a', rim: '#dda067', accent: '#ffd29a'},
+  // The entrance: red-brick paving like the broad stairs, white stone tower walls
+  entrance: {name: 'entrance', floorA: '#4b2c25', floorB: '#53312a', roof: '#10141c', face: '#a3a9b5', rim: '#e3e6ec', accent: '#ffd98a'},
+};
 const SHAPE_COLOR = {circle: '#46d7ff', square: '#ffb547', triangle: '#ff6fb5'};
 const GROUP_COLOR = {a: '#ffb547', A: '#ffb547', b: '#7aa2ff', B: '#7aa2ff', X: '#ff5a6a'};
 
 function level() { return LEVELS[levelIndex]; }
 const K = (x, y) => `${x},${y}`;
+
+function paintScenery() {
+  const w = stage.clientWidth;
+  const h = stage.clientHeight;
+  if (!w || !h) return;
+  const d = Math.min(2, window.devicePixelRatio || 1);
+  scenery.width = Math.round(w * d);
+  scenery.height = Math.round(h * d);
+  const c = scenery.getContext('2d');
+  c.setTransform(d, 0, 0, d, 0, 0);
+  drawScene(c, level().scene, w, h, performance.now(), 'cover');
+  // keep the board the brightest thing on screen
+  const g = c.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.2, w / 2, h / 2, Math.max(w, h) * 0.75);
+  g.addColorStop(0, 'rgba(6,9,22,.3)');
+  g.addColorStop(1, 'rgba(6,9,22,.6)');
+  c.fillStyle = g;
+  c.fillRect(0, 0, w, h);
+}
+
+function paintSceneCard() {
+  const art = $('scene-art');
+  const w = art.clientWidth || 360;
+  const h = art.clientHeight || Math.round(w * 7 / 16);
+  const d = Math.min(2, window.devicePixelRatio || 1);
+  art.width = Math.round(w * d);
+  art.height = Math.round(h * d);
+  const c = art.getContext('2d');
+  c.setTransform(d, 0, 0, d, 0, 0);
+  drawScene(c, level().scene, w, h, performance.now(), 'cover');
+}
 
 function startLevel(i, {withRadio = true} = {}) {
   levelIndex = i;
@@ -100,8 +137,10 @@ function startLevel(i, {withRadio = true} = {}) {
   board.setAttribute('aria-label', `${level().place}, ${level().time}. Reach the exit.`);
   hideScreen();
   resize();
+  paintScenery();
   updateHud();
-  if (withRadio) openRadio(level().radio);
+  $('scene-label').textContent = `Night ${level().id} · ${level().place} · ${level().time}`;
+  if (withRadio) openRadio(level().radio, {scene: true});
   else playing = true;
 }
 
@@ -223,11 +262,13 @@ function updateHud() {
 // ---------- Prof. Rafi's radio ----------
 let radioLines = [];
 let radioAt = 0;
-function openRadio(lines) {
+function openRadio(lines, {scene = false} = {}) {
   playing = false;
   radioLines = lines;
   radioAt = 0;
+  sceneCard.hidden = !scene;
   radioEl.hidden = false;
+  if (scene) paintSceneCard();
   showRadioLine();
 }
 function showRadioLine() {
@@ -330,7 +371,12 @@ function showCredits() {
       <p>Claude (Anthropic) helped write the game code, the level design and its automated tests, the shapes and scenes drawn in code on canvas, and the sound effects synthesized in code with the Web Audio API.</p>
       <p>No AI-generated image or audio files are used. Every picture is drawn by the game code; every sound is made in the browser.</p>
       <h3>Setting</h3>
-      <p>Places are inspired by the MIST campus in Mirpur, Dhaka. Prof. Rafi is a fictional guide.</p>
+      <p>Architecture inspired by public references of MIST, Dhaka. Puzzle layouts are fictional.</p>
+      <p>Reference photos studied for the drawings (not included in the game):
+        Academic Tower Two by Sajid86, Wikimedia Commons, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>;
+        MIST Central Library interior by Third Vision Ltd.;
+        the MIST academic entrance from a public YouTube video thumbnail.</p>
+      <p>Prof. Rafi is a fictional guide.</p>
     </div>
     <div class="row"><button class="secondary" data-act="title" type="button">Back</button></div>`);
 }
@@ -353,9 +399,9 @@ function showFinal() {
   const moves = done.reduce((a, r) => a + r.moves, 0);
   const time = done.reduce((a, r) => a + r.time, 0);
   const full = done.length === LEVELS.length;
-  showScreen(`<p>MIST Main Gate · 1:00 AM</p>
+  showScreen(`<p>${level().place} · ${level().time}</p>
     <h2>You made it out!</h2>
-    <p class="lead">The gate slides open. Prof. Rafi signs off: "See you in class at 8. Don't be late."</p>
+    <p class="lead">The entrance doors slide open. Prof. Rafi signs off: "See you in class at 8. Don't be late."</p>
     ${full ? `<div class="result"><div><b>${moves}</b>moves, all nights</div><div><b>${fmt(time)}</b>total time</div></div>` : ''}
     <div class="row">
       <button class="primary" data-act="levels" type="button">Play a night again</button>
@@ -447,8 +493,8 @@ function resize() {
   board.width = Math.round(tile * visW * dpr);
   board.height = Math.round(tile * visH * dpr);
 }
-addEventListener('resize', resize);
-new ResizeObserver(resize).observe(stage);
+addEventListener('resize', () => { resize(); paintScenery(); });
+new ResizeObserver(() => { resize(); paintScenery(); }).observe(stage);
 
 // ---------- Drawing ----------
 const ease = t => 1 - (1 - t) ** 3;
@@ -468,14 +514,31 @@ function rr(x, y, w, h, r) {
 }
 
 function drawFloor(p, x, y, T) {
+  const X = x * T;
+  const Y = y * T;
   ctx.fillStyle = (x + y) % 2 ? p.floorA : p.floorB;
-  ctx.fillRect(x * T, y * T, T, T);
+  ctx.fillRect(X, Y, T, T);
   if (p.name === 'library') {
-    ctx.strokeStyle = 'rgba(0,0,0,.22)'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(x * T, (y + 0.5) * T); ctx.lineTo((x + 1) * T, (y + 0.5) * T); ctx.stroke();
-  } else if (p.name === 'gate') {
-    ctx.strokeStyle = 'rgba(255,255,255,.04)'; ctx.lineWidth = 1;
-    ctx.strokeRect(x * T + 2, y * T + 2, T - 4, T - 4);
+    // polished tiles: a soft diagonal gloss and fine joints
+    ctx.fillStyle = 'rgba(255,240,215,.06)';
+    ctx.beginPath(); ctx.moveTo(X, Y + T * 0.7); ctx.lineTo(X + T * 0.7, Y); ctx.lineTo(X + T, Y); ctx.lineTo(X, Y + T); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,.16)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(X + 0.5, Y + 0.5, T - 1, T - 1);
+  } else if (p.name === 'tower') {
+    ctx.strokeStyle = 'rgba(255,255,255,.05)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(X + 0.5, Y + 0.5, T - 1, T - 1);
+    ctx.beginPath(); ctx.moveTo(X + T / 2, Y); ctx.lineTo(X + T / 2, Y + T); ctx.stroke();
+  } else if (p.name === 'entrance') {
+    // brick paving in a running bond
+    ctx.strokeStyle = 'rgba(0,0,0,.28)';
+    ctx.lineWidth = 1;
+    for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(X, Y + (T * i) / 4); ctx.lineTo(X + T, Y + (T * i) / 4); ctx.stroke(); }
+    for (let i = 0; i < 4; i++) {
+      const off = i % 2 ? T * 0.25 : T * 0.75;
+      ctx.beginPath(); ctx.moveTo(X + off, Y + (T * i) / 4); ctx.lineTo(X + off, Y + (T * (i + 1)) / 4); ctx.stroke();
+    }
   }
 }
 
@@ -510,31 +573,53 @@ function drawWall(p, x, y, T) {
   ctx.fillStyle = 'rgba(0,0,0,.25)';
   ctx.fillRect(X, Y + T - 2, T, 2);
   const r = hash(x, y);
-  if (p.name === 'academic' && r > 0.45) {
-    ctx.fillStyle = r > 0.78 ? p.accent : 'rgba(150,180,255,.3)';
-    ctx.globalAlpha = r > 0.78 ? 0.8 : 1;
-    ctx.fillRect(X + T * 0.3, fy + fh * 0.22, T * 0.4, fh * 0.5);
-    ctx.globalAlpha = 1;
-  } else if (p.name === 'library') {
-    const colors = ['#b3473b', '#3f7a5a', '#c99a3d', '#4f5fa8', '#8a4f8f'];
+  if (p.name === 'library') {
+    const above = tileAt(state, x, y - 1);
+    if (!solidTile(above) && y > 0) {
+      // a mezzanine edge: timber slab with a glass balustrade and timber handrail
+      ctx.fillStyle = 'rgba(170,220,240,.28)';
+      ctx.fillRect(X, fy - fh * 0.55, T, fh * 0.55);
+      ctx.fillStyle = '#e0a265';
+      ctx.fillRect(X, fy - fh * 0.6, T, Math.max(2, T * 0.06));
+      ctx.fillRect(X + T * 0.45, fy - fh * 0.6, Math.max(1.5, T * 0.04), fh * 0.6);
+      return;
+    }
+    if (x === state.w - 1 || x === 0) {
+      // the glass curtain wall
+      ctx.fillStyle = '#132644';
+      ctx.fillRect(X, fy, T, fh);
+      ctx.fillStyle = '#0a0f1c';
+      ctx.fillRect(X + T * 0.48, fy, T * 0.05, fh);
+      return;
+    }
+    const colors = ['#b3473b', '#3f7a5a', '#c99a3d', '#4f5fa8', '#8a4f8f', '#e6dccb'];
     let bx = X + T * 0.08;
     let i = 0;
+    ctx.fillStyle = '#2e1b10';
+    ctx.fillRect(X + T * 0.04, fy + fh * 0.08, T * 0.92, fh * 0.84);
     while (bx < X + T * 0.9) {
       const bw = T * (0.07 + hash(x * 7 + i, y) * 0.06);
       ctx.fillStyle = colors[Math.floor(hash(x + i, y * 3) * colors.length)];
-      const bh = fh * (0.55 + hash(i, x) * 0.2);
-      ctx.fillRect(bx, fy + fh - bh - 2, bw, bh);
+      const bh = fh * (0.5 + hash(i, x) * 0.2);
+      ctx.fillRect(bx, fy + fh * 0.86 - bh, bw, bh);
       bx += bw + 1;
       i++;
     }
-  } else if (p.name === 'gate') {
-    ctx.strokeStyle = 'rgba(0,0,0,.3)';
-    ctx.lineWidth = 1;
-    for (let row = 0; row < 2; row++) {
-      const yy = fy + fh * (0.2 + row * 0.4);
-      ctx.beginPath(); ctx.moveTo(X, yy); ctx.lineTo(X + T, yy); ctx.stroke();
-      const off = row % 2 ? T * 0.25 : T * 0.75;
-      ctx.beginPath(); ctx.moveTo(X + off, yy); ctx.lineTo(X + off, yy + fh * 0.4); ctx.stroke();
+  } else {
+    // white stone with a dark glass ribbon window, sometimes lit, and an AC unit on the ledge
+    ctx.fillStyle = 'rgba(40,46,60,.25)';
+    ctx.fillRect(X + T * 0.5, fy, 1, fh);
+    ctx.fillStyle = '#152131';
+    ctx.fillRect(X, fy + fh * 0.22, T, fh * 0.38);
+    if (r > 0.62) {
+      ctx.fillStyle = r > 0.82 ? 'rgba(255,214,140,.85)' : 'rgba(190,214,255,.6)';
+      ctx.fillRect(X + T * 0.2, fy + fh * 0.27, T * 0.32, fh * 0.28);
+    }
+    ctx.fillStyle = '#e4e7ec';
+    ctx.fillRect(X, fy + fh * 0.62, T, Math.max(1.5, fh * 0.08));
+    if (hash(y, x) > 0.6) {
+      ctx.fillStyle = '#f2f4f7';
+      ctx.fillRect(X + T * 0.62, fy + fh * 0.7, T * 0.22, fh * 0.18);
     }
   }
 }
@@ -801,7 +886,7 @@ function frame(now) {
   lastTick = now;
   if (!state) return;
   const T = tile;
-  const p = PALETTES[levelIndex % PALETTES.length];
+  const p = PALETTES[level().scene] || PALETTES.tower;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, board.width, board.height);
   ctx.setTransform(dpr, 0, 0, dpr, -crop.l * T * dpr, -crop.t * T * dpr);
@@ -851,6 +936,7 @@ function frame(now) {
 drawRafi();
 state = parseLevel(LEVELS[0]);
 resize();
+paintScenery();
 updateHud();
 showTitle();
 requestAnimationFrame(frame);
