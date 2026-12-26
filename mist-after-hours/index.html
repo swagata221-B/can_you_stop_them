@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<title>MIST After Hours · a SHAPE UP puzzle</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header class="bar">
+    <div class="where">
+      <strong id="level-name">MIST After Hours</strong>
+      <span id="level-place">A SHAPE UP puzzle</span>
+    </div>
+    <div class="stats" aria-live="polite"><span id="moves">0 moves</span><span id="clock">0:00</span></div>
+    <div class="tools">
+      <button id="undo" class="tool" type="button" aria-label="Undo (Z)" title="Undo (Z)">↶</button>
+      <button id="restart" class="tool" type="button" aria-label="Restart level (R)" title="Restart (R)">⟲</button>
+      <button id="sound" class="tool" type="button" aria-label="Sound on" title="Sound">♪</button>
+      <button id="menu" class="tool" type="button" aria-label="Menu" title="Menu">☰</button>
+    </div>
+  </header>
+
+  <main class="stage">
+    <canvas id="board" role="img" aria-label="Puzzle board"></canvas>
+    <div id="toast" class="toast" hidden></div>
+  </main>
+
+  <section class="controls" aria-label="Controls">
+    <div class="shapes" role="group" aria-label="Robot shape">
+      <button class="shape" data-shape="circle" type="button" aria-label="Circle (1)">
+        <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="13"/></svg><span>Circle</span><kbd>1</kbd>
+      </button>
+      <button class="shape" data-shape="square" type="button" aria-label="Square (2)">
+        <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="8" width="24" height="24" rx="3"/></svg><span>Square</span><kbd>2</kbd>
+      </button>
+      <button class="shape" data-shape="triangle" type="button" aria-label="Triangle (3)">
+        <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 6 L34 32 L6 32 Z"/></svg><span>Triangle</span><kbd>3</kbd>
+      </button>
+    </div>
+    <div class="pad" aria-label="Move">
+      <button data-dir="up" type="button" aria-label="Up">▲</button>
+      <button data-dir="left" type="button" aria-label="Left">◀</button>
+      <button data-dir="down" type="button" aria-label="Down">▼</button>
+      <button data-dir="right" type="button" aria-label="Right">▶</button>
+    </div>
+    <p class="keys">Arrows / WASD move · 1 2 3 change shape · Z undo · R restart</p>
+  </section>
+
+  <div id="radio" class="radio" hidden>
+    <div class="radio-card" role="dialog" aria-modal="false" aria-labelledby="radio-who">
+      <canvas id="rafi" width="96" height="96" aria-hidden="true"></canvas>
+      <div class="radio-body">
+        <p id="radio-who" class="radio-who">Prof. Rafi <span>· campus radio</span></p>
+        <p id="radio-text" class="radio-text"></p>
+        <button id="radio-ok" class="primary" type="button">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="screen" class="screen">
+    <div class="panel" id="panel"></div>
+  </div>
+</div>
+<script type="module" src="game.js"></script>
+</body>
+</html>

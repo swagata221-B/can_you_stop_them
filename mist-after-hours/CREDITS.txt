@@ -1,0 +1,14 @@
+MIST After Hours - a SHAPE UP puzzle for AI Browser Game Jam 6
+
+Made by Swagata Mallick, Computer Science and Engineering, MIST, Dhaka.
+
+AI tools used
+Claude (Anthropic) helped write the game code, design the levels, write the
+automated tests and playtests, draw the shapes and scenes in code on canvas,
+and synthesize the sound effects in code with the Web Audio API.
+
+No AI-generated image or audio files are used. Every picture is drawn by the
+game code, and every sound is made in the browser.
+
+Places are inspired by the MIST campus in Mirpur, Dhaka.
+Prof. Rafi is a fictional guide.

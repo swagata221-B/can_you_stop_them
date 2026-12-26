@@ -1,8 +1,10 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.6.6/schema.json",
   "css": {"formatter": {"enabled": true, "quoteStyle": "single"}},
-  // public/ holds the hand-written browser game (vanilla JS, HTML, CSS, art) and is not linted.
-  "files": {"includes": ["**", "!dist", "!public", "!**/*.md"]},
+  // public/ and mist-after-hours/ hold hand-written browser games (vanilla JS, HTML, CSS) and are not linted.
+  "files": {
+    "includes": ["**", "!dist", "!public", "!mist-after-hours", "!**/*.md"]
+  },
   "formatter": {
     "bracketSpacing": false,
     "enabled": true,
