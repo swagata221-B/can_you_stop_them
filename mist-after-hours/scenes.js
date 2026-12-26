@@ -517,3 +517,38 @@ export function drawScene(c, kind, w, h, now, mode = 'cover') {
   fn(c, now);
   c.restore();
 }
+
+// The landmark of each place, as parts of the scene (x, y, w, h in the 640 x 360
+// scene). During play, the strips above and below the board show these, so the
+// building stays recognizable around the puzzle on tall phone screens.
+const VIEWS = {
+  // the mezzanine balcony with its glass balustrade and the double-height shelves
+  // above; below, the L-shaped timber stair
+  library: {top: [170, 64, 470, 146], bottom: [0, 150, 380, 222]},
+  // Tower Two's upper floors and the skybridge; below, the red-brick stairs
+  tower: {top: [60, 20, 580, 230], bottom: [120, 236, 440, 124]},
+  // the two towers with MIST letters and the sign bridge; below, the broad stairs
+  entrance: {top: [0, 20, 640, 236], bottom: [140, 214, 360, 146]},
+};
+
+// Draw one landmark view ('top' or 'bottom') to fill the area dx, dy, dw, dh.
+export function drawSceneView(c, kind, which, dx, dy, dw, dh, now) {
+  const fn = SCENES[kind];
+  const v = VIEWS[kind] && VIEWS[kind][which];
+  if (!fn || !v || dw <= 0 || dh <= 0) return;
+  const [sx, sy, sw, sh] = v;
+  const s = Math.max(dw / sw, dh / sh);
+  // keep the view's centre in the middle, but never show outside the scene
+  let ox = dx + dw / 2 - (sx + sw / 2) * s;
+  let oy = dy + dh / 2 - (sy + sh / 2) * s;
+  ox = Math.min(dx, Math.max(dx + dw - W * s, ox));
+  oy = Math.min(dy, Math.max(dy + dh - H * s, oy));
+  c.save();
+  c.beginPath();
+  c.rect(dx, dy, dw, dh);
+  c.clip();
+  c.translate(ox, oy);
+  c.scale(s, s);
+  fn(c, now);
+  c.restore();
+}

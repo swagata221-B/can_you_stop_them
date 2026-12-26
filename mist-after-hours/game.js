@@ -1,6 +1,6 @@
 import {DIRS, SHAPES, move, parseLevel, setShape, tileAt} from './engine.js';
 import {LEVELS} from './levels.js';
-import {drawScene} from './scenes.js';
+import {drawScene, drawSceneView} from './scenes.js';
 
 const $ = id => document.getElementById(id);
 const board = $('board');
@@ -100,13 +100,28 @@ function paintScenery() {
   scenery.height = Math.round(h * d);
   const c = scenery.getContext('2d');
   c.setTransform(d, 0, 0, d, 0, 0);
-  drawScene(c, level().scene, w, h, performance.now(), 'cover');
-  // keep the board the brightest thing on screen
-  const g = c.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.2, w / 2, h / 2, Math.max(w, h) * 0.75);
-  g.addColorStop(0, 'rgba(6,9,22,.3)');
-  g.addColorStop(1, 'rgba(6,9,22,.6)');
-  c.fillStyle = g;
+  const now = performance.now();
+  const kind = level().scene;
+  drawScene(c, kind, w, h, now, 'cover');
+  c.fillStyle = 'rgba(6,9,22,.45)';
   c.fillRect(0, 0, w, h);
+  // on tall screens, show the building's landmark in the strips above and below the board
+  const sr = stage.getBoundingClientRect();
+  const br = board.getBoundingClientRect();
+  const top = br.top - sr.top;
+  const bottom = sr.bottom - br.bottom;
+  const strips = [];
+  if (top >= 70) strips.push(['top', 0, top + 12]);
+  if (bottom >= 70) strips.push(['bottom', br.bottom - sr.top - 12, bottom + 12]);
+  for (const [which, y, sh] of strips) {
+    drawSceneView(c, kind, which, 0, y, w, sh, now);
+    // fade the strip into the board's edge so the puzzle stays the focus
+    const g = which === 'top' ? c.createLinearGradient(0, y + sh, 0, y + sh - 40) : c.createLinearGradient(0, y, 0, y + 40);
+    g.addColorStop(0, 'rgba(6,9,22,.85)');
+    g.addColorStop(1, 'rgba(6,9,22,.12)');
+    c.fillStyle = g;
+    c.fillRect(0, y, w, sh);
+  }
 }
 
 function paintSceneCard() {
