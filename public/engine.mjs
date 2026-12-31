@@ -83,7 +83,7 @@ export const CAMPUS_EVENTS = [
 /** Student of the day: one hero from today's squad hits 30% harder. */
 export const starFor = (date, roster) => { const list = roster && roster.length ? roster : [0,1,2,3,4,5,6,7]; return list[Math.floor(rng(seedFrom(date + '-star'))() * list.length)]; };
 export const DRILL_STAGE_NAMES = ['Scouts', 'Twist', 'Last assault'];
-const BREAKER=6, STONES=['Time','Power','Space','Reality','Soul','Mind'];
+const BREAKER=6, STONES=['Freeze','Shock','Push','Zap','Heal','Charge'];
 const stoneColor=['#62ed88','#bf83ff','#7fbaff','#f97b88','#ffc05d','#fcf083'];
 export const utcDay = (date = new Date()) => date.toISOString().slice(0,10);
 // One twist per day, the same for everyone (the Original Campaign picks a random one).
