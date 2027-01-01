@@ -1,0 +1,20 @@
+Can You Stop Them? - standalone browser build
+
+Game design, code and art: the "Can You Stop Them?" team (MIST students).
+AI tools were used for code assistance. The campus backgrounds are AI-assisted
+illustrations, art-directed and edited by the team.
+
+Music (shortened, faded and re-encoded for the game):
+- "Five Armies" by Kevin MacLeod (incompetech.com)
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100875
+- "Clash Defiant" by Kevin MacLeod (incompetech.com)
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600003
+- "Volatile Reaction" by Kevin MacLeod (incompetech.com)
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400039
+Licensed under Creative Commons: By Attribution 4.0
+https://creativecommons.org/licenses/by/4.0/
+
+Sound effects are synthesized in the browser by the game code.
+
+Title font: Russo One by Jovanny Lemonad, SIL Open Font License 1.1
+(see assets/RussoOne-OFL.txt).
